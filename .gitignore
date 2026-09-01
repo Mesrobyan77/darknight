@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.env
+.env.local
+server/storage/
+server/.mongo-data/
+web/dist/
+*.log
+.DS_Store
+
+# Never commit tsc output next to sources
+web/src/**/*.js
+web/src/**/*.js.map
+server/src/**/*.js
+
+.e2e-exports/
+
+# Pexels harvesting cache (contact sheets, candidate JSON)
+.pexels-cache/

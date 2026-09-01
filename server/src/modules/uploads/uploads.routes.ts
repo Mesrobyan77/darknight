@@ -1,0 +1,88 @@
+import { Router } from 'express'
+import { ah } from '../../lib/asyncHandler.js'
+import { badRequest, forbidden, notFound } from '../../lib/errors.js'
+import { artworkUpload } from '../../middleware/upload.js'
+import { uploadLimiter } from '../../middleware/rateLimit.js'
+import { storage } from '../../lib/storage/index.js'
+import { DesignAsset } from '../../models/DesignAsset.js'
+import { STAFF_ROLES } from '../../types/enums.js'
+import { ingestArtwork, publicAsset } from './uploads.service.js'
+import { extractSvgColors } from '../../lib/svg.js'
+
+export const uploadsRouter = Router()
+
+uploadsRouter.post(
+  '/design-assets',
+  uploadLimiter,
+  artworkUpload.single('file'),
+  ah(async (req, res) => {
+    if (!req.file) throw badRequest('No file was received. Choose a PNG, JPG, WEBP or SVG file.')
+    const result = await ingestArtwork(req.file.buffer, req.file.originalname, req.auth?.id)
+    res.status(result.deduplicated ? 200 : 201).json(result)
+  }),
+)
+
+/** Assets the customer has already uploaded, so they can reuse artwork across designs. */
+uploadsRouter.get(
+  '/design-assets',
+  ah(async (req, res) => {
+    if (!req.auth) {
+      res.json({ items: [] })
+      return
+    }
+    const assets = await DesignAsset.find({ ownerId: req.auth.id }).sort({ createdAt: -1 }).limit(60).lean()
+    res.json({ items: assets.map(publicAsset) })
+  }),
+)
+
+/** Inline SVG source, used by the editor to render vectors without rasterizing them. */
+uploadsRouter.get(
+  '/design-assets/:id/svg',
+  ah(async (req, res) => {
+    const asset = await DesignAsset.findById(req.params.id).select('+svgMarkup ownerId kind isPublic').lean()
+    if (!asset || asset.kind !== 'VECTOR') throw notFound('Vector artwork not found.')
+    assertCanRead(req, asset)
+    res.json({ markup: asset.svgMarkup ?? '', colors: extractSvgColors(asset.svgMarkup ?? '') })
+  }),
+)
+
+/**
+ * Authorized delivery of private customer artwork. Ownership is enforced here; guessing an
+ * object key is not enough to read someone else's uploads.
+ */
+uploadsRouter.get(
+  '/file/*',
+  ah(async (req, res) => {
+    const key = decodeURIComponent((req.params as unknown as Record<string, string>)[0] ?? '')
+    if (!key) throw badRequest('No file key supplied.')
+
+    const asset = await DesignAsset.findOne({
+      $or: [{ storageKey: key }, { thumbnailKey: key }, { previewKey: key }],
+    })
+      .select('ownerId isPublic mime')
+      .lean()
+
+    if (!asset) throw notFound('File not found.')
+    assertCanRead(req, asset)
+
+    const buffer = await storage().get(key)
+    res.setHeader('Content-Type', asset.mime)
+    res.setHeader('Cache-Control', 'private, max-age=86400')
+    res.setHeader('X-Content-Type-Options', 'nosniff')
+    // Never let an SVG execute in the origin context when fetched directly.
+    if (asset.mime === 'image/svg+xml') res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")
+    res.send(buffer)
+  }),
+)
+
+function assertCanRead(
+  req: { auth?: { id: string; role: string } },
+  asset: { ownerId?: unknown; isPublic?: boolean },
+): void {
+  if (asset.isPublic) return
+  if (!asset.ownerId) return // Guest-uploaded artwork is addressed only by its random key.
+  if (!req.auth) throw forbidden('Sign in to view this file.')
+  if (String(asset.ownerId) === req.auth.id) return
+  if (STAFF_ROLES.includes(req.auth.role as 'ADMIN')) return
+  throw forbidden('You do not have access to this file.')
+}

@@ -1,0 +1,179 @@
+/* =============================================================================
+   DARKNIGHT.AM — DESIGN TOKENS
+
+   One system, two surfaces. Light mode is not a separate design: typography,
+   spacing, rhythm, borders and the bone/near-black pairing stay identical, and
+   only the surface layer inverts.
+
+   Critical rule, enforced by construction: these tokens describe the INTERFACE.
+   Garment colour comes from product data and artwork colour comes from the
+   design document. Neither ever reads a UI token, so switching theme cannot
+   alter a single pixel of what gets printed.
+   ============================================================================= */
+
+:root {
+  /* --- Brand constants — identical in both themes ------------------------- */
+  --brand-bone: #e8e2d9;
+  --brand-ink: #0b0b0b;
+  --brand-signal: #d94f2b; /* Used sparingly: errors, live badges, nothing decorative. */
+
+  /* --- Surfaces: layered near-blacks, never pure #000 --------------------- */
+  --bg: #0d0d0d;
+  --bg-deep: #080808;
+  --surface: #151515;
+  --surface-raised: #1c1c1c;
+  --surface-overlay: #232323;
+  --surface-inset: #101010;
+
+  /* --- Lines -------------------------------------------------------------- */
+  --line: #272727;
+  --line-strong: #3a3a3a;
+  --line-faint: #1e1e1e;
+
+  /* --- Type --------------------------------------------------------------- */
+  --text: #f2f0ec;
+  --text-secondary: #a8a6a1;
+  --text-muted: #6d6b67;
+  --text-inverse: #0b0b0b;
+
+  /* --- Action: the bone/ink pairing, inverted per theme ------------------- */
+  --action-bg: var(--brand-bone);
+  --action-fg: var(--brand-ink);
+  --action-bg-hover: #f4efe7;
+  --action-ghost-border: #3a3a3a;
+  --action-ghost-border-hover: var(--brand-bone);
+
+  /* --- Feedback ----------------------------------------------------------- */
+  --ok: #6ea87a;
+  --warn: #c9a227;
+  --danger: #d94f2b;
+  --ok-bg: rgba(110, 168, 122, 0.12);
+  --warn-bg: rgba(201, 162, 39, 0.12);
+  --danger-bg: rgba(217, 79, 43, 0.12);
+
+  /* --- Typography --------------------------------------------------------- */
+  --font-display: 'Anton', 'Noto Sans Armenian Black', 'Noto Sans Armenian', 'Arial Narrow', sans-serif;
+  --font-body: 'Noto Sans Armenian', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, monospace;
+
+  /* Fluid display sizes. Mobile is the base; larger screens scale up. */
+  --step--2: clamp(0.69rem, 0.67rem + 0.11vw, 0.75rem);
+  --step--1: clamp(0.8rem, 0.77rem + 0.16vw, 0.89rem);
+  --step-0: clamp(0.94rem, 0.9rem + 0.2vw, 1rem);
+  --step-1: clamp(1.13rem, 1.06rem + 0.33vw, 1.33rem);
+  --step-2: clamp(1.35rem, 1.24rem + 0.53vw, 1.78rem);
+  --step-3: clamp(1.62rem, 1.45rem + 0.84vw, 2.37rem);
+  --step-4: clamp(1.94rem, 1.68rem + 1.29vw, 3.16rem);
+  --step-5: clamp(2.33rem, 1.94rem + 1.94vw, 4.21rem);
+  --step-6: clamp(2.79rem, 2.23rem + 2.83vw, 5.61rem);
+  --step-7: clamp(3.35rem, 2.53rem + 4.09vw, 7.48rem);
+
+  --tracking-display: -0.03em;
+  --tracking-tight: -0.015em;
+  --tracking-wide: 0.08em;
+  --tracking-widest: 0.18em;
+
+  /* --- Space: 4px base ---------------------------------------------------- */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4rem;
+  --space-9: 6rem;
+  --space-10: 8rem;
+
+  /* Section rhythm scales with the viewport rather than stacking fixed gaps. */
+  --section-y: clamp(3.5rem, 9vw, 9rem);
+  --gutter: clamp(1rem, 4vw, 3.5rem);
+  --max-width: 1600px;
+  --measure: 62ch;
+
+  /* --- Radii: mostly square. Softness is reserved, not the default. ------- */
+  --radius-0: 0;
+  --radius-1: 2px;
+  --radius-2: 4px;
+  --radius-pill: 999px;
+
+  /* --- Motion ------------------------------------------------------------- */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+
+  --dur-instant: 90ms;
+  --dur-fast: 180ms;
+  --dur-normal: 320ms;
+  --dur-slow: 560ms;
+  --dur-dramatic: 900ms;
+
+  /* --- Depth: restrained. Structure comes from lines, not shadows. -------- */
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55);
+
+  --z-header: 100;
+  --z-drawer: 200;
+  --z-sheet: 300;
+  --z-modal: 400;
+  --z-toast: 500;
+
+  /* --- Safe areas for iOS notches and Android navigation bars ------------- */
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+
+  /* Minimum comfortable touch target. */
+  --touch: 44px;
+
+  --header-h: 60px;
+  color-scheme: dark;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --header-h: 76px;
+  }
+}
+
+/* =============================================================================
+   LIGHT MODE
+   The same brand: same type, same spacing, same bone/ink pairing. Only the
+   surface stack inverts, and the action colours swap roles so contrast holds.
+   ============================================================================= */
+
+[data-theme='light'] {
+  --bg: #f3f1ec;
+  --bg-deep: #e9e6df;
+  --surface: #ffffff;
+  --surface-raised: #faf9f6;
+  --surface-overlay: #ffffff;
+  --surface-inset: #eeece6;
+
+  --line: #ddd9d0;
+  --line-strong: #bdb8ac;
+  --line-faint: #e7e4dc;
+
+  --text: #111110;
+  --text-secondary: #55534e;
+  --text-muted: #86837c;
+  --text-inverse: #f7f5f1;
+
+  --action-bg: var(--brand-ink);
+  --action-fg: var(--brand-bone);
+  --action-bg-hover: #262626;
+  --action-ghost-border: #bdb8ac;
+  --action-ghost-border-hover: var(--brand-ink);
+
+  --ok-bg: rgba(110, 168, 122, 0.16);
+  --warn-bg: rgba(201, 162, 39, 0.16);
+  --danger-bg: rgba(217, 79, 43, 0.1);
+
+  --shadow-1: 0 1px 2px rgba(17, 17, 16, 0.06);
+  --shadow-2: 0 8px 24px rgba(17, 17, 16, 0.08);
+  --shadow-3: 0 24px 64px rgba(17, 17, 16, 0.12);
+
+  color-scheme: light;
+}

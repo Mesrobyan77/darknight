@@ -1,0 +1,79 @@
+/* =============================================================================
+   FONT REGISTRY
+
+   Self-hosted, SIL Open Font Licence 1.1. These are the exact same files the
+   export engine outlines text from, which is what makes the studio genuinely
+   WYSIWYG: the glyph shapes on screen are the glyph shapes that get printed.
+
+   Noto Sans/Serif Armenian carry full Armenian and Latin coverage. Anton is
+   Latin-only; the font registry marks it as such so the studio warns before
+   Armenian text is set in it rather than rendering silent tofu.
+   ============================================================================= */
+
+@font-face {
+  font-family: 'Noto Sans Armenian';
+  src: url('/fonts/NotoSansArmenian-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Armenian';
+  src: url('/fonts/NotoSansArmenian-Medium.ttf') format('truetype');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Armenian';
+  src: url('/fonts/NotoSansArmenian-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans Armenian';
+  src: url('/fonts/NotoSansArmenian-Black.ttf') format('truetype');
+  font-weight: 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Registered separately so the studio can offer it as its own display face. */
+@font-face {
+  font-family: 'Noto Sans Armenian Black';
+  src: url('/fonts/NotoSansArmenian-Black.ttf') format('truetype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Serif Armenian';
+  src: url('/fonts/NotoSerifArmenian-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Serif Armenian';
+  src: url('/fonts/NotoSerifArmenian-Bold.ttf') format('truetype');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Anton';
+  src: url('/fonts/Anton-Regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  /* Latin, punctuation and digits only — Armenian falls through to the next
+     family in the stack rather than rendering as missing glyphs. */
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2074, U+20AC, U+2122, U+2212;
+}

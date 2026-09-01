@@ -1,0 +1,559 @@
+import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { AnimatePresence, motion } from 'framer-motion'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { ApiError, api } from '../lib/api'
+import { useI18n } from '../lib/i18n'
+import { formatPrice } from '../lib/format'
+import { useEditorStore } from '../store/editor'
+import { useAuthStore } from '../store/auth'
+import { toast } from '../store/toast'
+import type { DesignSummary, DesignValidation, PriceBreakdownLine, Product } from '../lib/types'
+import type { DesignObject } from '../lib/design'
+
+import DesignCanvas from '../components/customizer/DesignCanvas'
+import UploadPanel from '../components/customizer/UploadPanel'
+import TextPanel from '../components/customizer/TextPanel'
+import ElementsPanel from '../components/customizer/ElementsPanel'
+import LayersPanel from '../components/customizer/LayersPanel'
+import PropertiesPanel from '../components/customizer/PropertiesPanel'
+import ProductOptions from '../components/customizer/ProductOptions'
+import { renderPreview } from '../components/customizer/previewRenderer'
+import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
+import {
+  IconAlert,
+  IconArrowLeft,
+  IconCheck,
+  IconLayers,
+  IconMinus,
+  IconPlus,
+  IconRedo,
+  IconShapes,
+  IconSliders,
+  IconType,
+  IconUndo,
+  IconUpload,
+} from '../components/ui/Icons'
+
+const StudioSheet = lazy(() => import('../components/customizer/StudioSheet'))
+
+type Tool = 'upload' | 'text' | 'elements' | 'layers' | 'properties' | 'product'
+
+const TOOLS: Array<{ id: Tool; labelKey: string; Icon: typeof IconUpload }> = [
+  { id: 'upload', labelKey: 'studio.upload', Icon: IconUpload },
+  { id: 'text', labelKey: 'studio.text', Icon: IconType },
+  { id: 'elements', labelKey: 'studio.elements', Icon: IconShapes },
+  { id: 'layers', labelKey: 'studio.layers', Icon: IconLayers },
+  { id: 'properties', labelKey: 'studio.properties', Icon: IconSliders },
+]
+
+export default function Studio() {
+  const { productSlug, designId } = useParams()
+  const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { t, isHy } = useI18n()
+  const user = useAuthStore((s) => s.user)
+
+  const [tool, setTool] = useState<Tool>('upload')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [validation, setValidation] = useState<DesignValidation | null>(null)
+
+  const store = useEditorStore()
+  const {
+    product,
+    side,
+    objects,
+    zoom,
+    dirty,
+    designName,
+    printConfiguration,
+    quantity,
+    premiumPrint,
+  } = store
+
+  /* ------------------------------ Load data ------------------------------- */
+
+  // With no product chosen yet, start from the first customisable one.
+  const catalogue = useQuery({
+    queryKey: ['studio', 'catalogue'],
+    queryFn: () => api.get<{ items: Product[] }>('/products?limit=24'),
+    enabled: !productSlug && !designId,
+  })
+
+  const resolvedSlug =
+    productSlug ?? catalogue.data?.items.find((p) => p.customization.enabled)?.slug
+
+  const productQuery = useQuery({
+    queryKey: ['product', resolvedSlug],
+    queryFn: () => api.get<{ product: Product }>('/products/' + resolvedSlug),
+    enabled: Boolean(resolvedSlug),
+  })
+
+  const designQuery = useQuery({
+    queryKey: ['design', designId],
+    queryFn: () =>
+      api.get<{
+        design: DesignSummary & {
+          canvas: { front: { objects: DesignObject[] }; back: { objects: DesignObject[] } }
+        }
+        assets: Array<{
+          id: string
+          kind: 'RASTER' | 'VECTOR'
+          url: string
+          previewUrl?: string
+          markup?: string
+        }>
+        product: { slug: string }
+        validation: DesignValidation
+      }>('/designs/' + designId),
+    enabled: Boolean(designId),
+  })
+
+  // Load the product into the editor once it arrives.
+  useEffect(() => {
+    const loaded = productQuery.data?.product
+    if (!loaded) return
+
+    const colorParam = searchParams.get('color')
+    const colorIndex = colorParam
+      ? Math.max(0, loaded.colors.findIndex((c) => c.color.toLowerCase() === colorParam.toLowerCase()))
+      : 0
+
+    store.loadProduct(loaded, { colorIndex })
+    // Intentionally keyed on identity only: reloading would discard in-progress work.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [productQuery.data?.product?.id])
+
+  /**
+   * Restores a saved design.
+   *
+   * Renderable artwork is stripped when a design is saved — the asset id is the real
+   * reference — so it is put back here from the resolved asset list before the objects
+   * reach the canvas.
+   */
+  useEffect(() => {
+    const data = designQuery.data
+    if (!data) return
+
+    const assets = new Map(data.assets.map((asset) => [asset.id, asset]))
+    const hydrate = (objects: DesignObject[]): DesignObject[] =>
+      objects.map((object) => {
+        if (object.type === 'image') {
+          const asset = assets.get(object.assetId)
+          return { ...object, src: asset?.previewUrl ?? asset?.url }
+        }
+        if (object.type === 'svg') {
+          return { ...object, markup: assets.get(object.assetId)?.markup }
+        }
+        return object
+      })
+
+    store.loadDesign({
+      designId: data.design.id,
+      name: data.design.name,
+      front: hydrate(data.design.canvas?.front?.objects ?? []),
+      back: hydrate(data.design.canvas?.back?.objects ?? []),
+      printConfiguration: data.design.printConfiguration,
+    })
+    setValidation(data.validation)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [designQuery.data?.design?.id])
+
+  // Reset the editor when the studio unmounts so the next visit starts clean.
+  useEffect(() => () => useEditorStore.getState().reset(), [])
+
+  /* ------------------------- Live server-side price ------------------------ */
+
+  const variantId = store.activeSize()?.variantId
+
+  const quote = useQuery({
+    queryKey: ['quote', product?.id, variantId, quantity, printConfiguration, premiumPrint],
+    enabled: Boolean(product && variantId),
+    queryFn: () =>
+      api.post<{ quote: { unitPrice: number; lineTotal: number; breakdown: PriceBreakdownLine[] } }>('/cart/quote', {
+        productId: product!.id,
+        variantId,
+        quantity,
+        printConfiguration,
+        premiumPrint,
+      }),
+  })
+
+  /* --------------------------------- Save ---------------------------------- */
+
+  const buildPreviews = useCallback(async () => {
+    const state = useEditorStore.getState()
+    const front = state.printArea('FRONT')
+    const back = state.printArea('BACK')
+
+    const [frontPreview, backPreview] = await Promise.all([
+      front && state.printConfiguration.front
+        ? renderPreview({ garmentUrl: state.mockupUrl('FRONT'), objects: state.objects.FRONT, printArea: front })
+        : Promise.resolve(undefined),
+      back && state.printConfiguration.back
+        ? renderPreview({ garmentUrl: state.mockupUrl('BACK'), objects: state.objects.BACK, printArea: back })
+        : Promise.resolve(undefined),
+    ])
+
+    return { front: frontPreview, back: backPreview }
+  }, [])
+
+  const save = useMutation({
+    mutationFn: async () => {
+      const payload = useEditorStore.getState().toPayload()
+      if (!payload) throw new ApiError(400, { code: 'INCOMPLETE', message: t('common.somethingWrong') })
+
+      const preview = await buildPreviews()
+      const body = { ...payload, preview }
+      const currentId = useEditorStore.getState().designId
+
+      return currentId
+        ? api.put<{ design: DesignSummary; validation: DesignValidation }>('/designs/' + currentId, body)
+        : api.post<{ design: DesignSummary; validation: DesignValidation }>('/designs', body)
+    },
+    onSuccess: (result) => {
+      useEditorStore.getState().setDesignId(result.design.id)
+      useEditorStore.getState().markClean()
+      setValidation(result.validation)
+      void queryClient.invalidateQueries({ queryKey: ['account'] })
+      toast.success(t('studio.saved'))
+    },
+    onError: (error) => toast.error(error instanceof ApiError ? error.message : t('common.somethingWrong')),
+  })
+
+  /* ------------------------------- Add to cart ----------------------------- */
+
+  const addToCart = useMutation({
+    mutationFn: async () => {
+      let currentId = useEditorStore.getState().designId
+      // The design must exist server-side before it can be ordered.
+      if (!currentId || useEditorStore.getState().dirty) {
+        const saved = await save.mutateAsync()
+        currentId = saved.design.id
+      }
+
+      return api.post('/cart/items', {
+        productId: product!.id,
+        variantId,
+        designId: currentId,
+        quantity,
+        printConfiguration,
+        premiumPrint,
+      })
+    },
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['cart'] })
+      toast.success(isHy ? 'Ավելացվեց զամբյուղ' : 'Added to cart')
+      navigate('/cart')
+    },
+    onError: (error) => {
+      const message = error instanceof ApiError ? error.message : t('common.somethingWrong')
+      toast.error(message)
+      if (error instanceof ApiError && error.details) {
+        const details = error.details as { issues?: DesignValidation['issues'] }
+        if (details.issues) setValidation({ valid: false, issues: details.issues })
+      }
+    },
+  })
+
+  /* ------------------------- Unsaved-work protection ----------------------- */
+
+  useEffect(() => {
+    if (!dirty) return
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  }, [dirty])
+
+  /* --------------------------------- Render -------------------------------- */
+
+  if (productQuery.isLoading || designQuery.isLoading || (!productSlug && catalogue.isLoading)) {
+    return <LoadingState label={isHy ? 'Ստուդիան բացվում է...' : 'Opening the studio...'} />
+  }
+
+  if (productQuery.isError) {
+    return (
+      <div className="shell section">
+        <ErrorState error={productQuery.error} onRetry={() => productQuery.refetch()} />
+      </div>
+    )
+  }
+
+  if (!product) {
+    return (
+      <div className="shell section">
+        <ErrorState
+          error={new Error(isHy ? 'Այս ապրանքը հասանելի չէ։' : 'This product is not available.')}
+        />
+      </div>
+    )
+  }
+
+  const errors = validation?.issues.filter((i) => i.severity === 'ERROR') ?? []
+  const openTool = (next: Tool) => {
+    setTool(next)
+    setSheetOpen(true)
+  }
+
+  const toolPanel = (
+    <>
+      {tool === 'upload' && <UploadPanel />}
+      {tool === 'text' && <TextPanel />}
+      {tool === 'elements' && <ElementsPanel />}
+      {tool === 'layers' && <LayersPanel />}
+      {tool === 'properties' && <PropertiesPanel />}
+      {tool === 'product' && (
+        <div className="tool-panel">
+          <ProductOptions />
+        </div>
+      )}
+    </>
+  )
+
+  return (
+    <div className="studio">
+      <Seo title={t('studio.title') + ' — ' + product.name} noindex path="/studio" />
+
+      {/* ------------------------------- Top bar ------------------------------ */}
+      <header className="studio__top">
+        <Link
+          to={'/product/' + product.slug}
+          className="icon-btn"
+          aria-label={t('studio.exit')}
+          onClick={(event) => {
+            if (dirty && !window.confirm(isHy ? 'Չպահպանված փոփոխություններ կան։ Դուրս գա՞լ։' : 'You have unsaved changes. Leave anyway?')) {
+              event.preventDefault()
+            }
+          }}
+        >
+          <IconArrowLeft />
+        </Link>
+
+        <div className="studio__title">
+          <strong>{designName || product.name}</strong>
+          <span>
+            {store.activeColor()?.color}
+            <span className="slash">//</span>
+            {store.activeSize()?.size}
+            {dirty && <span className="slash">•</span>}
+            {dirty && (isHy ? 'չպահպանված' : 'unsaved')}
+          </span>
+        </div>
+
+        <div className="side-switch" role="group" aria-label={t('studio.printSides')}>
+          {(['FRONT', 'BACK'] as const).map((value) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={side === value}
+              data-has-art={objects[value].length > 0}
+              onClick={() => store.setSide(value)}
+            >
+              {value === 'FRONT' ? t('studio.front') : t('studio.back')}
+            </button>
+          ))}
+        </div>
+
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => store.undo()}
+          disabled={!store.canUndo()}
+          aria-label={t('studio.undo')}
+          title={t('studio.undo') + ' (Ctrl+Z)'}
+        >
+          <IconUndo />
+        </button>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={() => store.redo()}
+          disabled={!store.canRedo()}
+          aria-label={t('studio.redo')}
+          title={t('studio.redo') + ' (Ctrl+Shift+Z)'}
+        >
+          <IconRedo />
+        </button>
+
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          onClick={() => save.mutate()}
+          data-busy={save.isPending}
+          disabled={save.isPending}
+        >
+          {save.isPending ? t('studio.saving') : dirty ? t('studio.save') : <IconCheck size={15} />}
+        </button>
+      </header>
+
+      {/* ---------------------------- Desktop left ---------------------------- */}
+      <aside className="studio__left">
+        <div className="tabs" role="tablist">
+          {TOOLS.filter((item) => item.id !== 'properties').map(({ id, labelKey, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              role="tab"
+              aria-pressed={tool === id}
+              aria-selected={tool === id}
+              onClick={() => setTool(id)}
+            >
+              <Icon size={17} />
+              {t(labelKey)}
+            </button>
+          ))}
+        </div>
+        <div className="studio__scroll">{tool !== 'properties' ? toolPanel : <LayersPanel />}</div>
+      </aside>
+
+      {/* ------------------------------- Canvas ------------------------------- */}
+      <div className="studio__canvas">
+        <DesignCanvas garmentUrl={store.mockupUrl()} />
+
+        <div className="zoom">
+          <button type="button" onClick={() => store.setZoom(zoom + 0.15)} aria-label={t('studio.zoom') + ' +'}>
+            <IconPlus size={15} />
+          </button>
+          <button type="button" onClick={() => store.setZoom(1)} aria-label={t('studio.reset')}>
+            {Math.round(zoom * 100)}
+          </button>
+          <button type="button" onClick={() => store.setZoom(zoom - 0.15)} aria-label={t('studio.zoom') + ' -'}>
+            <IconMinus size={15} />
+          </button>
+        </div>
+
+        {errors.length > 0 && (
+          <div className="studio__issues" role="alert">
+            <IconAlert size={15} />
+            <span>{isHy ? errors[0].messageHy : errors[0].message}</span>
+          </div>
+        )}
+      </div>
+
+      {/* ---------------------------- Desktop right --------------------------- */}
+      <aside className="studio__right">
+        <div className="tabs">
+          <button type="button" aria-pressed>
+            <IconSliders size={17} />
+            {t('studio.properties')}
+          </button>
+        </div>
+        <div className="studio__scroll">
+          <PropertiesPanel />
+          <div className="tool-panel border-t border-line">
+            <ProductOptions />
+          </div>
+        </div>
+        <PurchaseBar
+          total={quote.data?.quote.lineTotal}
+          breakdown={quote.data?.quote.breakdown}
+          busy={addToCart.isPending || save.isPending}
+          disabled={errors.length > 0 || !store.activeSize()?.inStock}
+          onAdd={() => addToCart.mutate()}
+        />
+      </aside>
+
+      {/* ----------------------- Mobile dock and purchase --------------------- */}
+      <div className="studio__purchase-mobile">
+        <nav className="dock" aria-label={t('studio.title')}>
+          {TOOLS.map(({ id, labelKey, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={sheetOpen && tool === id}
+              onClick={() => openTool(id)}
+            >
+              <Icon size={19} />
+              {t(labelKey)}
+            </button>
+          ))}
+        </nav>
+        <PurchaseBar
+          total={quote.data?.quote.lineTotal}
+          breakdown={quote.data?.quote.breakdown}
+          busy={addToCart.isPending || save.isPending}
+          disabled={errors.length > 0 || !store.activeSize()?.inStock}
+          onAdd={() => addToCart.mutate()}
+          onOpenOptions={() => openTool('product')}
+        />
+      </div>
+
+      <AnimatePresence>
+        {sheetOpen && (
+          <Suspense fallback={null}>
+            <StudioSheet
+              title={t(TOOLS.find((item) => item.id === tool)?.labelKey ?? 'studio.product')}
+              onClose={() => setSheetOpen(false)}
+            >
+              {toolPanel}
+            </StudioSheet>
+          </Suspense>
+        )}
+      </AnimatePresence>
+
+      {!user && (
+        <motion.p
+          className="studio__hint"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ delay: 1.4 }}
+        >
+          {isHy ? 'Մուտք գործիր՝ դիզայնը պահպանելու համար։' : 'Sign in to keep this design in your library.'}
+        </motion.p>
+      )}
+    </div>
+  )
+}
+
+/* ------------------------------ Purchase bar -------------------------------- */
+
+function PurchaseBar({
+  total,
+  breakdown,
+  busy,
+  disabled,
+  onAdd,
+  onOpenOptions,
+}: {
+  total?: number
+  breakdown?: PriceBreakdownLine[]
+  busy: boolean
+  disabled: boolean
+  onAdd: () => void
+  onOpenOptions?: () => void
+}) {
+  const { t, locale, isHy } = useI18n()
+  const quantity = useEditorStore((s) => s.quantity)
+
+  return (
+    <div className="purchase">
+      <button
+        type="button"
+        className="purchase__price text-left"
+        onClick={onOpenOptions}
+        title={breakdown?.map((line) => (isHy ? line.labelHy : line.label) + ': ' + line.amount).join('\n')}
+      >
+        <strong>{total !== undefined ? formatPrice(total, locale) : '—'}</strong>
+        <span>
+          {quantity > 1 ? quantity + ' × ' : ''}
+          {isHy ? 'ներառյալ տպագրությունը' : 'incl. printing'}
+        </span>
+      </button>
+
+      <button
+        type="button"
+        className="btn btn--primary"
+        onClick={onAdd}
+        data-busy={busy}
+        disabled={busy || disabled}
+      >
+        {t('product.addToCart')}
+      </button>
+    </div>
+  )
+}

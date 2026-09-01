@@ -1,0 +1,35 @@
+import { createApp } from './app.js'
+import { connectDatabase, disconnectDatabase } from './config/db.js'
+import { env } from './config/env.js'
+import { createLogger } from './lib/logger.js'
+import { startExportWorker, stopExportWorker } from './jobs/exportWorker.js'
+
+const log = createLogger('server')
+
+async function main() {
+  await connectDatabase()
+
+  const app = createApp()
+  const server = app.listen(env.PORT, () => {
+    log.info('DARKNIGHT.AM API listening on http://localhost:' + env.PORT)
+  })
+
+  startExportWorker()
+
+  const shutdown = async (signal: string) => {
+    log.info('received ' + signal + ', shutting down')
+    stopExportWorker()
+    server.close()
+    await disconnectDatabase()
+    process.exit(0)
+  }
+
+  process.on('SIGINT', () => void shutdown('SIGINT'))
+  process.on('SIGTERM', () => void shutdown('SIGTERM'))
+  process.on('unhandledRejection', (reason) => log.error('unhandled rejection', reason))
+}
+
+main().catch((err) => {
+  log.error('failed to start', err)
+  process.exit(1)
+})

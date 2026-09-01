@@ -1,0 +1,459 @@
+import { useQuery } from '@tanstack/react-query'
+
+import { api } from '../../lib/api'
+import { useI18n } from '../../lib/i18n'
+import { useEditorStore } from '../../store/editor'
+import { assessPrintQuality, type DesignObject, type TextDesignObject } from '../../lib/design'
+import type { FontEntry } from '../../lib/types'
+import { ARMENIAN } from './TextPanel'
+import {
+  IconAlert,
+  IconCenter,
+  IconCopy,
+  IconFlipH,
+  IconFlipV,
+  IconTrash,
+} from '../ui/Icons'
+
+const SWATCHES = ['#ffffff', '#e8e2d9', '#0b0b0b', '#d94f2b', '#c9a227', '#5b6472', '#6ea87a', '#8b5cf6']
+
+/**
+ * Contextual properties for the selected object.
+ *
+ * Numeric fields commit on change but only push an undo step when the interaction ends,
+ * so dragging a slider produces one history entry rather than fifty.
+ */
+export default function PropertiesPanel() {
+  const { t, isHy } = useI18n()
+
+  const selected = useEditorStore((s) => (s.selectedId ? s.objects[s.side].find((o) => o.id === s.selectedId) : null))
+  const printArea = useEditorStore((s) => s.printArea())
+  const update = useEditorStore((s) => s.updateObject)
+  const commit = useEditorStore((s) => s.commit)
+  const remove = useEditorStore((s) => s.removeObject)
+  const duplicate = useEditorStore((s) => s.duplicateObject)
+  const center = useEditorStore((s) => s.centerObject)
+
+  const fonts = useQuery({
+    queryKey: ['fonts'],
+    queryFn: () => api.get<{ items: FontEntry[] }>('/fonts'),
+    staleTime: 10 * 60_000,
+  })
+
+  if (!selected || !printArea) {
+    return (
+      <div className="tool-panel">
+        <p className="field__hint">
+          {isHy ? 'Ընտրիր տարր՝ հատկությունները տեսնելու համար։' : 'Select an element to edit its properties.'}
+        </p>
+      </div>
+    )
+  }
+
+  const set = (patch: Partial<DesignObject>) => update(selected.id, patch)
+  const width = selected.width * selected.scaleX
+  const height = selected.height * selected.scaleY
+
+  /* Real print quality for the placed size — a measurement, not a label. */
+  const quality =
+    selected.type === 'image' && selected.naturalWidth && selected.naturalHeight
+      ? assessPrintQuality(
+          selected.naturalWidth,
+          selected.naturalHeight,
+          width,
+          height,
+          printArea.widthPx,
+          printArea.widthMm,
+        )
+      : null
+
+  const text = selected.type === 'text' ? (selected as TextDesignObject) : null
+  const activeFont = fonts.data?.items.find((f) => f.family === text?.fontFamily)
+  const armenianInLatinFont =
+    text && ARMENIAN.test(text.text) && activeFont && !activeFont.supportedLanguages.includes('HY')
+
+  return (
+    <div className="tool-panel">
+      <div className="prop-actions">
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => center(selected.id, 'both')}>
+          <IconCenter size={15} />
+          {t('studio.center')}
+        </button>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => duplicate(selected.id)}>
+          <IconCopy size={15} />
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          onClick={() => {
+            commit()
+            set({ flipX: !selected.flipX })
+          }}
+          aria-pressed={Boolean(selected.flipX)}
+          aria-label={isHy ? 'Հայելի հորիզոնական' : 'Flip horizontal'}
+        >
+          <IconFlipH size={15} />
+        </button>
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          onClick={() => {
+            commit()
+            set({ flipY: !selected.flipY })
+          }}
+          aria-pressed={Boolean(selected.flipY)}
+          aria-label={isHy ? 'Հայելի ուղղահայաց' : 'Flip vertical'}
+        >
+          <IconFlipV size={15} />
+        </button>
+        <button type="button" className="btn btn--danger btn--sm" onClick={() => remove(selected.id)}>
+          <IconTrash size={15} />
+        </button>
+      </div>
+
+      {quality && (
+        <div className={'quality quality--' + quality.quality.toLowerCase()}>
+          <div className="quality__head">
+            <span className="eyebrow">{t('studio.printQuality')}</span>
+            <strong>
+              {quality.quality === 'EXCELLENT'
+                ? t('studio.qualityExcellent')
+                : quality.quality === 'GOOD'
+                  ? t('studio.qualityGood')
+                  : t('studio.qualityLow')}
+            </strong>
+          </div>
+          <p className="quality__detail numeric">
+            {quality.effectiveDpi} DPI · {quality.printedWidthMm} × {quality.printedHeightMm} mm
+          </p>
+          {quality.quality === 'LOW' && (
+            <p className="quality__hint">
+              <IconAlert size={13} />
+              {isHy
+                ? 'Փոքրացրու պատկերը կամ վերբեռնիր ավելի բարձր որակի ֆայլ։'
+                : 'Scale it down, or upload a higher resolution file.'}
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* -------------------------------- Text -------------------------------- */}
+      {text && (
+        <>
+          <div className="field">
+            <label className="field__label" htmlFor="prop-text">
+              {t('studio.text')}
+            </label>
+            <textarea
+              id="prop-text"
+              className="textarea"
+              rows={2}
+              value={text.text}
+              lang={ARMENIAN.test(text.text) ? 'hy' : undefined}
+              onChange={(e) => set({ text: e.target.value } as Partial<DesignObject>)}
+              onBlur={commit}
+            />
+          </div>
+
+          {armenianInLatinFont && (
+            <div className="notice notice--warn">
+              <IconAlert size={15} />
+              <p>
+                {isHy
+                  ? '«' + activeFont!.displayName + '» տառատեսակը հայերեն չի պարունակում։ Ընտրիր այլ տառատեսակ։'
+                  : activeFont!.displayName + ' has no Armenian glyphs. Choose another font.'}
+              </p>
+            </div>
+          )}
+
+          <div className="field">
+            <label className="field__label" htmlFor="prop-font">
+              {t('studio.font')}
+            </label>
+            <select
+              id="prop-font"
+              className="select"
+              value={text.fontFamily}
+              onChange={(e) => {
+                commit()
+                set({ fontFamily: e.target.value } as Partial<DesignObject>)
+              }}
+            >
+              {(fonts.data?.items ?? []).map((font) => (
+                <option key={font.id} value={font.family}>
+                  {font.displayName}
+                  {!font.supportedLanguages.includes('HY') ? ' (Latin only)' : ''}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <Slider
+            label={t('studio.fontSize')}
+            value={text.fontSize}
+            min={20}
+            max={Math.round(printArea.widthPx * 0.5)}
+            step={2}
+            onChange={(v) => set({ fontSize: v } as Partial<DesignObject>)}
+            onCommit={commit}
+          />
+
+          <Slider
+            label={t('studio.letterSpacing')}
+            value={text.letterSpacing}
+            min={-100}
+            max={600}
+            step={10}
+            onChange={(v) => set({ letterSpacing: v } as Partial<DesignObject>)}
+            onCommit={commit}
+          />
+
+          <Slider
+            label={t('studio.lineHeight')}
+            value={Math.round(text.lineHeight * 100)}
+            min={70}
+            max={220}
+            step={5}
+            format={(v) => (v / 100).toFixed(2)}
+            onChange={(v) => set({ lineHeight: v / 100 } as Partial<DesignObject>)}
+            onCommit={commit}
+          />
+
+          <div className="field">
+            <span className="field__label">{t('studio.align')}</span>
+            <div className="segmented">
+              {(['left', 'center', 'right'] as const).map((align) => (
+                <button
+                  key={align}
+                  type="button"
+                  aria-pressed={text.textAlign === align}
+                  onClick={() => {
+                    commit()
+                    set({ textAlign: align } as Partial<DesignObject>)
+                  }}
+                >
+                  {align === 'left' ? '◧' : align === 'center' ? '◫' : '◨'}
+                </button>
+              ))}
+              <button
+                type="button"
+                aria-pressed={Boolean(text.uppercase)}
+                onClick={() => {
+                  commit()
+                  set({ uppercase: !text.uppercase } as Partial<DesignObject>)
+                }}
+                title={isHy ? 'ՄԵԾԱՏԱՌ' : 'Uppercase'}
+              >
+                AA
+              </button>
+            </div>
+          </div>
+
+          <ColorField
+            label={t('studio.color')}
+            value={text.fill}
+            onChange={(v) => set({ fill: v } as Partial<DesignObject>)}
+            onCommit={commit}
+          />
+        </>
+      )}
+
+      {/* ------------------------------- Shape -------------------------------- */}
+      {selected.type === 'shape' && (
+        <ColorField
+          label={t('studio.color')}
+          value={selected.fill}
+          onChange={(v) => set({ fill: v } as Partial<DesignObject>)}
+          onCommit={commit}
+        />
+      )}
+
+      {selected.type === 'path' && (
+        <ColorField
+          label={t('studio.color')}
+          value={selected.stroke ?? selected.fill}
+          onChange={(v) => set({ stroke: v, fill: selected.fill === 'none' ? 'none' : v } as Partial<DesignObject>)}
+          onCommit={commit}
+        />
+      )}
+
+      {/* ----------------------------- Transform ------------------------------ */}
+      <Slider
+        label={t('studio.rotation')}
+        value={Math.round(selected.rotation)}
+        min={-180}
+        max={180}
+        step={1}
+        suffix="°"
+        onChange={(v) => set({ rotation: v })}
+        onCommit={commit}
+      />
+
+      <Slider
+        label={t('studio.opacity')}
+        value={Math.round(selected.opacity * 100)}
+        min={10}
+        max={100}
+        step={5}
+        suffix="%"
+        onChange={(v) => set({ opacity: v / 100 })}
+        onCommit={commit}
+      />
+
+      {selected.type !== 'text' && (
+        <Slider
+          label={t('studio.size')}
+          value={Math.round((width / printArea.widthPx) * 100)}
+          min={5}
+          max={100}
+          step={1}
+          suffix="%"
+          onChange={(v) => {
+            const targetWidth = (printArea.widthPx * v) / 100
+            const ratio = targetWidth / (selected.width * selected.scaleX)
+            set({
+              scaleX: selected.scaleX * ratio,
+              scaleY: selected.scaleY * ratio,
+              // Grow from the centre so the object does not crawl toward a corner.
+              x: selected.x - (targetWidth - width) / 2,
+              y: selected.y - (height * ratio - height) / 2,
+            })
+          }}
+          onCommit={commit}
+        />
+      )}
+
+      <div className="prop-position">
+        <NumberField
+          label="X"
+          value={Math.round(selected.x)}
+          onChange={(v) => set({ x: v })}
+          onCommit={commit}
+        />
+        <NumberField
+          label="Y"
+          value={Math.round(selected.y)}
+          onChange={(v) => set({ y: v })}
+          onCommit={commit}
+        />
+      </div>
+    </div>
+  )
+}
+
+/* --------------------------------- Controls -------------------------------- */
+
+function Slider({
+  label,
+  value,
+  min,
+  max,
+  step,
+  suffix,
+  format,
+  onChange,
+  onCommit,
+}: {
+  label: string
+  value: number
+  min: number
+  max: number
+  step: number
+  suffix?: string
+  format?: (v: number) => string
+  onChange: (value: number) => void
+  onCommit: () => void
+}) {
+  return (
+    <div className="field">
+      <div className="field__label flex items-center justify-between">
+        <span>{label}</span>
+        <span className="numeric text-ink">
+          {format ? format(value) : value}
+          {suffix}
+        </span>
+      </div>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        // A drag is one undo step, recorded when the interaction ends.
+        onPointerDown={onCommit}
+        onKeyDown={(e) => {
+          if (e.key.startsWith('Arrow')) onCommit()
+        }}
+        aria-label={label}
+      />
+    </div>
+  )
+}
+
+function NumberField({
+  label,
+  value,
+  onChange,
+  onCommit,
+}: {
+  label: string
+  value: number
+  onChange: (value: number) => void
+  onCommit: () => void
+}) {
+  return (
+    <div className="field">
+      <label className="field__label">{label}</label>
+      <input
+        type="number"
+        className="input numeric"
+        value={value}
+        onFocus={onCommit}
+        onChange={(e) => onChange(Number(e.target.value))}
+      />
+    </div>
+  )
+}
+
+function ColorField({
+  label,
+  value,
+  onChange,
+  onCommit,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  onCommit: () => void
+}) {
+  return (
+    <div className="field">
+      <span className="field__label">{label}</span>
+      <div className="color-row">
+        {SWATCHES.map((swatch) => (
+          <button
+            key={swatch}
+            type="button"
+            className="swatch"
+            style={{ background: swatch }}
+            aria-pressed={value.toLowerCase() === swatch}
+            aria-label={swatch}
+            onClick={() => {
+              onCommit()
+              onChange(swatch)
+            }}
+          />
+        ))}
+        <input
+          type="color"
+          className="color-input"
+          value={value.startsWith('#') ? value : '#ffffff'}
+          onChange={(e) => onChange(e.target.value)}
+          onBlur={onCommit}
+          aria-label={label}
+        />
+      </div>
+    </div>
+  )
+}

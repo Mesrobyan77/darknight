@@ -1,0 +1,265 @@
+import { useEffect, useState } from 'react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { ApiError, api } from '../../lib/api'
+import { useI18n } from '../../lib/i18n'
+import { toast } from '../../store/toast'
+import { ErrorState, LoadingState } from '../../components/ui/Feedback'
+import { useAdminPage } from './AdminLayout'
+import { IconAlert, IconCheck } from '../../components/ui/Icons'
+
+interface DeliveryMethodSetting {
+  method: 'YEREVAN' | 'REGIONS' | 'PICKUP'
+  label: string
+  labelHy: string
+  price: number
+  freeAbove: number
+  estimatedDays: string
+  estimatedDaysHy: string
+  active: boolean
+}
+
+interface SettingsResponse {
+  settings: {
+    delivery: { methods: DeliveryMethodSetting[] }
+    printPricing: {
+      frontPrint: number
+      backPrint: number
+      premiumPrint: number
+      quantityTiers: Array<{ minQuantity: number; discountPercent: number }>
+    }
+    payments: {
+      providers: Array<{
+        provider: string
+        label: string
+        labelHy: string
+        active: boolean
+        configured: boolean
+      }>
+    }
+    store: Record<string, string>
+  }
+}
+
+export default function Settings() {
+  const { isHy } = useI18n()
+  const queryClient = useQueryClient()
+
+  useAdminPage({ title: 'SETTINGS', titleHy: 'ԿԱՐԳԱՎՈՐՈՒՄՆԵՐ', crumbs: ['DASHBOARD', 'SETTINGS'] }, [])
+
+  const query = useQuery({
+    queryKey: ['admin', 'settings'],
+    queryFn: () => api.get<SettingsResponse>('/admin/settings'),
+  })
+
+  const [delivery, setDelivery] = useState<DeliveryMethodSetting[]>([])
+  const [pricing, setPricing] = useState<SettingsResponse['settings']['printPricing'] | null>(null)
+
+  useEffect(() => {
+    if (!query.data) return
+    setDelivery(query.data.settings.delivery.methods)
+    setPricing(query.data.settings.printPricing)
+  }, [query.data])
+
+  const save = useMutation({
+    mutationFn: ({ key, value }: { key: string; value: unknown }) => api.put('/admin/settings/' + key, { value }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] })
+      toast.success(isHy ? 'Պահպանված է' : 'Saved')
+    },
+    onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not save settings.'),
+  })
+
+  if (query.isLoading) return <LoadingState />
+  if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
+
+  const payments = query.data!.settings.payments
+
+  return (
+    <>
+      <p className="meta">
+        {isHy
+          ? 'Այս արժեքները կարդացվում են սերվերից պատվերի ամեն հաշվարկի ժամանակ։ Ոչինչ կոշտ կոդավորված չէ ինտերֆեյսում։'
+          : 'These values are read by the server on every price calculation. Nothing here is hardcoded in the interface.'}
+      </p>
+
+      {/* ------------------------------- Delivery ------------------------------ */}
+      <section className="chart-card">
+        <div className="chart-card__head">
+          <h2 className="chart-card__title">{isHy ? 'ԱՌԱՔՈՒՄ' : 'Delivery'}</h2>
+          <button
+            type="button"
+            className="btn btn--primary btn--sm"
+            onClick={() => save.mutate({ key: 'delivery', value: { methods: delivery } })}
+            disabled={save.isPending}
+          >
+            {isHy ? 'ՊԱՀՊԱՆԵԼ' : 'SAVE'}
+          </button>
+        </div>
+        <div className="chart-card__body grid gap-4">
+          {delivery.map((method, index) => (
+            <div key={method.method} className="grid gap-3 border-b border-line-faint pb-4 last:border-0 last:pb-0">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <strong>{method.label}</strong>
+                <label className="check">
+                  <input
+                    type="checkbox"
+                    checked={method.active}
+                    onChange={(event) => {
+                      const next = [...delivery]
+                      next[index] = { ...method, active: event.target.checked }
+                      setDelivery(next)
+                    }}
+                  />
+                  <span>{isHy ? 'Ակտիվ' : 'Active'}</span>
+                </label>
+              </div>
+
+              <div className="field-grid field-grid--2">
+                <label className="field">
+                  <span className="field__label">{isHy ? 'ԳԻՆ (AMD)' : 'PRICE (AMD)'}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    className="input numeric"
+                    value={method.price}
+                    onChange={(event) => {
+                      const next = [...delivery]
+                      next[index] = { ...method, price: Number(event.target.value) }
+                      setDelivery(next)
+                    }}
+                  />
+                </label>
+                <label className="field">
+                  <span className="field__label">{isHy ? 'ԱՆՎՃԱՐ ԱՎԵԼԻՆ (AMD)' : 'FREE ABOVE (AMD)'}</span>
+                  <input
+                    type="number"
+                    min={0}
+                    className="input numeric"
+                    value={method.freeAbove}
+                    onChange={(event) => {
+                      const next = [...delivery]
+                      next[index] = { ...method, freeAbove: Number(event.target.value) }
+                      setDelivery(next)
+                    }}
+                  />
+                  <span className="field__hint">{isHy ? '0՝ անջատված' : '0 disables the threshold'}</span>
+                </label>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ---------------------------- Print pricing ---------------------------- */}
+      {pricing && (
+        <section className="chart-card">
+          <div className="chart-card__head">
+            <h2 className="chart-card__title">{isHy ? 'ՏՊԱԳՐՈՒԹՅԱՆ ԳՆԵՐ' : 'Print pricing'}</h2>
+            <button
+              type="button"
+              className="btn btn--primary btn--sm"
+              onClick={() => save.mutate({ key: 'printPricing', value: pricing })}
+              disabled={save.isPending}
+            >
+              {isHy ? 'ՊԱՀՊԱՆԵԼ' : 'SAVE'}
+            </button>
+          </div>
+          <div className="chart-card__body grid gap-4">
+            <div className="field-grid field-grid--2">
+              {(
+                [
+                  ['frontPrint', isHy ? 'ԴԻՄԱՑ' : 'FRONT PRINT'],
+                  ['backPrint', isHy ? 'ՀԵՏԵՎ' : 'BACK PRINT'],
+                  ['premiumPrint', isHy ? 'ՊՐԵՄԻՈՒՄ' : 'PREMIUM FINISH'],
+                ] as const
+              ).map(([key, label]) => (
+                <label key={key} className="field">
+                  <span className="field__label">{label} (AMD)</span>
+                  <input
+                    type="number"
+                    min={0}
+                    className="input numeric"
+                    value={pricing[key]}
+                    onChange={(event) => setPricing({ ...pricing, [key]: Number(event.target.value) })}
+                  />
+                </label>
+              ))}
+            </div>
+
+            <div>
+              <p className="field__label mb-2">{isHy ? 'ՔԱՆԱԿԻ ԶԵՂՉԵՐ' : 'QUANTITY DISCOUNTS'}</p>
+              <div className="grid gap-2">
+                {pricing.quantityTiers.map((tier, index) => (
+                  <div key={index} className="flex flex-wrap items-end gap-3">
+                    <label className="field">
+                      <span className="field__label">{isHy ? 'ՆՎԱԶ. ՔԱՆԱԿ' : 'MIN QTY'}</span>
+                      <input
+                        type="number"
+                        min={1}
+                        className="input numeric w-28"
+                        value={tier.minQuantity}
+                        onChange={(event) => {
+                          const tiers = [...pricing.quantityTiers]
+                          tiers[index] = { ...tier, minQuantity: Number(event.target.value) }
+                          setPricing({ ...pricing, quantityTiers: tiers })
+                        }}
+                      />
+                    </label>
+                    <label className="field">
+                      <span className="field__label">{isHy ? 'ԶԵՂՉ %' : 'DISCOUNT %'}</span>
+                      <input
+                        type="number"
+                        min={0}
+                        max={90}
+                        className="input numeric w-28"
+                        value={tier.discountPercent}
+                        onChange={(event) => {
+                          const tiers = [...pricing.quantityTiers]
+                          tiers[index] = { ...tier, discountPercent: Number(event.target.value) }
+                          setPricing({ ...pricing, quantityTiers: tiers })
+                        }}
+                      />
+                    </label>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* ------------------------------ Payments ------------------------------- */}
+      <section className="chart-card">
+        <div className="chart-card__head">
+          <h2 className="chart-card__title">{isHy ? 'ՎՃԱՐՄԱՆ ԵՂԱՆԱԿՆԵՐ' : 'Payment providers'}</h2>
+        </div>
+        <div className="chart-card__body grid gap-3">
+          {payments.providers.map((provider) => (
+            <div key={provider.provider} className="export-row">
+              <span className="export-row__format">{provider.provider}</span>
+              <span className="export-row__meta">{provider.label}</span>
+              {/* Connection state is read from the environment, not editable here: a
+                  provider becomes available only when real credentials are configured. */}
+              <span className={'badge ' + (provider.configured ? 'badge--ok' : 'badge--warn')}>
+                {provider.configured ? <IconCheck size={12} /> : <IconAlert size={12} />}
+                {provider.configured
+                  ? isHy
+                    ? 'ՄԻԱՑՎԱԾ'
+                    : 'CONNECTED'
+                  : isHy
+                    ? 'ՉԻ ԿԱՐԳԱՎՈՐՎԱԾ'
+                    : 'NOT CONFIGURED'}
+              </span>
+            </div>
+          ))}
+          <p className="field__hint">
+            {isHy
+              ? 'Չկարգավորված եղանակը հասանելի չէ վճարման էջում և երբեք չի ցուցադրվում որպես հաջողված վճարում։'
+              : 'An unconfigured provider is unavailable at checkout and is never reported as a successful payment.'}
+          </p>
+        </div>
+      </section>
+    </>
+  )
+}

@@ -1,0 +1,30 @@
+{
+  "name": "darknight-am",
+  "private": true,
+  "version": "1.0.0",
+  "description": "DARKNIGHT.AM — premium Armenian streetwear + custom design studio + e-commerce platform",
+  "workspaces": [
+    "server",
+    "web"
+  ],
+  "scripts": {
+    "dev": "concurrently -n DB,API,WEB -c green,magenta,cyan \"npm:db\" \"npm:dev:server\" \"npm:dev:web\"",
+    "dev:server": "npm run dev -w server",
+    "dev:web": "npm run dev -w web",
+    "build": "npm run build -w server && npm run build -w web",
+    "seed": "npm run seed -w server",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w web",
+    "test": "npm run test -w server",
+    "db": "npm run db -w server",
+    "shot": "tsx tools/shot.ts",
+    "photos": "tsx tools/pexels.ts",
+    "sheet": "tsx tools/sheet.ts",
+    "e2e": "tsx tools/e2e.ts"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

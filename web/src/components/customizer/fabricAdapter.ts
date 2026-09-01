@@ -1,0 +1,231 @@
+import * as fabric from 'fabric'
+import type { DesignObject, ShapeDesignObject, TextDesignObject } from '../../lib/design'
+
+/**
+ * Bridge between the stored design model and the Fabric scene.
+ *
+ * The design model is authoritative and lives in PRODUCTION pixels at 300 DPI. Fabric
+ * renders a scaled-down view. Every object is placed from its centre, because rotation in
+ * the design model happens about the centre too — keeping both sides of the bridge on one
+ * convention is what stops geometry drifting between the editor and the print file.
+ */
+
+export interface SceneContext {
+  /** display pixels per production pixel. */
+  scale: number
+}
+
+type FabricObject = fabric.FabricObject & { dnId?: string; dnType?: DesignObject['type'] }
+
+/** Applies shared placement to a freshly built Fabric object. */
+function place(target: FabricObject, object: DesignObject, ctx: SceneContext): void {
+  const productionWidth = object.width * object.scaleX
+  const productionHeight = object.height * object.scaleY
+
+  const intrinsicWidth = target.width || 1
+  const intrinsicHeight = target.height || 1
+
+  target.set({
+    originX: 'center',
+    originY: 'center',
+    left: (object.x + productionWidth / 2) * ctx.scale,
+    top: (object.y + productionHeight / 2) * ctx.scale,
+    angle: object.rotation,
+    opacity: object.hidden ? 0 : object.opacity,
+    flipX: Boolean(object.flipX),
+    flipY: Boolean(object.flipY),
+    selectable: !object.locked && !object.hidden,
+    evented: !object.locked && !object.hidden,
+    visible: !object.hidden,
+  })
+
+  // Text carries its size in fontSize, so it must not also be scaled.
+  if (object.type !== 'text') {
+    target.set({
+      scaleX: (productionWidth * ctx.scale) / intrinsicWidth,
+      scaleY: (productionHeight * ctx.scale) / intrinsicHeight,
+    })
+  } else {
+    target.set({ scaleX: 1, scaleY: 1 })
+  }
+
+  target.dnId = object.id
+  target.dnType = object.type
+  target.setCoords()
+}
+
+/** Handle styling, shared by every object so selection feels like one tool. */
+export function styleControls(target: fabric.FabricObject): void {
+  target.set({
+    borderColor: '#e8e2d9',
+    cornerColor: '#e8e2d9',
+    cornerStrokeColor: '#0b0b0b',
+    cornerStyle: 'circle',
+    // Generous handles so they remain usable with a fingertip.
+    cornerSize: 14,
+    touchCornerSize: 28,
+    transparentCorners: false,
+    borderScaleFactor: 1.5,
+    padding: 2,
+    rotatingPointOffset: 28,
+  })
+  target.setControlsVisibility({ mt: false, mb: false, ml: true, mr: true })
+}
+
+/** Builds the Fabric representation of one design object. */
+export async function buildFabricObject(
+  object: DesignObject,
+  ctx: SceneContext,
+): Promise<FabricObject | null> {
+  let target: FabricObject | null = null
+
+  switch (object.type) {
+    case 'image': {
+      if (!object.src) return null
+      const image = await fabric.FabricImage.fromURL(object.src, { crossOrigin: 'anonymous' })
+      target = image as FabricObject
+      break
+    }
+
+    case 'svg': {
+      if (!object.markup) return null
+      const parsed = await fabric.loadSVGFromString(object.markup)
+      const objects = parsed.objects.filter(Boolean) as fabric.FabricObject[]
+      if (objects.length === 0) return null
+      // Grouping preserves the vector structure instead of flattening it to a bitmap.
+      const group = objects.length === 1 ? objects[0] : new fabric.Group(objects)
+      target = group as FabricObject
+      break
+    }
+
+    case 'text': {
+      target = buildText(object, ctx) as FabricObject
+      break
+    }
+
+    case 'shape': {
+      target = buildShape(object) as FabricObject
+      break
+    }
+
+    case 'path': {
+      target = new fabric.Path(object.d, {
+        fill: object.fill,
+        stroke: object.stroke,
+        strokeWidth: object.strokeWidth ?? 0,
+      }) as FabricObject
+      break
+    }
+
+    default:
+      return null
+  }
+
+  if (!target) return null
+  place(target, object, ctx)
+  styleControls(target)
+  return target
+}
+
+function buildText(object: TextDesignObject, ctx: SceneContext): fabric.FabricObject {
+  const content = object.uppercase ? object.text.toLocaleUpperCase('hy-AM') : object.text
+
+  return new fabric.Textbox(content, {
+    fontFamily: object.fontFamily,
+    // Rendered at display scale; the design model keeps the production value.
+    fontSize: object.fontSize * ctx.scale,
+    fontWeight: object.fontWeight,
+    fill: object.fill,
+    textAlign: object.textAlign,
+    charSpacing: object.letterSpacing,
+    lineHeight: object.lineHeight,
+    stroke: object.stroke,
+    strokeWidth: object.strokeWidth ?? 0,
+    width: Math.max(40, object.width * object.scaleX * ctx.scale),
+    splitByGrapheme: false,
+    // Armenian shaping is handled by the browser text engine; nothing is transliterated.
+    direction: 'ltr',
+  })
+}
+
+function buildShape(object: ShapeDesignObject): fabric.FabricObject {
+  const common = {
+    fill: object.fill,
+    stroke: object.stroke,
+    strokeWidth: object.strokeWidth ?? 0,
+    // Keep stroke weight visually constant when the shape is scaled.
+    strokeUniform: true,
+  }
+
+  switch (object.shapeType) {
+    case 'circle':
+      return new fabric.Ellipse({ ...common, rx: 50, ry: 50 })
+    case 'triangle':
+      return new fabric.Triangle({ ...common, width: 100, height: 100 })
+    case 'line':
+      return new fabric.Rect({ ...common, width: 100, height: 6 })
+    default:
+      return new fabric.Rect({ ...common, width: 100, height: 100, rx: object.cornerRadius ?? 0 })
+  }
+}
+
+/**
+ * Reads a Fabric object back into design-model geometry.
+ *
+ * Text is special-cased: scaling a text box changes its font size rather than stretching
+ * the glyphs, which is what keeps exported type crisp at any size.
+ */
+export function readGeometry(
+  target: FabricObject,
+  source: DesignObject,
+  ctx: SceneContext,
+): Partial<DesignObject> {
+  const scaledWidth = target.getScaledWidth() / ctx.scale
+  const scaledHeight = target.getScaledHeight() / ctx.scale
+
+  const base = {
+    x: target.left! / ctx.scale - scaledWidth / 2,
+    y: target.top! / ctx.scale - scaledHeight / 2,
+    rotation: Math.round(target.angle ?? 0),
+    flipX: Boolean(target.flipX),
+    flipY: Boolean(target.flipY),
+  }
+
+  if (source.type === 'text') {
+    const textbox = target as fabric.Textbox
+    const appliedScale = textbox.scaleX ?? 1
+
+    return {
+      ...base,
+      width: scaledWidth,
+      height: scaledHeight,
+      scaleX: 1,
+      scaleY: 1,
+      // Absorb any handle scaling into the font size, then reset the transform.
+      fontSize: Math.max(8, Math.round((textbox.fontSize! * appliedScale) / ctx.scale)),
+    } as Partial<TextDesignObject>
+  }
+
+  return {
+    ...base,
+    scaleX: scaledWidth / source.width,
+    scaleY: scaledHeight / source.height,
+  }
+}
+
+/** Normalises a text object's transform after Fabric has applied handle scaling. */
+export function normalizeTextScale(target: fabric.Textbox): void {
+  const scaleX = target.scaleX ?? 1
+  const scaleY = target.scaleY ?? 1
+  if (scaleX === 1 && scaleY === 1) return
+
+  target.set({
+    fontSize: (target.fontSize ?? 16) * scaleY,
+    width: (target.width ?? 100) * scaleX,
+    scaleX: 1,
+    scaleY: 1,
+  })
+  target.setCoords()
+}
+
+export type { FabricObject }

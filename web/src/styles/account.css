@@ -1,0 +1,301 @@
+/* =============================================================================
+   CUSTOMER ACCOUNT
+
+   Part of the brand, not a generic SaaS dashboard: the same display type, the
+   same rules and the same bone accent as the storefront. Navigation is a
+   horizontal scroller on mobile and a vertical rail from 900px.
+   ============================================================================= */
+
+.account {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-6) var(--section-y);
+}
+
+.account__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.account__title {
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+}
+
+.account__title:lang(hy) {
+  font-family: var(--font-body);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+.account__nav {
+  display: flex;
+  gap: var(--space-1);
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+}
+
+.account__nav::-webkit-scrollbar {
+  display: none;
+}
+
+.account__nav a {
+  flex: 0 0 auto;
+  min-height: var(--touch);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-1);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.account__nav a:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.account__nav a[aria-current='page'] {
+  background: var(--action-bg);
+  color: var(--action-fg);
+  border-color: var(--action-bg);
+  font-weight: 700;
+}
+
+/* --- Stat tiles ----------------------------------------------------------- */
+
+.stats {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.stat {
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  display: grid;
+  gap: var(--space-2);
+}
+
+.stat__label {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.stat__value {
+  font-size: var(--step-3);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: var(--tracking-tight);
+  line-height: 1;
+}
+
+.stat__hint {
+  font-size: var(--step--2);
+  color: var(--text-muted);
+}
+
+/* --- Order rows ----------------------------------------------------------- */
+
+.order-row {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.order-row:hover {
+  border-color: var(--line-strong);
+}
+
+.order-row__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.order-row__number {
+  font-family: var(--font-mono);
+  font-size: var(--step-0);
+  letter-spacing: var(--tracking-wide);
+  font-weight: 700;
+}
+
+.order-row__thumbs {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.order-row__thumb {
+  width: 52px;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--line);
+  background: var(--surface-inset);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.order-row__thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+/* --- Status pill ---------------------------------------------------------- */
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: 4px var(--space-3);
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.status::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.status[data-tone='pending'] {
+  color: var(--text-secondary);
+}
+.status[data-tone='active'] {
+  color: var(--warn);
+  border-color: color-mix(in srgb, var(--warn) 45%, transparent);
+  background: var(--warn-bg);
+}
+.status[data-tone='done'] {
+  color: var(--ok);
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+  background: var(--ok-bg);
+}
+.status[data-tone='cancelled'] {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+  background: var(--danger-bg);
+}
+
+/* --- Saved design cards --------------------------------------------------- */
+
+.design-grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+}
+
+.design-card {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  overflow: hidden;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.design-card:hover {
+  border-color: var(--line-strong);
+}
+
+.design-card__preview {
+  aspect-ratio: 4 / 5;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(75% 60% at 50% 38%, color-mix(in srgb, var(--text) 10%, transparent), transparent 72%),
+    var(--surface-inset);
+  overflow: hidden;
+}
+
+.design-card__preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.design-card__empty {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--text-muted);
+  letter-spacing: var(--tracking-wide);
+}
+
+.design-card__body {
+  padding: var(--space-3);
+  display: grid;
+  gap: var(--space-2);
+  flex: 1;
+}
+
+.design-card__name {
+  font-size: var(--step--1);
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.design-card__actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: auto;
+}
+
+@media (min-width: 900px) {
+  .account {
+    grid-template-columns: 200px 1fr;
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  .account__head {
+    grid-column: 1 / -1;
+  }
+
+  .account__nav {
+    flex-direction: column;
+    overflow: visible;
+    margin-inline: 0;
+    padding-inline: 0;
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-5));
+  }
+
+  .account__nav a {
+    justify-content: flex-start;
+  }
+}

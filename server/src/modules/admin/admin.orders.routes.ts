@@ -1,0 +1,183 @@
+import { Router } from 'express'
+import { z } from 'zod'
+import { Types } from 'mongoose'
+import { ah } from '../../lib/asyncHandler.js'
+import { notFound } from '../../lib/errors.js'
+import { requirePermission } from '../../middleware/auth.js'
+import { query, validateBody, validateQuery } from '../../middleware/validate.js'
+import { ExportJob } from '../../models/ExportJob.js'
+import { Order } from '../../models/Order.js'
+import { OrderItem } from '../../models/OrderItem.js'
+import { OrderStatusHistory } from '../../models/OrderStatusHistory.js'
+import { Payment } from '../../models/Payment.js'
+import { ORDER_STATUSES } from '../../types/enums.js'
+import { transitionOrder } from '../orders/orderStatus.service.js'
+import { containsRegex } from '../../lib/regex.js'
+
+export const adminOrdersRouter = Router()
+
+const listSchema = z.object({
+  status: z.enum(ORDER_STATUSES).optional(),
+  search: z.string().trim().max(120).optional(),
+  custom: z.enum(['true', 'false']).optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+})
+
+adminOrdersRouter.get(
+  '/',
+  requirePermission('orders:read'),
+  validateQuery(listSchema),
+  ah(async (req, res) => {
+    const q = query<z.infer<typeof listSchema>>(req)
+    const filter: Record<string, unknown> = {}
+    if (q.status) filter.status = q.status
+    if (q.custom) filter.hasCustomItems = q.custom === 'true'
+    if (q.search) {
+      const rx = containsRegex(q.search)
+      filter.$or = [{ orderNumber: rx }, { 'customer.phone': rx }, { 'customer.email': rx }, { 'customer.lastName': rx }]
+    }
+
+    const skip = (q.page - 1) * q.limit
+    const [rows, total] = await Promise.all([
+      Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(q.limit).lean(),
+      Order.countDocuments(filter),
+    ])
+
+    res.json({
+      items: rows.map((o) => ({
+        id: String(o._id),
+        orderNumber: o.orderNumber,
+        customer: o.customer.firstName + ' ' + o.customer.lastName,
+        phone: o.customer.phone,
+        total: o.totals.total,
+        status: o.status,
+        paymentStatus: o.paymentStatus,
+        paymentProvider: o.paymentProvider,
+        itemCount: o.itemCount,
+        hasCustomItems: o.hasCustomItems,
+        createdAt: o.createdAt,
+      })),
+      page: q.page,
+      limit: q.limit,
+      total,
+      totalPages: Math.max(1, Math.ceil(total / q.limit)),
+    })
+  }),
+)
+
+adminOrdersRouter.get(
+  '/:id',
+  requirePermission('orders:read'),
+  ah(async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id)) throw notFound('Order not found.')
+    const order = await Order.findById(req.params.id).lean()
+    if (!order) throw notFound('Order not found.')
+
+    const [items, history, payment, exports] = await Promise.all([
+      OrderItem.find({ orderId: order._id }).lean(),
+      OrderStatusHistory.find({ orderId: order._id }).sort({ createdAt: 1 }).lean(),
+      Payment.findOne({ orderId: order._id }).lean(),
+      ExportJob.find({ orderId: order._id }).sort({ side: 1, requestedFormat: 1 }).lean(),
+    ])
+
+    res.json({
+      order: {
+        id: String(order._id),
+        orderNumber: order.orderNumber,
+        status: order.status,
+        customer: order.customer,
+        delivery: order.delivery,
+        totals: order.totals,
+        paymentProvider: order.paymentProvider,
+        paymentStatus: order.paymentStatus,
+        trackingToken: order.trackingToken,
+        customerNote: order.customerNote,
+        internalNote: order.internalNote,
+        createdAt: order.createdAt,
+        confirmedAt: order.confirmedAt,
+        shippedAt: order.shippedAt,
+        deliveredAt: order.deliveredAt,
+      },
+      items: items.map((i) => ({
+        id: String(i._id),
+        snapshot: i.snapshot,
+        quantity: i.quantity,
+        unitPrice: i.unitPrice,
+        lineTotal: i.lineTotal,
+        printConfiguration: i.printConfiguration,
+        premiumPrint: i.premiumPrint,
+        customized: Boolean(i.designSnapshot),
+        // The frozen design is exposed so an admin can inspect exactly what will be printed.
+        design: i.designSnapshot
+          ? {
+              name: i.designSnapshot.name,
+              dpi: i.designSnapshot.dpi,
+              preview: i.designSnapshot.preview,
+              printAreas: i.designSnapshot.printAreas,
+              printConfiguration: i.designSnapshot.printConfiguration,
+              frontObjects: i.designSnapshot.front.objects.length,
+              backObjects: i.designSnapshot.back.objects.length,
+              fonts: i.designSnapshot.fonts.map((f) => f.family),
+            }
+          : null,
+      })),
+      history: history.map((h) => ({
+        previousStatus: h.previousStatus,
+        newStatus: h.newStatus,
+        actor: h.actorLabel,
+        note: h.note,
+        at: h.createdAt,
+      })),
+      payment,
+      exports: exports.map(serializeExportJob),
+    })
+  }),
+)
+
+adminOrdersRouter.patch(
+  '/:id/status',
+  requirePermission('orders:write'),
+  validateBody(z.object({ status: z.enum(ORDER_STATUSES), note: z.string().trim().max(1000).optional() })),
+  ah(async (req, res) => {
+    await transitionOrder(req.params.id, req.body.status, { id: req.auth!.id, label: req.auth!.email }, req.body.note)
+    res.json({ ok: true })
+  }),
+)
+
+adminOrdersRouter.patch(
+  '/:id/note',
+  requirePermission('orders:write'),
+  validateBody(z.object({ internalNote: z.string().trim().max(2000) })),
+  ah(async (req, res) => {
+    const order = await Order.findByIdAndUpdate(
+      req.params.id,
+      { $set: { internalNote: req.body.internalNote } },
+      { new: true },
+    ).lean()
+    if (!order) throw notFound('Order not found.')
+    res.json({ ok: true })
+  }),
+)
+
+export function serializeExportJob(job: Record<string, unknown>) {
+  return {
+    id: String(job._id),
+    side: job.side,
+    requestedFormat: job.requestedFormat,
+    actualFormat: job.actualFormat,
+    formatNotice: job.formatNotice,
+    status: job.status,
+    fileUrl: job.fileUrl,
+    fileSize: job.fileSize,
+    widthPx: job.widthPx,
+    heightPx: job.heightPx,
+    widthMm: job.widthMm,
+    heightMm: job.heightMm,
+    dpi: job.dpi,
+    validation: job.validation,
+    error: job.error,
+    attempts: job.attempts,
+    completedAt: job.completedAt,
+  }
+}

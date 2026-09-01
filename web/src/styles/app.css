@@ -1,0 +1,143 @@
+/* =============================================================================
+   STYLE ENTRY
+
+   Two layers working together, deliberately:
+
+   1. Hand-written component CSS carries the brand — the editorial grids, the
+      hero, the studio chrome, the bracketed CTA. This is what keeps the site
+      from looking like a default utility-framework build.
+   2. Tailwind supplies utilities for the thousand small one-off decisions
+      (a gap here, a flex there) without growing a new class name for each.
+
+   Both read the SAME design tokens, so a utility like `bg-surface` and the
+   hand-written `.panel` resolve to exactly the same colour, and both follow the
+   theme switch automatically.
+
+   Layer order matters: component CSS is imported into `layer(components)` so a
+   Tailwind utility can always override it at the call site.
+   ============================================================================= */
+
+@import 'tailwindcss';
+
+@import './tokens.css' layer(theme);
+@import './fonts.css';
+@import './base.css' layer(base);
+@import './components.css' layer(components);
+@import './layout.css' layer(components);
+@import './home.css' layer(components);
+@import './product.css' layer(components);
+@import './studio.css' layer(components);
+@import './commerce.css' layer(components);
+@import './account.css' layer(components);
+@import './admin.css' layer(components);
+
+/* -----------------------------------------------------------------------------
+   Theme bridge.
+
+   `inline` makes the generated utilities reference the custom properties rather
+   than copying their values, so every utility follows `data-theme` with no
+   duplicate dark-mode ruleset.
+   ----------------------------------------------------------------------------- */
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-deep: var(--bg-deep);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-overlay: var(--surface-overlay);
+  --color-surface-inset: var(--surface-inset);
+
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-line-faint: var(--line-faint);
+
+  --color-ink: var(--text);
+  --color-ink-secondary: var(--text-secondary);
+  --color-ink-muted: var(--text-muted);
+  --color-ink-inverse: var(--text-inverse);
+
+  --color-action: var(--action-bg);
+  --color-action-fg: var(--action-fg);
+  --color-bone: var(--brand-bone);
+  --color-signal: var(--brand-signal);
+
+  --color-ok: var(--ok);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-body);
+  --font-mono: var(--font-mono);
+
+  --text-step--2: var(--step--2);
+  --text-step--1: var(--step--1);
+  --text-step-0: var(--step-0);
+  --text-step-1: var(--step-1);
+  --text-step-2: var(--step-2);
+  --text-step-3: var(--step-3);
+  --text-step-4: var(--step-4);
+  --text-step-5: var(--step-5);
+  --text-step-6: var(--step-6);
+  --text-step-7: var(--step-7);
+
+  --radius-none: var(--radius-0);
+  --radius-xs: var(--radius-1);
+  --radius-sm: var(--radius-2);
+
+  --ease-out-expo: var(--ease-out);
+  --ease-editorial: var(--ease-editorial);
+
+  --shadow-flat: var(--shadow-1);
+  --shadow-lift: var(--shadow-2);
+  --shadow-deep: var(--shadow-3);
+
+  --breakpoint-xs: 22.5rem;
+}
+
+/* -----------------------------------------------------------------------------
+   Variants.
+
+   The theme is driven by `data-theme` rather than a `.dark` class, because the
+   attribute is set before first paint by an inline script. These variants let
+   Tailwind hook into the same signal.
+   ----------------------------------------------------------------------------- */
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+@custom-variant light (&:where([data-theme='light'], [data-theme='light'] *));
+
+/* Targets a device that genuinely has a pointer, for hover-only affordances. */
+@custom-variant hoverable (@media (hover: hover) and (pointer: fine));
+
+/* -----------------------------------------------------------------------------
+   Project utilities that recur often enough to earn a name.
+   ----------------------------------------------------------------------------- */
+
+/* Respects the iOS notch and the Android navigation bar. */
+@utility safe-b {
+  padding-bottom: calc(var(--space-4) + var(--safe-bottom));
+}
+
+@utility safe-t {
+  padding-top: calc(var(--space-4) + var(--safe-top));
+}
+
+/* Minimum comfortable touch target, per the mobile-first requirement. */
+@utility touch-target {
+  min-width: var(--touch);
+  min-height: var(--touch);
+}
+
+/* Wide content scrolls inside its own box so the page never overflows sideways. */
+@utility scroll-x {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Truncates to a fixed number of lines. */
+@utility line-clamp-* {
+  display: -webkit-box;
+  -webkit-line-clamp: --value(integer);
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

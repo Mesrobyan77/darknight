@@ -1,0 +1,327 @@
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import * as fabric from 'fabric'
+
+import { useEditorStore } from '../../store/editor'
+import { constrainToPrintArea, type DesignObject } from '../../lib/design'
+import { buildFabricObject, normalizeTextScale, readGeometry, type FabricObject } from './fabricAdapter'
+
+/**
+ * The design surface.
+ *
+ * Two rules shape this component:
+ *
+ * 1. Fabric owns the scene while the user is interacting. React state is written only
+ *    when a gesture ends, so dragging never re-renders the application.
+ * 2. The design model owns the truth the rest of the time. Anything that changes it —
+ *    the properties panel, undo, switching sides — flows back in through a reconcile
+ *    pass that touches only what actually differs.
+ */
+export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
+  const areaRef = useRef<HTMLDivElement>(null)
+  const canvasElRef = useRef<HTMLCanvasElement>(null)
+  const fabricRef = useRef<fabric.Canvas | null>(null)
+  const nodesRef = useRef(new Map<string, FabricObject>())
+
+  /** Set while Fabric itself is the source of a change, to stop a feedback loop. */
+  const applyingRef = useRef(false)
+
+  const side = useEditorStore((s) => s.side)
+  const objects = useEditorStore((s) => s.objects[s.side])
+  const selectedId = useEditorStore((s) => s.selectedId)
+  const printArea = useEditorStore((s) => s.printArea())
+  const zoom = useEditorStore((s) => s.zoom)
+
+  const [display, setDisplay] = useState({ width: 0, height: 0 })
+  const scale = printArea && display.width ? display.width / printArea.widthPx : 0
+
+  /* ------------------------------ Sizing ---------------------------------- */
+
+  useLayoutEffect(() => {
+    const area = areaRef.current
+    if (!area || !printArea) return
+
+    /**
+     * The canvas is sized to the print-area box on the garment, not to the whole stage.
+     * That box carries the print area's real aspect ratio, so one uniform scale factor
+     * maps display pixels to production pixels in both axes and nothing is distorted.
+     */
+    const measure = () => {
+      const rect = area.getBoundingClientRect()
+      if (rect.width === 0) return
+      setDisplay({ width: Math.round(rect.width), height: Math.round(rect.height) })
+    }
+
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(area)
+    return () => observer.disconnect()
+  }, [printArea])
+
+  /* --------------------------- Canvas lifecycle --------------------------- */
+
+  useEffect(() => {
+    if (!canvasElRef.current || display.width === 0) return
+
+    const canvas = new fabric.Canvas(canvasElRef.current, {
+      width: display.width,
+      height: display.height,
+      backgroundColor: 'transparent',
+      preserveObjectStacking: true,
+      selection: true,
+      // The canvas owns its gestures; the page scrolls from outside the stage.
+      allowTouchScrolling: false,
+      enableRetinaScaling: true,
+      stopContextMenu: true,
+      fireRightClick: false,
+    })
+
+    fabricRef.current = canvas
+    nodesRef.current.clear()
+
+    const store = useEditorStore.getState()
+
+    const syncFromFabric = (target: FabricObject, commitHistory: boolean) => {
+      const id = target.dnId
+      if (!id) return
+      const source = useEditorStore.getState().objects[useEditorStore.getState().side].find((o) => o.id === id)
+      if (!source) return
+
+      if (source.type === 'text') normalizeTextScale(target as fabric.Textbox)
+
+      const geometry = readGeometry(target, source, { scale: display.width / (printArea?.widthPx ?? 1) })
+      const merged = { ...source, ...geometry } as DesignObject
+      const constrained = printArea
+        ? constrainToPrintArea(merged, printArea.widthPx, printArea.heightPx)
+        : merged
+
+      applyingRef.current = true
+      if (commitHistory) useEditorStore.getState().commit()
+      useEditorStore.getState().updateObject(id, constrained)
+      applyingRef.current = false
+    }
+
+    canvas.on('object:modified', (event) => {
+      const target = event.target as FabricObject | undefined
+      if (target) syncFromFabric(target, true)
+    })
+
+    canvas.on('selection:created', (event) => {
+      const target = event.selected?.[0] as FabricObject | undefined
+      store.select(target?.dnId ?? null)
+    })
+    canvas.on('selection:updated', (event) => {
+      const target = event.selected?.[0] as FabricObject | undefined
+      store.select(target?.dnId ?? null)
+    })
+    canvas.on('selection:cleared', () => store.select(null))
+
+    return () => {
+      void canvas.dispose()
+      fabricRef.current = null
+      nodesRef.current.clear()
+    }
+    // Recreating on a size change keeps Fabric's internal retina buffers correct.
+  }, [display.width, display.height, printArea, side])
+
+  /* ------------------------------ Reconcile -------------------------------- */
+
+  const reconcile = useCallback(async () => {
+    const canvas = fabricRef.current
+    if (!canvas || !printArea || scale === 0) return
+
+    const ctx = { scale }
+    const nodes = nodesRef.current
+    const seen = new Set<string>()
+
+    for (const object of [...objects].sort((a, b) => a.zIndex - b.zIndex)) {
+      seen.add(object.id)
+      const existing = nodes.get(object.id)
+
+      if (!existing) {
+        const built = await buildFabricObject(object, ctx)
+        if (!built) continue
+        // The scene may have been torn down while the asset was loading.
+        if (fabricRef.current !== canvas) return
+        nodes.set(object.id, built)
+        canvas.add(built)
+        continue
+      }
+
+      // Only geometry and appearance are pushed back; identity stays put.
+      const productionWidth = object.width * object.scaleX
+      const productionHeight = object.height * object.scaleY
+
+      existing.set({
+        left: (object.x + productionWidth / 2) * scale,
+        top: (object.y + productionHeight / 2) * scale,
+        angle: object.rotation,
+        opacity: object.hidden ? 0 : object.opacity,
+        flipX: Boolean(object.flipX),
+        flipY: Boolean(object.flipY),
+        visible: !object.hidden,
+        selectable: !object.locked && !object.hidden,
+        evented: !object.locked && !object.hidden,
+      })
+
+      if (object.type === 'text') {
+        const textbox = existing as fabric.Textbox
+        const content = object.uppercase ? object.text.toLocaleUpperCase('hy-AM') : object.text
+        textbox.set({
+          text: content,
+          fontFamily: object.fontFamily,
+          fontSize: object.fontSize * scale,
+          fontWeight: object.fontWeight,
+          fill: object.fill,
+          textAlign: object.textAlign,
+          charSpacing: object.letterSpacing,
+          lineHeight: object.lineHeight,
+          width: Math.max(40, productionWidth * scale),
+          scaleX: 1,
+          scaleY: 1,
+        })
+      } else if (object.type === 'shape') {
+        existing.set({ fill: object.fill, stroke: object.stroke, strokeWidth: object.strokeWidth ?? 0 })
+        existing.set({
+          scaleX: (productionWidth * scale) / (existing.width || 1),
+          scaleY: (productionHeight * scale) / (existing.height || 1),
+        })
+      } else {
+        existing.set({
+          scaleX: (productionWidth * scale) / (existing.width || 1),
+          scaleY: (productionHeight * scale) / (existing.height || 1),
+        })
+      }
+
+      existing.setCoords()
+    }
+
+    // Remove nodes whose objects are gone.
+    for (const [id, node] of nodes) {
+      if (!seen.has(id)) {
+        canvas.remove(node)
+        nodes.delete(id)
+      }
+    }
+
+    // Stacking order follows z-index rather than insertion order.
+    const ordered = [...objects].sort((a, b) => a.zIndex - b.zIndex)
+    ordered.forEach((object, index) => {
+      const node = nodes.get(object.id)
+      if (node) canvas.moveObjectTo(node, index)
+    })
+
+    canvas.requestRenderAll()
+  }, [objects, printArea, scale])
+
+  useEffect(() => {
+    // A change that Fabric itself just made is already on screen.
+    if (applyingRef.current) return
+    void reconcile()
+  }, [reconcile])
+
+  /* ---------------------------- Selection sync ----------------------------- */
+
+  useEffect(() => {
+    const canvas = fabricRef.current
+    if (!canvas) return
+
+    const active = canvas.getActiveObject() as FabricObject | null
+    if (active?.dnId === selectedId) return
+
+    if (!selectedId) {
+      canvas.discardActiveObject()
+    } else {
+      const node = nodesRef.current.get(selectedId)
+      if (node) canvas.setActiveObject(node)
+    }
+    canvas.requestRenderAll()
+  }, [selectedId, objects])
+
+  /* --------------------------- Keyboard shortcuts -------------------------- */
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement
+      // Never hijack typing.
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
+
+      const store = useEditorStore.getState()
+      const id = store.selectedId
+      const meta = event.metaKey || event.ctrlKey
+
+      if (meta && event.key.toLowerCase() === 'z') {
+        event.preventDefault()
+        event.shiftKey ? store.redo() : store.undo()
+        return
+      }
+      if (meta && event.key.toLowerCase() === 'd' && id) {
+        event.preventDefault()
+        store.duplicateObject(id)
+        return
+      }
+      if (!id) return
+
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault()
+        store.removeObject(id)
+        return
+      }
+      if (event.key === 'Escape') {
+        store.select(null)
+        return
+      }
+
+      // Arrow keys nudge: 1 production px, or 20 with Shift.
+      const step = event.shiftKey ? 20 : 1
+      const object = store.currentObjects().find((o) => o.id === id)
+      if (!object || object.locked) return
+
+      const deltas: Record<string, [number, number]> = {
+        ArrowLeft: [-step, 0],
+        ArrowRight: [step, 0],
+        ArrowUp: [0, -step],
+        ArrowDown: [0, step],
+      }
+      const delta = deltas[event.key]
+      if (!delta) return
+
+      event.preventDefault()
+      store.updateObject(id, { x: object.x + delta[0], y: object.y + delta[1] })
+    }
+
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  return (
+    <div className="stage" data-cursor="DRAG">
+      {/* Zoom scales the garment and the artwork together, so the design never drifts
+          out of alignment with the shirt it sits on. */}
+      <div className="stage__garment" style={{ transform: 'scale(' + zoom + ')' }}>
+        {/* The garment is real product photography for the selected colourway, not a
+            tinted background: changing colour swaps this image. */}
+        {garmentUrl && (
+          <img src={garmentUrl} alt="" aria-hidden="true" className="stage__mockup" width={1000} height={1150} />
+        )}
+
+        {printArea && (
+          <div
+            className="stage__area"
+            ref={areaRef}
+            style={{
+              top: printArea.placement.topPct + '%',
+              left: printArea.placement.leftPct + '%',
+              width: printArea.placement.widthPct + '%',
+              height: printArea.placement.heightPct + '%',
+            }}
+          >
+            <canvas ref={canvasElRef} className="stage__canvas" />
+            <span className="stage__area-label" aria-hidden="true">
+              {Math.round(printArea.widthMm)} × {Math.round(printArea.heightMm)} mm
+            </span>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

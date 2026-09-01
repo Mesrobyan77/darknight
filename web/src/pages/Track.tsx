@@ -1,0 +1,169 @@
+import { useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { motion } from 'framer-motion'
+
+import { api } from '../lib/api'
+import { useI18n } from '../lib/i18n'
+import { formatDateTime, formatPrice } from '../lib/format'
+import type { OrderStatus, TrackingStep } from '../lib/types'
+import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
+import { IconCheck, IconSearch } from '../components/ui/Icons'
+
+interface TrackResponse {
+  order: {
+    orderNumber: string
+    status: OrderStatus
+    createdAt: string
+    itemCount: number
+    total: number
+    cancelled: boolean
+    delivery: { method: string; city?: string }
+    customerFirstName: string
+  }
+  steps: TrackingStep[]
+  items: Array<{ name: string; color: string; size: string; quantity: number; image?: string }>
+}
+
+export default function Track() {
+  const { token } = useParams()
+  const navigate = useNavigate()
+  const { t, locale, isHy } = useI18n()
+  const [input, setInput] = useState('')
+
+  const query = useQuery({
+    queryKey: ['track', token],
+    queryFn: () => api.get<TrackResponse>('/track/' + token),
+    enabled: Boolean(token),
+    // Production status moves while the customer is watching.
+    refetchInterval: 60_000,
+  })
+
+  if (!token) {
+    return (
+      <div className="shell section">
+        <Seo title={t('order.trackTitle')} noindex path="/track" />
+        <div className="auth">
+          <h1 className="auth__title" lang={locale}>
+            {t('order.trackTitle')}
+          </h1>
+          <p className="lede text-center">
+            {isHy ? 'Տեղադրիր հետևման հղումը կամ կոդը։' : 'Paste your tracking link or code.'}
+          </p>
+          <form
+            className="field"
+            onSubmit={(event) => {
+              event.preventDefault()
+              const value = input.trim()
+              if (!value) return
+              // Accept either the raw token or the full link the customer was given.
+              const parsed = value.includes('/track/') ? value.split('/track/').pop()! : value
+              navigate('/track/' + encodeURIComponent(parsed))
+            }}
+          >
+            <input
+              className="input"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              placeholder={isHy ? 'Հետևման կոդ' : 'Tracking code'}
+              aria-label={isHy ? 'Հետևման կոդ' : 'Tracking code'}
+            />
+            <button type="submit" className="btn btn--primary btn--lg btn--block mt-3">
+              <IconSearch size={16} />
+              {t('order.track')}
+            </button>
+          </form>
+        </div>
+      </div>
+    )
+  }
+
+  if (query.isLoading) return <LoadingState />
+  if (query.isError) {
+    return (
+      <div className="shell section">
+        <ErrorState error={query.error} title={t('order.notFound')} />
+      </div>
+    )
+  }
+
+  const { order, steps, items } = query.data!
+
+  return (
+    <div className="shell shop-page">
+      <Seo title={t('order.trackTitle') + ' — ' + order.orderNumber} noindex />
+
+      <div className="track">
+        <header className="border-b border-line pb-5">
+          <p className="eyebrow mb-2">{t('order.trackTitle')}</p>
+          <h1 className="commerce__title" lang={locale}>
+            {order.orderNumber}
+          </h1>
+          <p className="meta mt-3">
+            {formatDateTime(order.createdAt, locale)}
+            <span className="slash">//</span>
+            {order.itemCount} {isHy ? 'ապրանք' : 'items'}
+            <span className="slash">//</span>
+            {formatPrice(order.total, locale)}
+          </p>
+        </header>
+
+        {order.cancelled ? (
+          <div className="notice notice--error mt-6" role="status">
+            <p>{t('order.cancelled')}</p>
+          </div>
+        ) : (
+          <ol className="track__steps">
+            {steps.map((step, index) => (
+              <motion.li
+                key={step.status}
+                className="track__step"
+                data-reached={step.reached}
+                data-current={step.current}
+                initial={{ opacity: 0, x: -12 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: index * 0.06, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <span className="track__marker">
+                  {step.reached ? <IconCheck size={15} /> : String(index + 1).padStart(2, '0')}
+                </span>
+                <span>
+                  <span className="track__label">{isHy ? step.labelHy : step.label}</span>
+                  {step.at && <span className="track__time block">{formatDateTime(step.at, locale)}</span>}
+                </span>
+              </motion.li>
+            ))}
+          </ol>
+        )}
+
+        <section className="mt-8">
+          <h2 className="panel-title mb-4">{isHy ? 'ԱՊՐԱՆՔՆԵՐ' : 'ITEMS'}</h2>
+          <ul className="grid gap-3">
+            {items.map((item, index) => (
+              <li key={index} className="flex items-center gap-3">
+                <span className="cart-line__media h-16 w-14 flex-none">
+                  {item.image && <img src={item.image} alt="" loading="lazy" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-bold">{item.name}</span>
+                  <span className="meta">
+                    {item.color} / {item.size} × {item.quantity}
+                  </span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="mt-8 flex flex-wrap gap-3">
+          <Link to="/shop" className="btn btn--ghost">
+            {t('cart.continueShopping')}
+          </Link>
+          <a href="mailto:hello@darknight.am" className="btn btn--quiet">
+            {isHy ? 'ԳՐԵԼ ՄԵԶ' : 'CONTACT US'}
+          </a>
+        </div>
+      </div>
+    </div>
+  )
+}

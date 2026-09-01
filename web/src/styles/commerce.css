@@ -1,0 +1,590 @@
+/* =============================================================================
+   CART, CHECKOUT, ORDER CONFIRMATION AND TRACKING
+
+   Single column on mobile with a sticky action; two columns from 900px with a
+   sticky summary rail. Checkout stays deliberately plain — this is the one part
+   of the site where nothing should compete with the form.
+   ============================================================================= */
+
+.commerce {
+  display: grid;
+  gap: var(--space-6);
+  padding-block: var(--space-6) var(--section-y);
+}
+
+.commerce__title {
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+}
+
+.commerce__title:lang(hy) {
+  font-family: var(--font-body);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+/* --- Cart lines ----------------------------------------------------------- */
+
+.cart-lines {
+  display: flex;
+  flex-direction: column;
+}
+
+.cart-line {
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: var(--space-3);
+  padding-block: var(--space-4);
+  border-top: 1px solid var(--line);
+  align-items: start;
+}
+
+.cart-line:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.cart-line__media {
+  aspect-ratio: 4 / 5;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background:
+    radial-gradient(75% 60% at 50% 38%, color-mix(in srgb, var(--text) 10%, transparent), transparent 72%),
+    var(--surface-inset);
+  overflow: hidden;
+}
+
+.cart-line__media img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cart-line__body {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.cart-line__name {
+  font-size: var(--step-0);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+}
+
+.cart-line__spec {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-wide);
+  color: var(--text-muted);
+  text-transform: uppercase;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.cart-line__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+/* Per-line problems are stated on the line itself, not hidden until checkout. */
+.cart-line__issue {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-left: 2px solid var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: var(--step--2);
+}
+
+/* --- Summary -------------------------------------------------------------- */
+
+.summary {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  align-content: start;
+}
+
+.summary__rows {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.summary__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-size: var(--step--1);
+  color: var(--text-secondary);
+}
+
+.summary__row span:last-child {
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.summary__row--discount span:last-child {
+  color: var(--ok);
+}
+
+.summary__row--total {
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+  font-size: var(--step-1);
+  font-weight: 700;
+  color: var(--text);
+}
+
+/* --- Checkout ------------------------------------------------------------- */
+
+.checkout__section {
+  display: grid;
+  gap: var(--space-4);
+  padding-block: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.checkout__section:first-child {
+  border-top: none;
+  padding-top: 0;
+}
+
+.checkout__legend {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.checkout__legend::before {
+  content: attr(data-step);
+  color: var(--text);
+  font-weight: 700;
+}
+
+.field-grid {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: 1fr;
+}
+
+.field-grid--2 {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* --- Selectable option cards (delivery, payment) -------------------------- */
+
+.option-card {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-1);
+  cursor: pointer;
+  transition: all var(--dur-fast) var(--ease-out);
+  text-align: left;
+  width: 100%;
+  background: var(--surface-inset);
+}
+
+.option-card:hover:not([data-disabled='true']) {
+  border-color: var(--line-strong);
+}
+
+.option-card[aria-pressed='true'] {
+  border-color: var(--action-bg);
+  background: var(--surface-raised);
+}
+
+.option-card[data-disabled='true'] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.option-card__mark {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  margin-top: 2px;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+.option-card[aria-pressed='true'] .option-card__mark {
+  border-color: var(--action-bg);
+  background: var(--action-bg);
+}
+
+.option-card[aria-pressed='true'] .option-card__mark::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--action-fg);
+}
+
+.option-card__body {
+  flex: 1;
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.option-card__title {
+  font-weight: 700;
+  font-size: var(--step-0);
+}
+
+.option-card__meta {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-wide);
+  color: var(--text-muted);
+}
+
+.option-card__price {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* --- Order confirmation --------------------------------------------------- */
+
+.confirm {
+  max-width: 640px;
+  margin-inline: auto;
+  text-align: center;
+  display: grid;
+  gap: var(--space-5);
+  padding-block: var(--space-8);
+}
+
+.confirm__number {
+  font-family: var(--font-mono);
+  font-size: var(--step-2);
+  letter-spacing: var(--tracking-wide);
+  padding: var(--space-3) var(--space-5);
+  border: 1px dashed var(--line-strong);
+  display: inline-block;
+  justify-self: center;
+}
+
+/* --- Tracking ------------------------------------------------------------- */
+
+.track {
+  max-width: 760px;
+  margin-inline: auto;
+}
+
+.track__steps {
+  display: grid;
+  gap: 0;
+  margin-block: var(--space-6);
+}
+
+.track__step {
+  display: grid;
+  grid-template-columns: 32px 1fr;
+  gap: var(--space-4);
+  padding-bottom: var(--space-6);
+  position: relative;
+}
+
+.track__step:last-child {
+  padding-bottom: 0;
+}
+
+/* The connector runs between markers rather than through them. */
+.track__step:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 15px;
+  top: 30px;
+  bottom: 6px;
+  width: 1px;
+  background: var(--line);
+}
+
+.track__step[data-reached='true']:not(:last-child)::before {
+  background: var(--action-bg);
+}
+
+.track__marker {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid var(--line-strong);
+  display: grid;
+  place-items: center;
+  background: var(--bg);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  z-index: 1;
+}
+
+.track__step[data-reached='true'] .track__marker {
+  border-color: var(--action-bg);
+  background: var(--action-bg);
+  color: var(--action-fg);
+}
+
+.track__step[data-current='true'] .track__marker {
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--action-bg) 22%, transparent);
+}
+
+.track__label {
+  font-size: var(--step-0);
+  font-weight: 700;
+  letter-spacing: var(--tracking-tight);
+  color: var(--text-muted);
+}
+
+.track__step[data-reached='true'] .track__label {
+  color: var(--text);
+}
+
+.track__time {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--text-muted);
+  letter-spacing: var(--tracking-wide);
+}
+
+/* --- Auth ----------------------------------------------------------------- */
+
+.auth {
+  max-width: 420px;
+  margin-inline: auto;
+  padding-block: var(--space-8);
+  display: grid;
+  gap: var(--space-5);
+}
+
+.auth__title {
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+  text-align: center;
+}
+
+.auth__title:lang(hy) {
+  font-family: var(--font-body);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+/* --- Even grid, for related products and simple listings ------------------ */
+
+@media (min-width: 640px) {
+  .field-grid--2 {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .cart-line {
+    grid-template-columns: 110px 1fr;
+    gap: var(--space-4);
+  }
+}
+
+@media (min-width: 900px) {
+  .commerce {
+    grid-template-columns: 1fr 380px;
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  .commerce__head {
+    grid-column: 1 / -1;
+  }
+
+  .summary {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-5));
+  }
+
+  .shop__grid--even > * {
+    grid-column: span 3 !important;
+  }
+}
+
+/* --- Confirmation mark ---------------------------------------------------- */
+
+.confirm__mark {
+  display: grid;
+  place-items: center;
+  width: 62px;
+  height: 62px;
+  border-radius: 50%;
+  background: var(--action-bg);
+  color: var(--action-fg);
+}
+
+/* --- Story ---------------------------------------------------------------- */
+
+.story-hero {
+  position: relative;
+  isolation: isolate;
+  padding-block: calc(var(--section-y) + var(--space-6)) var(--section-y);
+  border-bottom: 1px solid var(--line);
+  background:
+    radial-gradient(90% 70% at 20% 10%, color-mix(in srgb, var(--text) 8%, transparent), transparent 65%),
+    var(--bg-deep);
+}
+
+.story-hero__title {
+  font-family: var(--font-display);
+  font-size: clamp(3rem, 13vw, 9rem);
+  line-height: 0.86;
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+}
+
+.story-hero__title:lang(hy) {
+  font-family: var(--font-body);
+  font-weight: 900;
+  line-height: 1.02;
+  letter-spacing: -0.03em;
+  font-size: clamp(2.2rem, 9vw, 6rem);
+}
+
+.chapters {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.chapter {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-4);
+  padding-top: var(--space-5);
+  border-top: 1px solid var(--line);
+}
+
+.chapter__n {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-widest);
+  color: var(--text-muted);
+  padding-top: 4px;
+}
+
+.chapter__h {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+  margin-bottom: var(--space-3);
+}
+
+.chapter__h:lang(hy) {
+  font-family: var(--font-body);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+}
+
+.chapter__p {
+  color: var(--text-secondary);
+  max-width: var(--measure);
+}
+
+/* --- 404 ------------------------------------------------------------------ */
+
+.notfound {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: 70svh;
+  text-align: center;
+  padding-block: var(--section-y);
+}
+
+.notfound__code {
+  font-family: var(--font-display);
+  font-size: clamp(6rem, 26vw, 20rem);
+  line-height: 0.8;
+  letter-spacing: -0.04em;
+  color: var(--text);
+  opacity: 0.08;
+  user-select: none;
+}
+
+.notfound__title {
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+  margin-top: calc(var(--space-6) * -1);
+}
+
+.notfound__title:lang(hy) {
+  font-family: var(--font-body);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+@media (min-width: 900px) {
+  .chapters {
+    grid-template-columns: repeat(2, 1fr);
+    gap: var(--space-7) var(--space-8);
+  }
+}
+
+/*
+ * Chapter plate.
+ *
+ * The chapter grid is `auto 1fr` — the number, then the prose. The photograph is a third
+ * item, so it starts on the prose column and drops to its own row rather than squeezing
+ * the text into a sliver.
+ */
+.chapter__art {
+  grid-column: 2;
+  margin: var(--space-5) 0 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface-inset);
+}
+
+.chapter__art img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  /* Muted so the photograph supports the writing rather than competing with it. */
+  filter: grayscale(0.35) contrast(1.04);
+  transition: filter var(--dur-slow) var(--ease-editorial), transform var(--dur-slow) var(--ease-editorial);
+}
+
+.chapter:hover .chapter__art img {
+  filter: grayscale(0) contrast(1);
+  transform: scale(1.02);
+}
+
+@media (max-width: 640px) {
+  .chapter__art {
+    grid-column: 1 / -1;
+  }
+}

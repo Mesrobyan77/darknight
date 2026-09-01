@@ -1,0 +1,419 @@
+import { create } from 'zustand'
+import {
+  constrainToPrintArea,
+  createId,
+  defaultName,
+  serializeObject,
+  type DesignObject,
+} from '../lib/design'
+import type { ColorGroup, GarmentSide, PrintAreaSpec, Product, SizeOption } from '../lib/types'
+
+type SideKey = 'FRONT' | 'BACK'
+
+interface Snapshot {
+  FRONT: DesignObject[]
+  BACK: DesignObject[]
+  printConfiguration: { front: boolean; back: boolean }
+}
+
+const HISTORY_LIMIT = 60
+
+interface EditorState {
+  /* ------------------------------- Product ------------------------------- */
+  product: Product | null
+  colorIndex: number
+  sizeIndex: number
+  quantity: number
+  premiumPrint: boolean
+
+  /* ------------------------------- Design -------------------------------- */
+  designId: string | null
+  designName: string
+  side: SideKey
+  objects: Record<SideKey, DesignObject[]>
+  printConfiguration: { front: boolean; back: boolean }
+  selectedId: string | null
+
+  /* -------------------------------- View --------------------------------- */
+  zoom: number
+  dirty: boolean
+
+  /* ------------------------------- History ------------------------------- */
+  past: Snapshot[]
+  future: Snapshot[]
+
+  /* ------------------------------- Actions ------------------------------- */
+  loadProduct: (product: Product, options?: { colorIndex?: number; sizeIndex?: number }) => void
+  loadDesign: (input: {
+    designId: string
+    name: string
+    front: DesignObject[]
+    back: DesignObject[]
+    printConfiguration: { front: boolean; back: boolean }
+  }) => void
+  reset: () => void
+
+  setColorIndex: (index: number) => void
+  setSizeIndex: (index: number) => void
+  setQuantity: (quantity: number) => void
+  setPremiumPrint: (value: boolean) => void
+  setDesignName: (name: string) => void
+  setDesignId: (id: string | null) => void
+  setSide: (side: SideKey) => void
+  setZoom: (zoom: number) => void
+  select: (id: string | null) => void
+
+  addObject: (object: Omit<DesignObject, 'zIndex'> & { zIndex?: number }) => string
+  /** Live update during a drag. Does not record history. */
+  updateObject: (id: string, patch: Partial<DesignObject>) => void
+  /** Records the current state as an undo step. Called when an interaction ends. */
+  commit: () => void
+  removeObject: (id: string) => void
+  duplicateObject: (id: string) => void
+  reorderObject: (id: string, direction: 'up' | 'down' | 'front' | 'back') => void
+  toggleLock: (id: string) => void
+  toggleHidden: (id: string) => void
+  renameObject: (id: string, name: string) => void
+  centerObject: (id: string, axis: 'x' | 'y' | 'both') => void
+
+  undo: () => void
+  redo: () => void
+  markClean: () => void
+
+  /* ------------------------------ Selectors ------------------------------ */
+  currentObjects: () => DesignObject[]
+  selectedObject: () => DesignObject | null
+  activeColor: () => ColorGroup | null
+  activeSize: () => SizeOption | null
+  printArea: (side?: SideKey) => PrintAreaSpec | null
+  mockupUrl: (side?: SideKey) => string | undefined
+  canUndo: () => boolean
+  canRedo: () => boolean
+  /** Design payload in the shape the API expects. */
+  toPayload: () => {
+    productId: string
+    variantId: string
+    name: string
+    canvas: {
+      unit: 'PX'
+      dpi: number
+      front: { width: number; height: number; objects: DesignObject[] }
+      back: { width: number; height: number; objects: DesignObject[] }
+    }
+    printConfiguration: { front: boolean; back: boolean }
+  } | null
+}
+
+const EMPTY: Record<SideKey, DesignObject[]> = { FRONT: [], BACK: [] }
+
+export const useEditorStore = create<EditorState>((set, get) => ({
+  product: null,
+  colorIndex: 0,
+  sizeIndex: 0,
+  quantity: 1,
+  premiumPrint: false,
+
+  designId: null,
+  designName: '',
+  side: 'FRONT',
+  objects: { FRONT: [], BACK: [] },
+  printConfiguration: { front: true, back: false },
+  selectedId: null,
+
+  zoom: 1,
+  dirty: false,
+
+  past: [],
+  future: [],
+
+  loadProduct: (product, options) => {
+    set({
+      product,
+      colorIndex: options?.colorIndex ?? 0,
+      // Default to the first size that is actually purchasable.
+      sizeIndex: options?.sizeIndex ?? Math.max(0, product.colors[options?.colorIndex ?? 0]?.sizes.findIndex((s) => s.inStock) ?? 0),
+      designName: product.name + ' — custom',
+    })
+  },
+
+  loadDesign: ({ designId, name, front, back, printConfiguration }) => {
+    set({
+      designId,
+      designName: name,
+      objects: { FRONT: front, BACK: back },
+      printConfiguration,
+      past: [],
+      future: [],
+      dirty: false,
+      selectedId: null,
+    })
+  },
+
+  reset: () =>
+    set({
+      designId: null,
+      designName: '',
+      objects: { FRONT: [], BACK: [] },
+      printConfiguration: { front: true, back: false },
+      selectedId: null,
+      past: [],
+      future: [],
+      dirty: false,
+      side: 'FRONT',
+      zoom: 1,
+    }),
+
+  setColorIndex: (index) => {
+    const product = get().product
+    if (!product) return
+    const color = product.colors[index]
+    if (!color) return
+    // Keep the same size when switching colourway, if that size exists here.
+    const currentSize = get().activeSize()?.size
+    const sizeIndex = Math.max(0, color.sizes.findIndex((s) => s.size === currentSize))
+    set({ colorIndex: index, sizeIndex })
+  },
+
+  setSizeIndex: (index) => set({ sizeIndex: index }),
+  setQuantity: (quantity) => set({ quantity: Math.min(99, Math.max(1, Math.round(quantity))) }),
+  setPremiumPrint: (value) => set({ premiumPrint: value }),
+  setDesignName: (name) => set({ designName: name, dirty: true }),
+  setDesignId: (designId) => set({ designId }),
+  setSide: (side) => set({ side, selectedId: null }),
+  setZoom: (zoom) => set({ zoom: Math.min(4, Math.max(0.25, zoom)) }),
+  select: (selectedId) => set({ selectedId }),
+
+  addObject: (input) => {
+    const { side, objects } = get()
+    const list = objects[side]
+    const object = {
+      ...input,
+      id: input.id || createId(),
+      zIndex: input.zIndex ?? (list.length ? Math.max(...list.map((o) => o.zIndex)) + 1 : 0),
+    } as DesignObject
+    object.name = object.name ?? defaultName(object)
+
+    get().commit()
+    set({
+      objects: { ...objects, [side]: [...list, object] },
+      selectedId: object.id,
+      dirty: true,
+      // A side that receives artwork is automatically marked for printing.
+      printConfiguration: {
+        ...get().printConfiguration,
+        [side.toLowerCase() as 'front' | 'back']: true,
+      },
+    })
+    return object.id
+  },
+
+  updateObject: (id, patch) => {
+    const { side, objects } = get()
+    set({
+      objects: {
+        ...objects,
+        [side]: objects[side].map((o) => (o.id === id ? ({ ...o, ...patch } as DesignObject) : o)),
+      },
+      dirty: true,
+    })
+  },
+
+  commit: () => {
+    const { objects, printConfiguration, past } = get()
+    const snapshot: Snapshot = {
+      FRONT: objects.FRONT.map(serializeObject),
+      BACK: objects.BACK.map(serializeObject),
+      printConfiguration: { ...printConfiguration },
+    }
+    set({ past: [...past, snapshot].slice(-HISTORY_LIMIT), future: [] })
+  },
+
+  removeObject: (id) => {
+    const { side, objects, selectedId } = get()
+    get().commit()
+    set({
+      objects: { ...objects, [side]: objects[side].filter((o) => o.id !== id) },
+      selectedId: selectedId === id ? null : selectedId,
+      dirty: true,
+    })
+  },
+
+  duplicateObject: (id) => {
+    const { side, objects } = get()
+    const source = objects[side].find((o) => o.id === id)
+    if (!source) return
+
+    get().commit()
+    const copy = {
+      ...source,
+      id: createId(),
+      // Offset so the duplicate is visibly a separate object.
+      x: source.x + 60,
+      y: source.y + 60,
+      zIndex: Math.max(...objects[side].map((o) => o.zIndex)) + 1,
+      name: (source.name ?? defaultName(source)) + ' copy',
+    } as DesignObject
+
+    set({ objects: { ...objects, [side]: [...objects[side], copy] }, selectedId: copy.id, dirty: true })
+  },
+
+  reorderObject: (id, direction) => {
+    const { side, objects } = get()
+    const sorted = [...objects[side]].sort((a, b) => a.zIndex - b.zIndex)
+    const index = sorted.findIndex((o) => o.id === id)
+    if (index === -1) return
+
+    let target = index
+    if (direction === 'up') target = Math.min(sorted.length - 1, index + 1)
+    if (direction === 'down') target = Math.max(0, index - 1)
+    if (direction === 'front') target = sorted.length - 1
+    if (direction === 'back') target = 0
+    if (target === index) return
+
+    get().commit()
+    const [moved] = sorted.splice(index, 1)
+    sorted.splice(target, 0, moved)
+    // Renumber so z-index always matches list order with no gaps.
+    const renumbered = sorted.map((o, i) => ({ ...o, zIndex: i }))
+    set({ objects: { ...objects, [side]: renumbered }, dirty: true })
+  },
+
+  toggleLock: (id) => {
+    get().commit()
+    const object = get().currentObjects().find((o) => o.id === id)
+    get().updateObject(id, { locked: !object?.locked })
+  },
+
+  toggleHidden: (id) => {
+    get().commit()
+    const object = get().currentObjects().find((o) => o.id === id)
+    get().updateObject(id, { hidden: !object?.hidden })
+  },
+
+  renameObject: (id, name) => {
+    get().commit()
+    get().updateObject(id, { name: name.slice(0, 60) })
+  },
+
+  centerObject: (id, axis) => {
+    const area = get().printArea()
+    const object = get().currentObjects().find((o) => o.id === id)
+    if (!area || !object) return
+
+    get().commit()
+    const width = object.width * object.scaleX
+    const height = object.height * object.scaleY
+    const patch: Partial<DesignObject> = {}
+    if (axis === 'x' || axis === 'both') patch.x = (area.widthPx - width) / 2
+    if (axis === 'y' || axis === 'both') patch.y = (area.heightPx - height) / 2
+    get().updateObject(id, patch)
+  },
+
+  undo: () => {
+    const { past, future, objects, printConfiguration } = get()
+    if (past.length === 0) return
+
+    const previous = past[past.length - 1]
+    const current: Snapshot = {
+      FRONT: objects.FRONT.map(serializeObject),
+      BACK: objects.BACK.map(serializeObject),
+      printConfiguration: { ...printConfiguration },
+    }
+
+    set({
+      past: past.slice(0, -1),
+      future: [current, ...future].slice(0, HISTORY_LIMIT),
+      objects: { FRONT: previous.FRONT, BACK: previous.BACK },
+      printConfiguration: previous.printConfiguration,
+      selectedId: null,
+      dirty: true,
+    })
+  },
+
+  redo: () => {
+    const { past, future, objects, printConfiguration } = get()
+    if (future.length === 0) return
+
+    const next = future[0]
+    const current: Snapshot = {
+      FRONT: objects.FRONT.map(serializeObject),
+      BACK: objects.BACK.map(serializeObject),
+      printConfiguration: { ...printConfiguration },
+    }
+
+    set({
+      past: [...past, current].slice(-HISTORY_LIMIT),
+      future: future.slice(1),
+      objects: { FRONT: next.FRONT, BACK: next.BACK },
+      printConfiguration: next.printConfiguration,
+      selectedId: null,
+      dirty: true,
+    })
+  },
+
+  markClean: () => set({ dirty: false }),
+
+  currentObjects: () => get().objects[get().side],
+
+  selectedObject: () => {
+    const { selectedId } = get()
+    return selectedId ? (get().currentObjects().find((o) => o.id === selectedId) ?? null) : null
+  },
+
+  activeColor: () => get().product?.colors[get().colorIndex] ?? null,
+
+  activeSize: () => {
+    const color = get().activeColor()
+    return color?.sizes[get().sizeIndex] ?? color?.sizes[0] ?? null
+  },
+
+  printArea: (side) => {
+    const product = get().product
+    const key = (side ?? get().side) as GarmentSide
+    return product?.customization.printAreas[key] ?? null
+  },
+
+  mockupUrl: (side) => {
+    const color = get().activeColor()
+    const key = (side ?? get().side) as GarmentSide
+    return color?.mockups?.[key]
+  },
+
+  canUndo: () => get().past.length > 0,
+  canRedo: () => get().future.length > 0,
+
+  toPayload: () => {
+    const { product, objects, printConfiguration, designName } = get()
+    const variant = get().activeSize()
+    const front = get().printArea('FRONT')
+    const back = get().printArea('BACK')
+    if (!product || !variant || !front || !back) return null
+
+    return {
+      productId: product.id,
+      variantId: variant.variantId,
+      name: designName || product.name,
+      canvas: {
+        unit: 'PX',
+        dpi: product.customization.dpi,
+        front: { width: front.widthPx, height: front.heightPx, objects: objects.FRONT.map(serializeObject) },
+        back: { width: back.widthPx, height: back.heightPx, objects: objects.BACK.map(serializeObject) },
+      },
+      printConfiguration,
+    }
+  },
+}))
+
+/** Clamps an object to the print area, then writes it back to the store. */
+export function constrainAndUpdate(id: string, patch: Partial<DesignObject>): void {
+  const store = useEditorStore.getState()
+  const area = store.printArea()
+  const object = store.currentObjects().find((o) => o.id === id)
+  if (!object || !area) return
+
+  const merged = { ...object, ...patch } as DesignObject
+  const constrained = constrainToPrintArea(merged, area.widthPx, area.heightPx)
+  store.updateObject(id, constrained)
+}
+
+export { EMPTY }

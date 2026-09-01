@@ -1,0 +1,905 @@
+/* =============================================================================
+   PRODUCT CARDS AND SHOP GRID
+
+   Cards are not all the same shape. The grid mixes a wide split card, tall
+   image-led tiles and standard cards so the page reads as a composition rather
+   than a repeating module — while every card keeps the same information order.
+   ============================================================================= */
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  overflow: hidden;
+  isolation: isolate;
+  transition: border-color var(--dur-normal) var(--ease-out);
+}
+
+.card:hover {
+  border-color: var(--line-strong);
+}
+
+/*
+ * Garment stage.
+ *
+ * A near-black hoodie on a near-black panel is invisible, so the stage carries a soft
+ * lit-from-above pool that separates the garment from the surface. It is a studio light,
+ * not decoration: it is what makes the darkest colourways readable at all.
+ */
+.card__media,
+.pdp__stage,
+.create__stage {
+  background:
+    radial-gradient(78% 62% at 50% 38%, color-mix(in srgb, var(--text) 12%, transparent), transparent 72%),
+    linear-gradient(180deg, var(--surface-raised), var(--surface-inset));
+}
+
+.card__media {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.card__media img {
+  width: auto;
+  height: 86%;
+  object-fit: contain;
+  transition: transform var(--dur-slow) var(--ease-editorial), opacity var(--dur-normal) var(--ease-out);
+}
+
+/* The back view is revealed on hover, which is a real second image, not a filter. */
+.card__media img[data-role='back'] {
+  position: absolute;
+  opacity: 0;
+}
+
+.card:hover .card__media img[data-role='front'] {
+  opacity: 0;
+  transform: scale(1.02);
+}
+
+.card:hover .card__media img[data-role='back'] {
+  opacity: 1;
+  transform: scale(1.02);
+}
+
+.card__badges {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  z-index: 2;
+}
+
+.card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  flex: 1;
+}
+
+.card__name {
+  font-family: var(--font-display);
+  font-size: var(--step-2);
+  line-height: 0.98;
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+}
+
+.card__name:lang(hy) {
+  font-family: var(--font-body);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+}
+
+.card__price {
+  font-size: var(--step-0);
+}
+
+.card__spec {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.card__swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.card__actions {
+  margin-top: auto;
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* The pill CTA from the reference: white ground, dark label, pencil mark. */
+.card__design {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 40px;
+  padding: var(--space-2) var(--space-4);
+  background: var(--action-bg);
+  color: var(--action-fg);
+  font-size: var(--step--2);
+  font-weight: 700;
+  letter-spacing: var(--tracking-wide);
+  text-transform: uppercase;
+  border: 1px solid var(--action-bg);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.card__design:hover {
+  background: var(--action-bg-hover);
+}
+
+/* --- Split card: media beside copy ---------------------------------------- */
+
+.card--split .card__media {
+  aspect-ratio: 1 / 1;
+}
+
+@media (min-width: 560px) {
+  .card--split {
+    flex-direction: row;
+    /* Fixes the card height so the copy sits beside the garment rather than being
+       stretched apart by `margin-top: auto` in an over-tall box. */
+    aspect-ratio: 16 / 10;
+  }
+
+  .card--split .card__media {
+    flex: 0 0 48%;
+    aspect-ratio: auto;
+    height: 100%;
+  }
+
+  .card--split .card__body {
+    justify-content: center;
+    gap: var(--space-4);
+  }
+
+  .card--split .card__actions {
+    margin-top: 0;
+  }
+
+  .card--split .card__name {
+    font-size: var(--step-3);
+  }
+}
+
+/* --- Image-led tile: information rides over the photograph ---------------- */
+
+.card--image {
+  border: none;
+  background: transparent;
+}
+
+.card--image .card__media {
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--line);
+}
+
+/*
+ * The image tile always shows what it is and what it costs. Only the secondary detail —
+ * the spec line, the swatches and the design CTA — waits for hover, so the card is never
+ * a mystery box and stays complete on a touch device.
+ */
+.card--image .card__body {
+  position: absolute;
+  inset: auto 0 0 0;
+  z-index: 2;
+  gap: var(--space-2);
+  padding-top: var(--space-8);
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, var(--bg) 55%, transparent) 35%,
+    color-mix(in srgb, var(--bg) 96%, transparent) 100%
+  );
+}
+
+.card--image .card__spec,
+.card--image .card__swatches,
+.card--image .card__actions {
+  opacity: 0;
+  transform: translateY(6px);
+  transition:
+    opacity var(--dur-normal) var(--ease-out),
+    transform var(--dur-normal) var(--ease-out);
+}
+
+.card--image:hover .card__spec,
+.card--image:hover .card__swatches,
+.card--image:hover .card__actions,
+.card--image:focus-within .card__spec,
+.card--image:focus-within .card__swatches,
+.card--image:focus-within .card__actions {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Without a real pointer there is no hover, so nothing may depend on it. */
+@media (hover: none) {
+  .card--image .card__spec,
+  .card--image .card__swatches,
+  .card--image .card__actions {
+    opacity: 1;
+    transform: none;
+  }
+
+  .card:hover .card__media img[data-role='front'] {
+    opacity: 1;
+  }
+
+  .card:hover .card__media img[data-role='back'] {
+    opacity: 0;
+  }
+}
+
+/* =============================================================================
+   SHOP
+   ============================================================================= */
+
+.shop {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* The catalogue leads with its title, so it needs far less lead-in than an editorial
+   section does. */
+.shop-page {
+  padding-block: var(--space-6) var(--section-y);
+}
+
+.shop__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding-bottom: var(--space-4);
+  border-bottom: 1px solid var(--line);
+}
+
+.shop__title {
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-display);
+}
+
+.shop__title:lang(hy) {
+  font-family: var(--font-body);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+}
+
+.shop__toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.shop__grid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: 1fr;
+}
+
+/* --- Filter rail ---------------------------------------------------------- */
+
+.filters {
+  display: grid;
+  gap: var(--space-6);
+  align-content: start;
+}
+
+.filters__group h3 {
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: var(--space-3);
+  font-weight: 500;
+}
+
+.filters__list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.filters__option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--touch);
+  color: var(--text-secondary);
+  font-size: var(--step-0);
+  text-align: left;
+  width: 100%;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.filters__option:hover {
+  color: var(--text);
+}
+
+.filters__option[aria-pressed='true'] {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.filters__count {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  color: var(--text-muted);
+}
+
+.filters__sizes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.filters__size {
+  min-width: var(--touch);
+  min-height: var(--touch);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--text-secondary);
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.filters__size:hover {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.filters__size[aria-pressed='true'] {
+  background: var(--action-bg);
+  color: var(--action-fg);
+  border-color: var(--action-bg);
+  font-weight: 700;
+}
+
+.filters__price {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.filters__price input {
+  width: 100%;
+}
+
+/* --- Mobile filter sheet -------------------------------------------------- */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-sheet);
+  background: rgba(0, 0, 0, 0.6);
+  backdrop-filter: blur(2px);
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: calc(var(--z-sheet) + 1);
+  max-height: 88svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border-top: 1px solid var(--line-strong);
+  border-radius: 12px 12px 0 0;
+  padding-bottom: var(--safe-bottom);
+}
+
+.sheet__grip {
+  width: 40px;
+  height: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+  margin: var(--space-3) auto var(--space-2);
+  flex: 0 0 auto;
+}
+
+.sheet__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: 0 var(--space-4) var(--space-3);
+  border-bottom: 1px solid var(--line);
+  flex: 0 0 auto;
+}
+
+.sheet__title {
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+}
+
+.sheet__body {
+  padding: var(--space-4);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  flex: 1;
+}
+
+.sheet__foot {
+  padding: var(--space-3) var(--space-4) var(--space-4);
+  border-top: 1px solid var(--line);
+  display: flex;
+  gap: var(--space-3);
+  flex: 0 0 auto;
+}
+
+/* =============================================================================
+   PRODUCT DETAIL
+   ============================================================================= */
+
+.pdp {
+  display: grid;
+  gap: var(--space-5);
+}
+
+.pdp__gallery {
+  position: relative;
+}
+
+.pdp__stage {
+  position: relative;
+  aspect-ratio: 4 / 5;
+  background: var(--surface-inset);
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+}
+
+.pdp__stage img {
+  height: 90%;
+  width: auto;
+  object-fit: contain;
+}
+
+.pdp__thumbs {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.pdp__thumbs::-webkit-scrollbar {
+  display: none;
+}
+
+.pdp__thumb {
+  flex: 0 0 68px;
+  width: 68px;
+  aspect-ratio: 4 / 5;
+  border: 1px solid var(--line);
+  background: var(--surface-inset);
+  display: grid;
+  place-items: center;
+  padding: 4px;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.pdp__thumb img {
+  height: 100%;
+  width: auto;
+}
+
+.pdp__thumb[aria-pressed='true'] {
+  border-color: var(--text);
+}
+
+.pdp__info {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.pdp__title {
+  font-family: var(--font-display);
+  font-size: var(--step-4);
+  line-height: 0.94;
+  letter-spacing: var(--tracking-display);
+  text-transform: uppercase;
+}
+
+.pdp__title:lang(hy) {
+  font-family: var(--font-body);
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.06;
+}
+
+.pdp__price {
+  font-size: var(--step-2);
+}
+
+.pdp__group {
+  display: grid;
+  gap: var(--space-3);
+}
+
+.pdp__group-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.pdp__sizes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+  gap: var(--space-2);
+}
+
+.pdp__size {
+  min-height: var(--touch);
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: var(--step--1);
+  color: var(--text-secondary);
+  position: relative;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+
+.pdp__size:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  color: var(--text);
+}
+
+.pdp__size[aria-pressed='true'] {
+  background: var(--action-bg);
+  color: var(--action-fg);
+  border-color: var(--action-bg);
+  font-weight: 700;
+}
+
+.pdp__size:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+/* Struck-through label makes an unavailable size unmistakable. */
+.pdp__size:disabled::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top right, transparent 47%, currentColor 47%, currentColor 53%, transparent 53%);
+  opacity: 0.4;
+}
+
+.pdp__qty {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--line);
+}
+
+.pdp__qty button {
+  width: var(--touch);
+  height: var(--touch);
+  display: grid;
+  place-items: center;
+  color: var(--text);
+}
+
+.pdp__qty button:disabled {
+  color: var(--text-muted);
+  cursor: not-allowed;
+}
+
+.pdp__qty span {
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.pdp__actions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.pdp__accordion {
+  border-top: 1px solid var(--line);
+}
+
+.pdp__accordion summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: var(--tracking-widest);
+  text-transform: uppercase;
+}
+
+.pdp__accordion summary::-webkit-details-marker {
+  display: none;
+}
+
+.pdp__accordion summary svg {
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.pdp__accordion[open] summary svg {
+  transform: rotate(180deg);
+}
+
+.pdp__accordion p {
+  padding-bottom: var(--space-4);
+  color: var(--text-secondary);
+  font-size: var(--step--1);
+  max-width: var(--measure);
+}
+
+/* Sticky purchase bar on mobile, respecting the safe area. */
+.pdp__sticky {
+  position: sticky;
+  bottom: 0;
+  z-index: 20;
+  margin-inline: calc(var(--gutter) * -1);
+  padding: var(--space-3) var(--gutter) calc(var(--space-3) + var(--safe-bottom));
+  background: color-mix(in srgb, var(--bg) 94%, transparent);
+  backdrop-filter: blur(12px);
+  border-top: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.pdp__sticky .btn {
+  flex: 1;
+}
+
+@media (min-width: 640px) {
+  .shop__grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 900px) {
+  .shop {
+    grid-template-columns: 220px 1fr;
+    gap: var(--space-7);
+    align-items: start;
+  }
+
+  .shop__head {
+    grid-column: 1 / -1;
+  }
+
+  .shop__grid {
+    grid-template-columns: repeat(12, 1fr);
+    /* Cards keep their natural height instead of stretching to the tallest in the row,
+       which is what produced dead space in an even grid. */
+    align-items: start;
+  }
+
+  /*
+   * Editorial rhythm on a five-card cycle: a wide split card and a tall image tile lead,
+   * then three equal cards. 7+5 and 4+4+4 both total twelve, so every row fills exactly
+   * and the asymmetry reads as composition rather than as a layout bug.
+   */
+  .shop__grid > *:nth-child(5n + 1) {
+    grid-column: span 7;
+  }
+  .shop__grid > *:nth-child(5n + 2) {
+    grid-column: span 5;
+  }
+  .shop__grid > *:nth-child(5n + 3),
+  .shop__grid > *:nth-child(5n + 4),
+  .shop__grid > *:nth-child(5n) {
+    grid-column: span 4;
+  }
+
+  .pdp {
+    grid-template-columns: 1.15fr 1fr;
+    gap: var(--space-8);
+    align-items: start;
+  }
+
+  .pdp__gallery {
+    position: sticky;
+    top: calc(var(--header-h) + var(--space-5));
+  }
+
+  .pdp__sticky {
+    position: static;
+    margin-inline: 0;
+    padding: 0;
+    background: none;
+    backdrop-filter: none;
+    border-top: none;
+  }
+}
+
+/*
+ * Photographed products.
+ *
+ * The printed range is rendered as flat garments that sit on the interface's own dark
+ * ground. Outerwear is studio photography on a light ground, and the two cannot share a
+ * panel: a light photograph on the dark stage reads as a hole punched through the page.
+ *
+ * `--photo-ground` is the exact colour `tools/sheet.ts` paints behind each garment, so the
+ * panel and the image meet with no visible edge. Change one and you must change the other.
+ */
+.card--studio .card__media,
+.pdp--studio .pdp__stage {
+  --photo-ground: #f2f0eb;
+  background: var(--photo-ground);
+  border-color: color-mix(in srgb, var(--photo-ground) 22%, var(--line));
+}
+
+/* The photographs already carry their own margin, so they fill more of the panel. */
+.card--studio .card__media img {
+  height: 100%;
+  width: 100%;
+  object-fit: cover;
+}
+
+/*
+ * On a light panel the badge and the overlaid caption need dark ink. Everything below
+ * inverts only inside the media panel; the card body keeps the page's own palette.
+ */
+.card--studio .card__badges .badge {
+  color: #1a1a1a;
+  border-color: color-mix(in srgb, #1a1a1a 22%, transparent);
+  background: color-mix(in srgb, #ffffff 72%, transparent);
+}
+
+.card--studio .card__badges .badge--solid {
+  color: #f2f0eb;
+  background: #1a1a1a;
+  border-color: #1a1a1a;
+}
+
+/*
+ * The image-led tile overlays its name and price directly on the photograph. Against a
+ * light garment shot the dark scrim it normally uses disappears, so this variant lays the
+ * caption on a light scrim with dark type instead.
+ */
+.card--image.card--studio .card__body {
+  background: linear-gradient(
+    180deg,
+    transparent 0%,
+    color-mix(in srgb, #f2f0eb 60%, transparent) 38%,
+    color-mix(in srgb, #f2f0eb 97%, transparent) 100%
+  );
+}
+
+.card--image.card--studio .card__name a,
+.card--image.card--studio .card__price,
+.card--image.card--studio .card__spec {
+  color: #16161a;
+}
+
+.card--image.card--studio .card__price .price__currency,
+.card--image.card--studio .card__price .price--was {
+  color: color-mix(in srgb, #16161a 62%, transparent);
+}
+
+/* The product page stage takes the same ground, and its photograph fills the frame. */
+.pdp--studio .pdp__stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pdp--studio .pdp__stage .badge {
+  color: #1a1a1a;
+  border-color: color-mix(in srgb, #1a1a1a 22%, transparent);
+  background: color-mix(in srgb, #ffffff 72%, transparent);
+}
+
+.pdp--studio .pdp__thumb {
+  background: #f2f0eb;
+}
+
+/*
+ * Full photographs.
+ *
+ * These carry their own background, so they fill the frame edge to edge rather than
+ * floating on the stage the way a flat mockup does. The lit panel underneath still
+ * matters: it is what shows while the photograph is loading.
+ */
+.card--lifestyle .card__media img,
+.pdp--lifestyle .pdp__stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* A photograph fills the frame, so the hover swap must not also change its scale. */
+.card--lifestyle:hover .card__media img[data-role='front'],
+.card--lifestyle:hover .card__media img[data-role='back'] {
+  transform: scale(1.03);
+}
+
+/*
+ * Photography credit.
+ *
+ * Small, but never hidden: the Pexels licence asks for attribution, and a photographer
+ * whose work sells a product should be findable from the page it sells it on.
+ */
+.pdp__credit {
+  margin-top: var(--space-3);
+  font-family: var(--font-mono);
+  font-size: var(--step--2);
+  letter-spacing: 0.04em;
+  color: var(--text-muted);
+}
+
+.pdp__credit a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.pdp__credit a:hover {
+  color: var(--text);
+}
+
+/*
+ * Badges over a photograph.
+ *
+ * A photograph can be any brightness, so a badge that relies on the page's own palette is
+ * legible on one product and invisible on the next. Over full photography the badge
+ * carries its own dark scrim; that reads on a bright studio shot and on a dark one alike.
+ */
+.card--lifestyle .card__badges .badge,
+.pdp--lifestyle .pdp__stage .badge {
+  color: #f3f1ec;
+  border-color: color-mix(in srgb, #f3f1ec 28%, transparent);
+  background: color-mix(in srgb, #0b0b0b 62%, transparent);
+  backdrop-filter: blur(6px);
+}
+
+.card--lifestyle .card__badges .badge--solid {
+  color: #0b0b0b;
+  background: #f3f1ec;
+  border-color: #f3f1ec;
+}

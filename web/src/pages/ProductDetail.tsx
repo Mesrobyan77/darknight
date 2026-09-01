@@ -1,0 +1,346 @@
+import { useMemo, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { ApiError, api } from '../lib/api'
+import { useI18n } from '../lib/i18n'
+import { formatPrice, priceParts } from '../lib/format'
+import { toast } from '../store/toast'
+import type { Product } from '../lib/types'
+import ProductCard from '../components/product/ProductCard'
+import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
+import { Reveal } from '../components/ui/Reveal'
+import { IconChevronDown, IconMinus, IconPencil, IconPlus } from '../components/ui/Icons'
+
+export default function ProductDetail() {
+  const { slug } = useParams()
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { t, locale, pick, isHy } = useI18n()
+
+  const [colorIndex, setColorIndex] = useState(0)
+  const [sizeIndex, setSizeIndex] = useState<number | null>(null)
+  const [quantity, setQuantity] = useState(1)
+  const [imageIndex, setImageIndex] = useState(0)
+
+  const query = useQuery({
+    queryKey: ['product', slug],
+    queryFn: () => api.get<{ product: Product; related: Product[] }>('/products/' + slug),
+  })
+
+  const product = query.data?.product
+  const color = product?.colors[colorIndex]
+  const size = sizeIndex !== null ? color?.sizes[sizeIndex] : undefined
+
+  /**
+   * Every image for the selected colourway.
+   *
+   * Photographs lead, because that is what someone deciding whether to buy wants to see.
+   * The flat front and back mockups follow: they are the clearest view of the print area
+   * and the shape, and they are the surface the studio actually draws on.
+   */
+  const gallery = useMemo(() => {
+    if (!color) return []
+    const mockups = [color.mockups.FRONT, color.mockups.BACK].filter(Boolean) as string[]
+    return [...new Set([...color.images, ...mockups])]
+  }, [color])
+
+  const addToCart = useMutation({
+    mutationFn: () =>
+      api.post('/cart/items', {
+        productId: product!.id,
+        variantId: size!.variantId,
+        quantity,
+        printConfiguration: { front: false, back: false },
+        premiumPrint: false,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['cart'] })
+      toast.success(isHy ? 'Ավելացվեց զամբյուղ' : 'Added to cart')
+    },
+    onError: (error) => toast.error(error instanceof ApiError ? error.message : t('common.somethingWrong')),
+  })
+
+  if (query.isLoading) return <LoadingState />
+  if (query.isError || !product) {
+    return (
+      <div className="shell section">
+        <ErrorState error={query.error} onRetry={() => query.refetch()} />
+      </div>
+    )
+  }
+
+  const name = pick(product, 'name')
+  const price = priceParts(size?.price ?? color?.fromPrice ?? product.basePrice, locale)
+  const canAddToCart = Boolean(size?.inStock)
+
+  return (
+    <div className="shell shop-page">
+      <Seo
+        title={name}
+        description={pick(product, 'description').slice(0, 160)}
+        image={gallery[0]}
+        path={'/product/' + product.slug}
+        jsonLd={{
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: product.name,
+          description: product.description,
+          image: gallery,
+          brand: { '@type': 'Brand', name: 'DARKNIGHT.AM' },
+          sku: size?.sku ?? color?.sizes[0]?.sku,
+          offers: {
+            '@type': 'AggregateOffer',
+            priceCurrency: 'AMD',
+            lowPrice: Math.min(...product.colors.map((c) => c.fromPrice)),
+            highPrice: Math.max(...product.colors.flatMap((c) => c.sizes.map((s) => s.price))),
+            availability: product.colors.some((c) => c.sizes.some((s) => s.inStock))
+              ? 'https://schema.org/InStock'
+              : 'https://schema.org/OutOfStock',
+          },
+        }}
+      />
+
+      <nav className="meta mb-5 flex flex-wrap items-center gap-2" aria-label="Breadcrumb">
+        <Link to="/shop" className="link">
+          {t('shop.title')}
+        </Link>
+        <span className="slash">//</span>
+        <span className="text-ink">{name}</span>
+      </nav>
+
+      <div className={'pdp' + (product.mediaStyle === 'STUDIO' ? ' pdp--studio' : product.mediaStyle === 'LIFESTYLE' ? ' pdp--lifestyle' : '')}>
+        {/* ------------------------------ Gallery ----------------------------- */}
+        <div className="pdp__gallery">
+          <div className="pdp__stage">
+            {gallery[imageIndex] && (
+              <img
+                src={gallery[imageIndex]}
+                alt={name + ' — ' + pick(color, 'color')}
+                width={1000}
+                height={1150}
+                fetchPriority="high"
+                decoding="async"
+              />
+            )}
+            {product.badges.length > 0 && (
+              <div className="card__badges">
+                {product.badges.map((badge) => (
+                  <span key={badge} className="badge">
+                    {badge}
+                  </span>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {gallery.length > 1 && (
+            <div className="pdp__thumbs" role="group" aria-label={isHy ? 'Պատկերներ' : 'Images'}>
+              {gallery.map((image, index) => (
+                <button
+                  key={image}
+                  type="button"
+                  className="pdp__thumb"
+                  aria-pressed={index === imageIndex}
+                  onClick={() => setImageIndex(index)}
+                >
+                  <img src={image} alt="" aria-hidden="true" loading="lazy" />
+                </button>
+              ))}
+            </div>
+          )}
+
+          {product.photoCredits.length > 0 && (
+            <p className="pdp__credit">
+              {isHy ? 'Լուսանկարները՝ ' : 'Photography: '}
+              {product.photoCredits.map((credit, index) => (
+                <span key={credit.photographer + index}>
+                  {index > 0 && ', '}
+                  <a href={credit.photographerUrl} target="_blank" rel="noopener noreferrer">
+                    {credit.photographer}
+                  </a>
+                </span>
+              ))}
+              {' · '}
+              <a href="https://www.pexels.com" target="_blank" rel="noopener noreferrer">
+                Pexels
+              </a>
+            </p>
+          )}
+        </div>
+
+        {/* -------------------------------- Info ------------------------------ */}
+        <div className="pdp__info">
+          <div>
+            <h1 className="pdp__title" lang={locale}>
+              {name}
+            </h1>
+            <p className="pdp__price price mt-3">
+              {price.value}
+              <span className="price__currency">{price.currency}</span>
+              {product.compareAtPrice && product.compareAtPrice > product.basePrice && (
+                <span className="price--was">{priceParts(product.compareAtPrice, locale).value}</span>
+              )}
+            </p>
+          </div>
+
+          {/* The customiser is the point of the brand, so it leads. */}
+          {product.customization.enabled && (
+            <Link
+              to={'/studio/' + product.slug + '?color=' + encodeURIComponent(color?.color ?? '')}
+              className="btn btn--primary btn--lg btn--block"
+            >
+              {t('product.design')}
+              <IconPencil size={17} />
+            </Link>
+          )}
+
+          <div className="pdp__group">
+            <div className="pdp__group-label">
+              <span>{t('shop.color')}</span>
+              <span className="text-ink">{pick(color, 'color')}</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {product.colors.map((option, index) => (
+                <button
+                  key={option.color}
+                  type="button"
+                  className="swatch swatch--lg"
+                  style={{ background: option.colorHex }}
+                  aria-pressed={index === colorIndex}
+                  aria-label={pick(option, 'color')}
+                  title={pick(option, 'color')}
+                  onClick={() => {
+                    setColorIndex(index)
+                    setImageIndex(0)
+                    setSizeIndex(null)
+                  }}
+                />
+              ))}
+            </div>
+          </div>
+
+          <div className="pdp__group">
+            <div className="pdp__group-label">
+              <span>{t('shop.size')}</span>
+              {size && (
+                <span className={size.available <= 3 ? 'text-warn' : 'text-ink'}>
+                  {size.available === 0
+                    ? t('product.outOfStock')
+                    : size.available <= 3
+                      ? t('product.lowStock')
+                      : t('product.inStock')}
+                </span>
+              )}
+            </div>
+            <div className="pdp__sizes">
+              {(color?.sizes ?? []).map((option, index) => (
+                <button
+                  key={option.variantId}
+                  type="button"
+                  className="pdp__size"
+                  aria-pressed={index === sizeIndex}
+                  disabled={!option.inStock}
+                  onClick={() => setSizeIndex(index)}
+                >
+                  {option.size}
+                </button>
+              ))}
+            </div>
+            {sizeIndex === null && <p className="field__hint">{t('product.selectSize')}</p>}
+          </div>
+
+          <div className="pdp__group">
+            <span className="pdp__group-label">{t('product.quantity')}</span>
+            <div className="pdp__qty">
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                disabled={quantity <= 1}
+                aria-label={isHy ? 'Պակասեցնել' : 'Decrease'}
+              >
+                <IconMinus size={16} />
+              </button>
+              <span aria-live="polite">{quantity}</span>
+              <button
+                type="button"
+                onClick={() => setQuantity((q) => Math.min(size?.available ?? 99, q + 1))}
+                disabled={quantity >= (size?.available ?? 99)}
+                aria-label={isHy ? 'Ավելացնել' : 'Increase'}
+              >
+                <IconPlus size={16} />
+              </button>
+            </div>
+          </div>
+
+          <div className="pdp__sticky">
+            <button
+              type="button"
+              className="btn btn--ghost btn--lg"
+              disabled={!canAddToCart || addToCart.isPending}
+              data-busy={addToCart.isPending}
+              onClick={() => addToCart.mutate()}
+            >
+              {size ? t('product.addToCart') : t('product.selectSize')}
+            </button>
+            <button
+              type="button"
+              className="btn btn--primary btn--lg"
+              disabled={!canAddToCart || addToCart.isPending}
+              onClick={() => addToCart.mutate(undefined, { onSuccess: () => navigate('/cart') })}
+            >
+              {t('product.buyNow')}
+            </button>
+          </div>
+
+          <div>
+            <Accordion title={isHy ? 'ՆԿԱՐԱԳՐՈՒԹՅՈՒՆ' : 'DESCRIPTION'} open>
+              {pick(product, 'description')}
+            </Accordion>
+            {(product.materials || product.materialsHy) && (
+              <Accordion title={t('product.materials')}>{pick(product, 'materials')}</Accordion>
+            )}
+            {product.care && <Accordion title={t('product.care')}>{product.care}</Accordion>}
+            <Accordion title={t('product.shipping')}>
+              {isHy
+                ? 'Երևան՝ 1-2 աշխատանքային օր։ Մարզեր՝ 2-4 օր։ 30,000 դրամից ավել պատվերների առաքումն անվճար է Երևանում։'
+                : 'Yerevan in 1-2 business days, regions in 2-4. Delivery is free in Yerevan over 30,000 AMD.'}
+            </Accordion>
+          </div>
+        </div>
+      </div>
+
+      {/* ------------------------------ Related ------------------------------- */}
+      {(query.data?.related.length ?? 0) > 0 && (
+        <section className="section">
+          <header className="mb-6 border-b border-line pb-4">
+            <h2 className="shop__title" lang={locale}>
+              {t('product.related')}
+            </h2>
+          </header>
+          <Reveal>
+            <div className="shop__grid shop__grid--even">
+              {query.data!.related.map((related, index) => (
+                <ProductCard key={related.id} product={related} index={index} variant="default" />
+              ))}
+            </div>
+          </Reveal>
+        </section>
+      )}
+    </div>
+  )
+}
+
+function Accordion({ title, children, open }: { title: string; children: React.ReactNode; open?: boolean }) {
+  return (
+    <details className="pdp__accordion" open={open}>
+      <summary>
+        {title}
+        <IconChevronDown size={16} />
+      </summary>
+      <p>{children}</p>
+    </details>
+  )
+}
+
+export { formatPrice }

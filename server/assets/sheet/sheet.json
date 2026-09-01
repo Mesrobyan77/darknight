@@ -1,0 +1,552 @@
+{
+  "source": "photo_2026-08-31_13-19-02.jpg",
+  "cols": 13,
+  "rows": 5,
+  "ground": "#f2f0eb",
+  "xEdges": [
+    0,
+    77,
+    153,
+    232,
+    309,
+    394,
+    468,
+    549,
+    625,
+    705,
+    788,
+    866,
+    938,
+    1016
+  ],
+  "yEdges": [
+    0,
+    108,
+    222,
+    337,
+    453,
+    559
+  ],
+  "tiles": [
+    {
+      "file": "garment-r1c01.png",
+      "row": 1,
+      "column": 1,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 63,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c02.png",
+      "row": 1,
+      "column": 2,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 59,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c03.png",
+      "row": 1,
+      "column": 3,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 61,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c04.png",
+      "row": 1,
+      "column": 4,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 58,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c05.png",
+      "row": 1,
+      "column": 5,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 72,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c06.png",
+      "row": 1,
+      "column": 6,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 60,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c07.png",
+      "row": 1,
+      "column": 7,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 63,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c08.png",
+      "row": 1,
+      "column": 8,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 59,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c09.png",
+      "row": 1,
+      "column": 9,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 59,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c10.png",
+      "row": 1,
+      "column": 10,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 57,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c11.png",
+      "row": 1,
+      "column": 11,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 56,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c12.png",
+      "row": 1,
+      "column": 12,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 64,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r1c13.png",
+      "row": 1,
+      "column": 13,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 61,
+      "nativeHeight": 107
+    },
+    {
+      "file": "garment-r2c01.png",
+      "row": 2,
+      "column": 1,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 60,
+      "nativeHeight": 110
+    },
+    {
+      "file": "garment-r2c02.png",
+      "row": 2,
+      "column": 2,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 63,
+      "nativeHeight": 111
+    },
+    {
+      "file": "garment-r2c03.png",
+      "row": 2,
+      "column": 3,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 60,
+      "nativeHeight": 111
+    },
+    {
+      "file": "garment-r2c04.png",
+      "row": 2,
+      "column": 4,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 71,
+      "nativeHeight": 111
+    },
+    {
+      "file": "garment-r2c05.png",
+      "row": 2,
+      "column": 5,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 56,
+      "nativeHeight": 110
+    },
+    {
+      "file": "garment-r2c06.png",
+      "row": 2,
+      "column": 6,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 59,
+      "nativeHeight": 111
+    },
+    {
+      "file": "garment-r2c07.png",
+      "row": 2,
+      "column": 7,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 64,
+      "nativeHeight": 112
+    },
+    {
+      "file": "garment-r2c08.png",
+      "row": 2,
+      "column": 8,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 64,
+      "nativeHeight": 110
+    },
+    {
+      "file": "garment-r2c09.png",
+      "row": 2,
+      "column": 9,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 60,
+      "nativeHeight": 110
+    },
+    {
+      "file": "garment-r2c10.png",
+      "row": 2,
+      "column": 10,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 61,
+      "nativeHeight": 111
+    },
+    {
+      "file": "garment-r2c11.png",
+      "row": 2,
+      "column": 11,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 55,
+      "nativeHeight": 110
+    },
+    {
+      "file": "garment-r2c12.png",
+      "row": 2,
+      "column": 12,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 67,
+      "nativeHeight": 110
+    },
+    {
+      "file": "garment-r2c13.png",
+      "row": 2,
+      "column": 13,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 63,
+      "nativeHeight": 110
+    },
+    {
+      "file": "garment-r3c01.png",
+      "row": 3,
+      "column": 1,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 63,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c02.png",
+      "row": 3,
+      "column": 2,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 60,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c03.png",
+      "row": 3,
+      "column": 3,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 64,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c04.png",
+      "row": 3,
+      "column": 4,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 76,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c05.png",
+      "row": 3,
+      "column": 5,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 74,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c06.png",
+      "row": 3,
+      "column": 6,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 63,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c07.png",
+      "row": 3,
+      "column": 7,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 64,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c08.png",
+      "row": 3,
+      "column": 8,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 59,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c09.png",
+      "row": 3,
+      "column": 9,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 64,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c10.png",
+      "row": 3,
+      "column": 10,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 64,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c11.png",
+      "row": 3,
+      "column": 11,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 71,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c12.png",
+      "row": 3,
+      "column": 12,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 63,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r3c13.png",
+      "row": 3,
+      "column": 13,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 64,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r4c01.png",
+      "row": 4,
+      "column": 1,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 63,
+      "nativeHeight": 112
+    },
+    {
+      "file": "garment-r4c02.png",
+      "row": 4,
+      "column": 2,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 69,
+      "nativeHeight": 111
+    },
+    {
+      "file": "garment-r4c03.png",
+      "row": 4,
+      "column": 3,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 69,
+      "nativeHeight": 114
+    },
+    {
+      "file": "garment-r4c04.png",
+      "row": 4,
+      "column": 4,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 75,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r4c05.png",
+      "row": 4,
+      "column": 5,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 73,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r4c06.png",
+      "row": 4,
+      "column": 6,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 68,
+      "nativeHeight": 114
+    },
+    {
+      "file": "garment-r4c07.png",
+      "row": 4,
+      "column": 7,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 75,
+      "nativeHeight": 112
+    },
+    {
+      "file": "garment-r4c08.png",
+      "row": 4,
+      "column": 8,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 69,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r4c09.png",
+      "row": 4,
+      "column": 9,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 75,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r4c10.png",
+      "row": 4,
+      "column": 10,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 76,
+      "nativeHeight": 112
+    },
+    {
+      "file": "garment-r4c11.png",
+      "row": 4,
+      "column": 11,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 70,
+      "nativeHeight": 113
+    },
+    {
+      "file": "garment-r4c12.png",
+      "row": 4,
+      "column": 12,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 62,
+      "nativeHeight": 111
+    },
+    {
+      "file": "garment-r4c13.png",
+      "row": 4,
+      "column": 13,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 64,
+      "nativeHeight": 114
+    },
+    {
+      "file": "garment-r5c01.png",
+      "row": 5,
+      "column": 1,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 51,
+      "nativeHeight": 104
+    },
+    {
+      "file": "garment-r5c02.png",
+      "row": 5,
+      "column": 2,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 63,
+      "nativeHeight": 104
+    },
+    {
+      "file": "garment-r5c03.png",
+      "row": 5,
+      "column": 3,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 66,
+      "nativeHeight": 104
+    },
+    {
+      "file": "garment-r5c04.png",
+      "row": 5,
+      "column": 4,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 57,
+      "nativeHeight": 104
+    },
+    {
+      "file": "garment-r5c05.png",
+      "row": 5,
+      "column": 5,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 60,
+      "nativeHeight": 103
+    },
+    {
+      "file": "garment-r5c06.png",
+      "row": 5,
+      "column": 6,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 56,
+      "nativeHeight": 104
+    },
+    {
+      "file": "garment-r5c07.png",
+      "row": 5,
+      "column": 7,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 55,
+      "nativeHeight": 104
+    },
+    {
+      "file": "garment-r5c08.png",
+      "row": 5,
+      "column": 8,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 59,
+      "nativeHeight": 103
+    },
+    {
+      "file": "garment-r5c09.png",
+      "row": 5,
+      "column": 9,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 70,
+      "nativeHeight": 104
+    },
+    {
+      "file": "garment-r5c10.png",
+      "row": 5,
+      "column": 10,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 56,
+      "nativeHeight": 102
+    },
+    {
+      "file": "garment-r5c11.png",
+      "row": 5,
+      "column": 11,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 56,
+      "nativeHeight": 105
+    },
+    {
+      "file": "garment-r5c12.png",
+      "row": 5,
+      "column": 12,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 55,
+      "nativeHeight": 104
+    },
+    {
+      "file": "garment-r5c13.png",
+      "row": 5,
+      "column": 13,
+      "avgColor": "#a6a19f",
+      "nativeWidth": 75,
+      "nativeHeight": 104
+    }
+  ]
+}
