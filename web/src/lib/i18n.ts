@@ -9,9 +9,9 @@ function readStoredLocale(): Locale {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
     if (stored === 'hy' || stored === 'en') return stored
-    // Armenian is the brand's primary language; only an explicitly English browser
-    // starts in English.
-    return navigator.language.startsWith('hy') ? 'hy' : navigator.language.startsWith('en') ? 'en' : 'hy'
+    // Armenian is the brand's primary language. Many customers in Armenia use English-language
+    // browsers, so the browser language must not decide it: English is an explicit choice.
+    return 'hy'
   } catch {
     return 'hy'
   }
