@@ -79,3 +79,12 @@ test('studio: a low resolution picture is placed small and sharp, with no jargon
   // Nothing on screen mentions DPI to the customer as an instruction.
   await expect(page.locator('.studio__issues')).toHaveCount(0)
 })
+
+test('studio: first-time visitors get a how-to line; it gives way once they add something', async ({ page }) => {
+  await page.goto('/studio/apex-t-shirt')
+  await expect(page.getByTestId('studio-howto')).toBeVisible()
+  await page.getByRole('tab', { name: 'TEXT' }).click()
+  await page.locator('#text-input').fill('HI')
+  await page.getByRole('button', { name: /add text/i }).first().click()
+  await expect(page.getByTestId('studio-howto')).toHaveCount(0)
+})

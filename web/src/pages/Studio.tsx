@@ -62,6 +62,7 @@ export default function Studio() {
   const [validation, setValidation] = useState<DesignValidation | null>(null)
 
   const store = useEditorStore()
+  const objectsBySide = store.objects
   const {
     product,
     side,
@@ -504,12 +505,25 @@ export default function Studio() {
         )}
       </AnimatePresence>
 
-      {!user && (
+      {(() => {
+        const empty = Object.values(objectsBySide).every((list) => list.length === 0)
+        if (empty) {
+          return (
+            <p className="studio__hint" data-testid="studio-howto">
+              {isHy
+                ? 'Սեղմիր «Վերբեռնել» կամ «Տեքստ», ապա դիր նկարը կետագծի ներսում։'
+                : 'Tap “Upload” or “Text”, then place it inside the dotted box.'}
+            </p>
+          )
+        }
+        return null
+      })()}
+      {!user && !Object.values(objectsBySide).every((list) => list.length === 0) && (
         <motion.p
           className="studio__hint"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          transition={{ delay: 1.4 }}
+          transition={{ delay: 0.6 }}
         >
           {isHy ? 'Մուտք գործիր՝ դիզայնը պահպանելու համար։' : 'Sign in to keep this design in your library.'}
         </motion.p>

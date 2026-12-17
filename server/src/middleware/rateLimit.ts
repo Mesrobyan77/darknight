@@ -16,7 +16,8 @@ function make(windowMs: number, max: number, message: string) {
 }
 
 /** Broad protection for the whole API surface. */
-export const apiLimiter = make(60_000, 300, 'Too many requests. Please slow down and try again shortly.')
+// Local development (and its end-to-end suite) sends far more requests than any visitor would.
+export const apiLimiter = make(60_000, env.isProd ? 300 : 5000, 'Too many requests. Please slow down and try again shortly.')
 
 /** Credential endpoints get a much tighter budget to blunt brute-force attempts. */
 export const authLimiter = make(
