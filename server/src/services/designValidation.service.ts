@@ -147,8 +147,8 @@ export async function validateDesign(
               code: 'LOW_RESOLUTION',
               side,
               objectId: obj.id,
-              message: `"${obj.name ?? 'Image'}" would print at only ${report.effectiveDpi} DPI at this size. Scale it down or upload a higher resolution file.`,
-              messageHy: `Պատկերը կտպագրվի ընդամենը ${report.effectiveDpi} DPI-ով. Փոքրացրեք այն կամ վերբեռնեք ավելի բարձր որակի ֆայլ.`,
+              message: `"${obj.name ?? 'Image'}" would look blurry when printed at this size (${report.effectiveDpi} DPI). Make it smaller or choose a sharper picture.`,
+              messageHy: 'Այս չափով նկարը տպագրության մեջ մշուշոտ կստացվի։ Փոքրացրու այն («Փոքրացնել՝ հստակ տպելու համար») կամ ընտրիր ավելի հստակ նկար։',
             })
           }
         }

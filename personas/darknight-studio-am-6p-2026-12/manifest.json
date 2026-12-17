@@ -1,0 +1,23 @@
+{
+  "survey_id": "darknight-studio-am-6p-2026-12",
+  "topic": "Custom t-shirt design studio on an Armenian online store",
+  "category": "Custom Print Clothing / Online Design Studio",
+  "market": "Armenia",
+  "generation_mode": "topic-only",
+  "diversity_dimensions": [
+    "tech_comfort",
+    "age",
+    "purchase_goal",
+    "price_sensitivity"
+  ],
+  "total_personas": 6,
+  "created": "2026-12-17",
+  "persona_files": [
+    "Մարիամ_Գրիգորյան.json",
+    "Տիգրան_Ավետիսյան.json",
+    "Անահիտ_Պողոսյան.json",
+    "Արմեն_Հարությունյան.json",
+    "Լիլիթ_Սարգսյան.json",
+    "Գևորգ_Մկրտչյան.json"
+  ]
+}

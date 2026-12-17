@@ -127,12 +127,35 @@ export default function PropertiesPanel() {
             {quality.effectiveDpi} DPI · {quality.printedWidthMm} × {quality.printedHeightMm} mm
           </p>
           {quality.quality === 'LOW' && (
-            <p className="quality__hint">
-              <IconAlert size={13} />
-              {isHy
-                ? 'Փոքրացրու պատկերը կամ վերբեռնիր ավելի բարձր որակի ֆայլ։'
-                : 'Scale it down, or upload a higher resolution file.'}
-            </p>
+            <>
+              <p className="quality__hint">
+                <IconAlert size={13} />
+                {isHy
+                  ? 'Այս չափով նկարը տպագրության մեջ մշուշոտ կստացվի։'
+                  : 'At this size the picture would look blurry when printed.'}
+              </p>
+              <button
+                type="button"
+                className="btn btn--primary btn--sm"
+                data-testid="make-sharp"
+                onClick={() => {
+                  commit()
+                  const mmPerPx = printArea.widthMm / printArea.widthPx
+                  const widthPx = (((selected as { naturalWidth?: number }).naturalWidth ?? 0) * 25.4) / 170 / mmPerPx
+                  const factor = widthPx / (selected.width * selected.scaleX)
+                  const w = selected.width * selected.scaleX * factor
+                  const h = selected.height * selected.scaleY * factor
+                  set({
+                    scaleX: selected.scaleX * factor,
+                    scaleY: selected.scaleY * factor,
+                    x: selected.x + (selected.width * selected.scaleX - w) / 2,
+                    y: selected.y + (selected.height * selected.scaleY - h) / 2,
+                  })
+                }}
+              >
+                {isHy ? 'Փոքրացնել՝ հստակ տպելու համար' : 'Make it print sharp'}
+              </button>
+            </>
           )}
         </div>
       )}

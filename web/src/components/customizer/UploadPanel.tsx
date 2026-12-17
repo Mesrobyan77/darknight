@@ -24,6 +24,8 @@ interface UploadedAsset {
 }
 
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg'
+/** Effective resolution an uploaded picture is placed at when it cannot fill the default size. */
+const SHARP_DPI = 170
 const MAX_BYTES = 25 * 1024 * 1024
 
 /**
@@ -57,7 +59,17 @@ export default function UploadPanel() {
     async (asset: UploadedAsset) => {
       if (!printArea) return
 
-      const targetWidth = printArea.widthPx * 0.62
+      let targetWidth = printArea.widthPx * 0.62
+      // A picture is placed no larger than the size at which it still prints sharp, so a
+      // customer never has to understand "DPI": it simply arrives at a good size.
+      let shrunk = false
+      if (asset.kind !== 'VECTOR') {
+        const sharpWidthPx = ((asset.width * 25.4) / SHARP_DPI / printArea.widthMm) * printArea.widthPx
+        if (sharpWidthPx < targetWidth) {
+          targetWidth = Math.max(sharpWidthPx, printArea.widthPx * 0.08)
+          shrunk = true
+        }
+      }
       const ratio = asset.height / asset.width
       const width = targetWidth
       const height = targetWidth * ratio
@@ -83,6 +95,13 @@ export default function UploadPanel() {
         return
       }
 
+      if (shrunk) {
+        toast.info(
+          isHy
+            ? 'Նկարը ցածր հստակության է, ուստի այն դրվեց փոքր չափով՝ որ տպագրվի պարզ։ Ավելի մեծ տպելու համար ընտրիր ավելի որակյալ նկար։'
+            : 'This picture is low resolution, so it was placed smaller to print sharp. Choose a higher quality picture to print it bigger.',
+        )
+      }
       addObject({
         ...base,
         type: 'image',
@@ -92,7 +111,7 @@ export default function UploadPanel() {
         src: asset.previewUrl ?? asset.url,
       } as DesignObject)
     },
-    [addObject, printArea, t],
+    [addObject, printArea, t, isHy],
   )
 
   const upload = useCallback(
