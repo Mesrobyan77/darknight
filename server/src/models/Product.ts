@@ -1,5 +1,5 @@
 import { Schema, model, type Types } from 'mongoose'
-import { PRODUCT_TYPES, GARMENT_SIDES, type GarmentSide, type ProductType } from '../types/enums.js'
+import { PRODUCT_TYPES, GARMENT_SIDES, AUDIENCES, type Audience, type GarmentSide, type ProductType } from '../types/enums.js'
 
 /**
  * Physical print specification for one garment side.
@@ -44,6 +44,8 @@ export interface IProduct {
   descriptionHy: string
   categoryId: Types.ObjectId
   type: ProductType
+  /** Who the garment is cut for; drives the Women / Men / Kids navigation. */
+  audience: Audience
   basePrice: number
   compareAtPrice?: number
   images: ProductImage[]
@@ -120,6 +122,7 @@ const productSchema = new Schema<IProduct>(
     descriptionHy: { type: String, default: '' },
     categoryId: { type: Schema.Types.ObjectId, ref: 'Category', required: true, index: true },
     type: { type: String, enum: PRODUCT_TYPES, required: true, index: true },
+    audience: { type: String, enum: AUDIENCES, default: 'UNISEX', index: true },
     basePrice: { type: Number, required: true, min: 0 },
     compareAtPrice: { type: Number, min: 0 },
     images: { type: [imageSchema], default: [] },

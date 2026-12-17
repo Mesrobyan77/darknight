@@ -92,7 +92,7 @@ export async function setSetting(key: string, value: unknown, updatedBy?: string
   await Setting.findOneAndUpdate(
     { key },
     { $set: { value, updatedBy } },
-    { upsert: true, new: true, setDefaultsOnInsert: true },
+    { upsert: true, returnDocument: 'after', setDefaultsOnInsert: true },
   )
   cache.delete(key)
 }

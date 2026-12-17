@@ -9,10 +9,10 @@ import { Reveal } from '../components/ui/Reveal'
 import { IconArrowRight } from '../components/ui/Icons'
 
 const ART: Record<string, string> = {
-  hoodies: '/uploads/mockups/hoodie-charcoal-front.svg',
-  't-shirts': '/uploads/mockups/tee-black-front.svg',
-  oversized: '/uploads/mockups/oversized-bone-front.svg',
-  sweatshirts: '/uploads/mockups/sweatshirt-beige-front.svg',
+  hoodies: '/uploads/photos/base-hoodie-mocha-front.jpg',
+  't-shirts': '/uploads/photos/base-tee-white-front.jpg',
+  oversized: '/uploads/photos/base-oversized-rose-front.jpg',
+  sweatshirts: '/uploads/catalogue/ridge-hooded-puffer.jpg',
 }
 
 export default function Collections() {

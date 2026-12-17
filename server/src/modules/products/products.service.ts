@@ -17,6 +17,7 @@ export interface ColorGroup {
     inStock: boolean
   }>
   mockups: Record<string, string>
+  placements?: Record<string, { topPct: number; leftPct: number; widthPct: number; heightPct: number }>
   images: string[]
   fromPrice: number
 }
@@ -46,6 +47,7 @@ export async function groupVariants(productId: Types.ObjectId | string): Promise
         colorHex: v.colorHex,
         sizes: [],
         mockups: (v.mockups as unknown as Record<string, string>) ?? {},
+        placements: (v.placements as ColorGroup['placements']) ?? undefined,
         images: v.images ?? [],
         fromPrice: Number.POSITIVE_INFINITY,
       }
@@ -90,6 +92,7 @@ export function serializeProduct(product: IProduct & { _id: Types.ObjectId }) {
     descriptionHy: product.descriptionHy,
     categoryId: String(product.categoryId),
     type: product.type,
+    audience: product.audience ?? 'UNISEX',
     basePrice: product.basePrice,
     compareAtPrice: product.compareAtPrice,
     images: product.images ?? [],

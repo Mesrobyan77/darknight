@@ -20,6 +20,11 @@ export interface IProductVariant {
   priceModifier: number
   /** Garment photography per side, keyed FRONT / BACK / SLEEVE. */
   mockups: Partial<Record<GarmentSide | 'SLEEVE', string>>
+  /**
+   * Where the print area sits on THIS colourway's photographs, as percentages of the photo.
+   * Photographs differ in framing, so the product-level placement is only the default.
+   */
+  placements?: Partial<Record<GarmentSide, { topPct: number; leftPct: number; widthPct: number; heightPct: number }>>
   /** Lifestyle images shown on the product page for this colourway. */
   images: string[]
   weightGrams?: number
@@ -44,6 +49,7 @@ const variantSchema = new Schema<IProductVariant>(
     price: { type: Number, required: true, min: 0 },
     priceModifier: { type: Number, default: 0 },
     mockups: { type: Map, of: String, default: undefined },
+    placements: { type: Schema.Types.Mixed, default: undefined },
     images: { type: [String], default: [] },
     weightGrams: Number,
     active: { type: Boolean, default: true, index: true },

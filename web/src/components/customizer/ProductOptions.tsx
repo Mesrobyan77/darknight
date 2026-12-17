@@ -13,6 +13,8 @@ export default function ProductOptions() {
 
   const product = useEditorStore((s) => s.product)
   const colorIndex = useEditorStore((s) => s.colorIndex)
+  // Re-evaluated whenever the product or colour changes (both are subscribed above).
+  const allowedSides = useEditorStore.getState().allowedSides()
   const sizeIndex = useEditorStore((s) => s.sizeIndex)
   const quantity = useEditorStore((s) => s.quantity)
   const premiumPrint = useEditorStore((s) => s.premiumPrint)
@@ -92,6 +94,7 @@ export default function ProductOptions() {
         <div className="flex flex-wrap gap-2">
           {(['front', 'back'] as const).map((side) => {
             const key = side.toUpperCase() as 'FRONT' | 'BACK'
+            if (!allowedSides.includes(key)) return null
             const count = objects[key].length
             return (
               <button

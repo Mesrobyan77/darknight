@@ -544,26 +544,6 @@ export const CATALOGUE_PHOTOS: Record<string, CataloguePhoto[]> = {
 
 /** Editorial plates used by the home, collections and story pages. */
 export const EDITORIAL_PHOTOS: Record<string, CataloguePhoto> = {
-  hero: {
-    id: 12240271,
-    file: 'editorial-hero.jpg',
-    photographer: 'Martina Argain',
-    photographerUrl: 'https://www.pexels.com/@martina-argain-236008740',
-    sourceUrl: 'https://www.pexels.com/photo/woman-in-sunglasses-in-dark-12240271/',
-    alt: 'Stylish woman in sunglasses posing against graffiti wall in urban setting.',
-    crop: 'wide',
-    focus: 'attention',
-  },
-  heroWarm: {
-    id: 4761387,
-    file: 'editorial-herowarm.jpg',
-    photographer: 'cottonbro studio',
-    photographerUrl: 'https://www.pexels.com/@cottonbro',
-    sourceUrl: 'https://www.pexels.com/photo/man-in-gray-dress-shirt-standing-4761387/',
-    alt: 'A fashionable man with dreadlocks stands in a lit underground tunnel, exuding urban style.',
-    crop: 'wide',
-    focus: 'attention',
-  },
   studio: {
     id: 32641559,
     file: 'editorial-studio.jpg',

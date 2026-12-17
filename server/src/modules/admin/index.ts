@@ -6,6 +6,7 @@ import { adminInventoryRouter } from './admin.inventory.routes.js'
 import { adminProductionRouter } from './admin.production.routes.js'
 import { adminAnalyticsRouter } from './admin.analytics.routes.js'
 import { adminMiscRouter } from './admin.misc.routes.js'
+import { adminContentRouter } from '../content/content.routes.js'
 
 export const adminRouter = Router()
 
@@ -19,5 +20,6 @@ adminRouter.use('/orders', adminOrdersRouter)
 adminRouter.use('/inventory', adminInventoryRouter)
 adminRouter.use('/production', adminProductionRouter)
 adminRouter.use('/analytics', adminAnalyticsRouter)
+adminRouter.use('/', adminContentRouter)
 adminRouter.use('/', adminCatalogRouter)
 adminRouter.use('/', adminMiscRouter)

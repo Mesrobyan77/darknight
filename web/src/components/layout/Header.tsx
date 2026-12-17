@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useI18n } from '../../lib/i18n'
 import { api } from '../../lib/api'
 import { useAuthStore } from '../../store/auth'
+import { useContent } from '../../lib/content'
 import type { CartResponse } from '../../lib/types'
 import { IconBag, IconClose, IconMenu, IconUser } from '../ui/Icons'
 import { ThemeToggle, LocaleToggle } from './Toggles'
@@ -21,6 +22,8 @@ export default function Header() {
   const { t, locale } = useI18n()
   const location = useLocation()
   const user = useAuthStore((s) => s.user)
+  const { content, tx } = useContent()
+  const isHy = locale === 'hy'
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -80,6 +83,11 @@ export default function Header() {
 
   return (
     <>
+      {content?.announcement.enabled && tx(content.announcement.text) && (
+        <div className="sf-announce" data-testid="announcement">
+          {content.announcement.link ? <Link to={content.announcement.link}>{tx(content.announcement.text)}</Link> : tx(content.announcement.text)}
+        </div>
+      )}
       <header className="header" data-scrolled={scrolled} data-hidden={hidden}>
         <div className="shell header__bar">
           <Link to="/" className="logo" aria-label="DARKNIGHT.AM home">
@@ -125,6 +133,17 @@ export default function Header() {
           </div>
         </div>
       </header>
+      <nav className="sf-subnav" aria-label={isHy ? 'Կատեգորիաներ' : 'Categories'}>
+        <div className="shell">
+          <Link to="/shop?audience=WOMEN">{isHy ? 'Կանանց' : 'Women'}</Link>
+          <Link to="/shop?audience=MEN">{isHy ? 'Տղամարդկանց' : 'Men'}</Link>
+          <Link to="/shop?audience=KIDS">{isHy ? 'Մանկական' : 'Kids'}</Link>
+          <Link to="/shop/t-shirts">{isHy ? 'Շապիկներ' : 'T-shirts'}</Link>
+          <Link to="/shop/hoodies">{isHy ? 'Հուդիներ' : 'Hoodies'}</Link>
+          <Link to="/shop?printable=true">{isHy ? 'Տպագրվող' : 'Printable'}</Link>
+          <Link to="/p/how-to-order">{isHy ? 'Ինչպես պատվիրել' : 'How to order'}</Link>
+        </div>
+      </nav>
 
       <AnimatePresence>
         {menuOpen && (

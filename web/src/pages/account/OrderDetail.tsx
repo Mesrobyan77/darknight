@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../store/confirm'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -209,8 +210,14 @@ export default function OrderDetail() {
             className="btn btn--danger"
             data-busy={cancel.isPending}
             disabled={cancel.isPending}
-            onClick={() => {
-              if (window.confirm(isHy ? 'Չեղարկե՞լ պատվերը։' : 'Cancel this order?')) cancel.mutate()
+            onClick={async () => {
+              const ok = await confirmDialog({
+                title: isHy ? 'Չեղարկե՞լ պատվերը։' : 'Cancel this order?',
+                confirmLabel: isHy ? 'Չեղարկել պատվերը' : 'Cancel order',
+                cancelLabel: isHy ? 'Պահել' : 'Keep order',
+                danger: true,
+              })
+              if (ok) cancel.mutate()
             }}
           >
             {isHy ? 'ՉԵՂԱՐԿԵԼ ՊԱՏՎԵՐԸ' : 'CANCEL ORDER'}

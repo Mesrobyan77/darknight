@@ -122,10 +122,10 @@ export default function Overview() {
           <span className="kpi__value">{data.production.active}</span>
           <div className="kpi__thumbs">
             <span className="kpi__thumb">
-              <img src="/uploads/mockups/tee-black-front.svg" alt="" loading="lazy" />
+              <img src="/uploads/photos/base-tee-white-front.jpg" alt="" loading="lazy" />
             </span>
             <span className="kpi__thumb">
-              <img src="/uploads/mockups/hoodie-black-front.svg" alt="" loading="lazy" />
+              <img src="/uploads/photos/base-hoodie-mocha-front.jpg" alt="" loading="lazy" />
             </span>
           </div>
           <div className="kpi__foot">

@@ -1,3 +1,4 @@
+import { confirmDialog } from '../store/confirm'
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -326,9 +327,16 @@ export default function Studio() {
           className="icon-btn"
           aria-label={t('studio.exit')}
           onClick={(event) => {
-            if (dirty && !window.confirm(isHy ? 'Չպահպանված փոփոխություններ կան։ Դուրս գա՞լ։' : 'You have unsaved changes. Leave anyway?')) {
-              event.preventDefault()
-            }
+            if (!dirty) return
+            event.preventDefault()
+            const target = '/product/' + product.slug
+            void confirmDialog({
+              title: isHy ? 'Չպահպանված փոփոխություններ կան։' : 'You have unsaved changes.',
+              message: isHy ? 'Դուրս գալու դեպքում դրանք կկորչեն։' : 'They will be lost if you leave.',
+              confirmLabel: isHy ? 'Դուրս գալ' : 'Leave',
+              cancelLabel: isHy ? 'Մնալ' : 'Stay',
+              danger: true,
+            }).then((ok) => ok && navigate(target))
           }}
         >
           <IconArrowLeft />
@@ -346,7 +354,7 @@ export default function Studio() {
         </div>
 
         <div className="side-switch" role="group" aria-label={t('studio.printSides')}>
-          {(['FRONT', 'BACK'] as const).map((value) => (
+          {(['FRONT', 'BACK'] as const).filter((value) => store.allowedSides().includes(value)).map((value) => (
             <button
               key={value}
               type="button"

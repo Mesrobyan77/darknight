@@ -20,9 +20,11 @@
     "photos": "tsx tools/pexels.ts",
     "sheet": "tsx tools/sheet.ts",
     "e2e": "tsx tools/e2e.ts",
-    "start": "npm run start -w server"
+    "start": "npm run start -w server",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "concurrently": "^9.1.2"
   },
   "engines": {

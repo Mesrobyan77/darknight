@@ -6,6 +6,7 @@ import Footer from './components/layout/Footer'
 import Cursor from './components/ui/Cursor'
 import { PageTransition, ScrollProgress } from './components/ui/PageTransition'
 import { LoadingState, Toaster } from './components/ui/Feedback'
+import ConfirmHost from './components/ui/ConfirmHost'
 import { useAuthStore } from './store/auth'
 import { useI18n } from './lib/i18n'
 
@@ -44,7 +45,9 @@ const AdminProductionDetail = lazy(() => import('./pages/admin/ProductionDetail'
 const AdminDesigns = lazy(() => import('./pages/admin/Designs'))
 const AdminCustomers = lazy(() => import('./pages/admin/Customers'))
 const AdminAnalytics = lazy(() => import('./pages/admin/Analytics'))
+const ContentPage = lazy(() => import('./pages/ContentPage'))
 const AdminSettings = lazy(() => import('./pages/admin/Settings'))
+const AdminContent = lazy(() => import('./pages/admin/Content'))
 const AdminUsers = lazy(() => import('./pages/admin/Users'))
 
 /**
@@ -132,6 +135,7 @@ export default function App() {
           <Route path="/shop/:category" element={<Storefront><Shop /></Storefront>} />
           <Route path="/product/:slug" element={<Storefront><ProductDetail /></Storefront>} />
           <Route path="/collections" element={<Storefront><Collections /></Storefront>} />
+          <Route path="/p/:slug" element={<Storefront><ContentPage /></Storefront>} />
           <Route path="/story" element={<Storefront><Story /></Storefront>} />
           <Route path="/cart" element={<Storefront><Cart /></Storefront>} />
           <Route path="/checkout" element={<Storefront><Checkout /></Storefront>} />
@@ -187,6 +191,7 @@ export default function App() {
             <Route path="customers" element={<AdminCustomers />} />
             <Route path="analytics" element={<AdminAnalytics />} />
             <Route path="settings" element={<AdminSettings />} />
+            <Route path="content" element={<AdminContent />} />
             <Route path="users" element={<AdminUsers />} />
           </Route>
 
@@ -195,6 +200,7 @@ export default function App() {
       </Suspense>
 
       <Toaster />
+      <ConfirmHost />
     </>
   )
 }

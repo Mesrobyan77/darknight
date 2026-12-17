@@ -86,6 +86,8 @@ interface EditorState {
   activeColor: () => ColorGroup | null
   activeSize: () => SizeOption | null
   printArea: (side?: SideKey) => PrintAreaSpec | null
+  /** Sides the admin allows for this product AND that have a photograph for the colour. */
+  allowedSides: () => SideKey[]
   mockupUrl: (side?: SideKey) => string | undefined
   canUndo: () => boolean
   canRedo: () => boolean
@@ -171,7 +173,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     // Keep the same size when switching colourway, if that size exists here.
     const currentSize = get().activeSize()?.size
     const sizeIndex = Math.max(0, color.sizes.findIndex((s) => s.size === currentSize))
-    set({ colorIndex: index, sizeIndex })
+    const allowed = (product.customization.sides as SideKey[]).filter((s) => color.mockups?.[s])
+    const side = allowed.includes(get().side) ? get().side : (allowed[0] ?? 'FRONT')
+    set({ colorIndex: index, sizeIndex, side })
   },
 
   setSizeIndex: (index) => set({ sizeIndex: index }),
@@ -370,7 +374,24 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   printArea: (side) => {
     const product = get().product
     const key = (side ?? get().side) as GarmentSide
-    return product?.customization.printAreas[key] ?? null
+    const base = product?.customization.printAreas[key]
+    if (!base) return null
+    const placement = get().activeColor()?.placements?.[key]
+    if (!placement) return base
+    // Cached so the selector hands React the same object until something really changes.
+    const hit = areaCache.get(base)
+    if (hit && hit.placement === placement) return hit.area
+    const area = { ...base, placement }
+    areaCache.set(base, { placement, area })
+    return area
+  },
+
+  allowedSides: () => {
+    const product = get().product
+    const color = get().activeColor()
+    if (!product || !color) return []
+    const sides = product.customization.sides as SideKey[]
+    return sides.filter((s) => Boolean(color.mockups?.[s]))
   },
 
   mockupUrl: (side) => {
@@ -403,6 +424,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
   },
 }))
+
+const areaCache = new WeakMap<object, { placement: object; area: PrintAreaSpec }>()
 
 /** Clamps an object to the print area, then writes it back to the store. */
 export function constrainAndUpdate(id: string, patch: Partial<DesignObject>): void {

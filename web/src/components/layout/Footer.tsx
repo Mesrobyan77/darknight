@@ -1,10 +1,13 @@
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
 import { LocaleToggle, ThemeToggle } from './Toggles'
+import { useContent } from '../../lib/content'
 
 export default function Footer() {
   const { t, isHy } = useI18n()
   const year = new Date().getFullYear()
+  const { content, tx } = useContent()
+  const contact = content?.contact
 
   return (
     <footer className="footer">
@@ -18,13 +21,13 @@ export default function Footer() {
             <h3>{isHy ? 'ԿԱՊ' : 'CONTACT'}</h3>
             <ul>
               <li>
-                <a href="mailto:hello@darknight.am">hello@darknight.am</a>
+                <a href={'mailto:' + (contact?.email ?? 'hello@darknight.am')}>{contact?.email ?? 'hello@darknight.am'}</a>
               </li>
               <li>
-                <a href="tel:+37477000000">+374 77 00 00 00</a>
+                <a href={'tel:' + (contact?.phone ?? '+37477000000').replace(/\s/g, '')}>{contact?.phone ?? '+374 77 00 00 00'}</a>
               </li>
               <li>
-                <a href="https://instagram.com/darknight.am" target="_blank" rel="noreferrer noopener">
+                <a href={contact?.instagram || 'https://instagram.com/darknight.am'} target="_blank" rel="noreferrer noopener">
                   Instagram
                 </a>
               </li>
@@ -61,6 +64,11 @@ export default function Footer() {
               <li>
                 <Link to="/story">{t('nav.story')}</Link>
               </li>
+              {content?.pages.map((p) => (
+                <li key={p.slug}>
+                  <Link to={'/p/' + p.slug}>{tx(p.title)}</Link>
+                </li>
+              ))}
             </ul>
           </div>
 

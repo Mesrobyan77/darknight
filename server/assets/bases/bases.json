@@ -1,0 +1,32 @@
+{
+  "tee-white-front": {
+    "id": 18257675,
+    "file": "tee-white-front.jpg",
+    "width": 1200,
+    "height": 1380,
+    "photographer": "dayong tien",
+    "photographerUrl": "https://www.pexels.com/@dayong-tien-681073045",
+    "sourceUrl": "https://www.pexels.com/photo/white-t-shirt-hanging-on-a-hanger-18257675/",
+    "alt": "Simple white t-shirt hanging in a modern Shanghai boutique, emphasizing fashion minimalism."
+  },
+  "oversized-rose-front": {
+    "id": 9558761,
+    "file": "oversized-rose-front.jpg",
+    "width": 1200,
+    "height": 1380,
+    "photographer": "MART  PRODUCTION",
+    "photographerUrl": "https://www.pexels.com/@mart-production",
+    "sourceUrl": "https://www.pexels.com/photo/pink-long-sleeve-shirt-hanging-on-white-metal-bar-9558761/",
+    "alt": "A minimalist pink unisex t-shirt hanging on a white rack against a light background."
+  },
+  "hoodie-mocha-front": {
+    "id": 6786666,
+    "file": "hoodie-mocha-front.jpg",
+    "width": 1200,
+    "height": 1380,
+    "photographer": "Artem Podrez",
+    "photographerUrl": "https://www.pexels.com/@artempodrez",
+    "sourceUrl": "https://www.pexels.com/photo/a-person-holding-a-brown-hoodie-6786666/",
+    "alt": "Brown hoodie on hanger with hand, ideal for apparel mockup and fashion design."
+  }
+}

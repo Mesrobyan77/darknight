@@ -1,0 +1,80 @@
+import { expect, test } from '@playwright/test'
+import { useEnglish, watchErrors } from './helpers'
+
+test.beforeEach(async ({ page }) => useEnglish(page))
+
+test('home: hero, tiles, printable products, steps, no console errors', async ({ page }) => {
+  const problems = watchErrors(page)
+  await page.goto('/')
+  await expect(page.getByTestId('announcement')).toBeVisible()
+  await expect(page.getByTestId('home-hero').getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.locator('.sf-tile')).toHaveCount(3)
+  await expect(page.getByTestId('design-card').first()).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'How to order' })).toBeVisible()
+  // Every image on the page must actually have loaded: no broken photos.
+  await page.waitForLoadState('networkidle')
+  const broken = await page.$$eval('img', (imgs) => imgs.filter((i) => i.complete && i.naturalWidth === 0).map((i) => i.src))
+  expect(broken).toEqual([])
+  expect(problems).toEqual([])
+})
+
+test('hero: garments hang from a rail, text only on hover', async ({ page }) => {
+  await page.goto('/')
+  const cards = page.getByTestId('hero-card')
+  await expect(cards).toHaveCount(5)
+  const first = cards.first()
+  const info = first.locator('.sf-hang__info')
+  await expect(info).toHaveCSS('opacity', '0')
+  await first.hover({ force: true })
+  await expect(info).toHaveCSS('opacity', '1')
+  await expect(info.locator('strong')).not.toBeEmpty()
+  await first.click({ force: true })
+  await expect(page).toHaveURL(/\/shop\//)
+})
+
+test('shop: audience tabs and printable filter narrow the catalogue', async ({ page }) => {
+  await page.goto('/shop')
+  await expect(page.locator('.card').first()).toBeVisible()
+  const all = await page.locator('.card').count()
+  await page.getByTestId('audience-tabs').getByText('Kids').click()
+  await expect(page).toHaveURL(/audience=KIDS/)
+  await page.getByTestId('audience-tabs').getByText('Printable').click()
+  await expect(page).toHaveURL(/printable=true/)
+  await page.waitForLoadState('networkidle')
+  expect(await page.locator('.card').count()).toBeLessThanOrEqual(all)
+})
+
+test('shop categories, product page and studio link', async ({ page }) => {
+  for (const path of ['/shop/t-shirts', '/shop/hoodies', '/shop/oversized', '/shop/sweatshirts', '/collections', '/story']) {
+    const res = await page.goto(path)
+    expect(res?.status()).toBeLessThan(400)
+    await expect(page.locator('main')).toBeVisible()
+  }
+  await page.goto('/shop?printable=true')
+  await page.locator('.card a').first().click()
+  await expect(page).toHaveURL(/\/product\//)
+  await expect(page.getByRole('link', { name: /design|studio|customi/i }).first()).toBeVisible()
+})
+
+test('content page /p/how-to-order renders and unknown page is 404', async ({ page }) => {
+  await page.goto('/p/how-to-order')
+  await expect(page.getByTestId('content-page').getByRole('heading', { level: 1 })).toHaveText(/How to order/i)
+  await expect(page.getByTestId('content-page').locator('ol li').first()).toBeVisible()
+  await page.goto('/p/does-not-exist')
+  await expect(page.getByTestId('content-page')).toHaveCount(0)
+})
+
+test('auth pages, cart, tracking render', async ({ page }) => {
+  for (const path of ['/login', '/register', '/cart', '/track']) {
+    const res = await page.goto(path)
+    expect(res?.status()).toBeLessThan(400)
+    await expect(page.locator('main')).toBeVisible()
+  }
+})
+
+test('mobile home has no horizontal scroll @mobile', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('home-hero')).toBeVisible()
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
+  expect(overflow).toBeLessThanOrEqual(1)
+})

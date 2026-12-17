@@ -17,3 +17,6 @@ server/src/**/*.js
 
 # Pexels harvesting cache (contact sheets, candidate JSON)
 .pexels-cache/
+
+test-results/
+playwright-report/

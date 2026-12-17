@@ -11,6 +11,10 @@ export const COLORS: Record<string, SeedColor> = {
   BONE: { color: 'Bone', colorHy: 'Ոսկրագույն', colorHex: '#ece7dd' },
   CHARCOAL: { color: 'Charcoal', colorHy: 'Ածխագույն', colorHex: '#3a3a3c' },
   SLATE: { color: 'Slate', colorHy: 'Կապտամոխրագույն', colorHex: '#5b6472' },
+  WHITE: { color: 'White', colorHy: 'Սպիտակ', colorHex: '#f4f4f2' },
+  SAGE: { color: 'Sage', colorHy: 'Խոլորձագույն', colorHex: '#a9b8a0' },
+  ROSE: { color: 'Rose', colorHy: 'Վարդագույն', colorHex: '#c9707a' },
+  MOCHA: { color: 'Mocha', colorHy: 'Մոկա', colorHex: '#a98672' },
   BEIGE: { color: 'Beige', colorHy: 'Բեժ', colorHex: '#cbbfae' },
 }
 
@@ -111,6 +115,8 @@ export interface SeedProduct {
   colors: string[]
   featured?: boolean
   bestseller?: boolean
+  /** Cut for children; uses the kids studio photograph. */
+  kids?: boolean
 }
 
 export const CATEGORIES = [

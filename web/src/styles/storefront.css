@@ -1,0 +1,110 @@
+/* Storefront redesign: light, photographic, price-forward. Uses the shared tokens. */
+.sf-eyebrow { font-size: var(--step--1); letter-spacing: var(--tracking-widest); text-transform: uppercase; color: var(--brand-signal); font-weight: 700; }
+.sf-h2 { font-family: var(--font-display); font-size: var(--step-4); letter-spacing: var(--tracking-display); text-transform: uppercase; line-height: 1; margin-bottom: var(--space-6); }
+.sf-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); }
+
+/* Announcement + audience nav */
+.sf-announce { background: var(--brand-ink); color: var(--brand-bone); text-align: center; font-size: var(--step--1); padding: 0.55rem 1rem; }
+.sf-announce a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.sf-subnav { border-bottom: 1px solid var(--line); background: var(--bg); }
+.sf-subnav .shell { display: flex; gap: var(--space-6); overflow-x: auto; padding-block: 0.6rem; scrollbar-width: none; }
+.sf-subnav a { font-size: var(--step--1); font-weight: 700; letter-spacing: var(--tracking-wide); text-transform: uppercase; color: var(--text-secondary); white-space: nowrap; position: relative; padding-block: 0.2rem; }
+.sf-subnav a::after { content: ''; position: absolute; left: 0; right: 100%; bottom: -2px; height: 2px; background: var(--brand-signal); transition: right 0.25s var(--ease-out, ease); }
+.sf-subnav a:hover::after, .sf-subnav a[aria-current='page']::after { right: 0; }
+.sf-subnav a:hover { color: var(--text); }
+
+/* Hero: hanging rail */
+.sf-hero { background: var(--bg); padding-top: var(--space-7); overflow: hidden; }
+.sf-hero__intro { display: grid; gap: var(--space-4); max-width: 44rem; justify-items: start; }
+.sf-hero__title { font-family: var(--font-display); font-size: var(--step-6); line-height: 0.98; text-transform: uppercase; letter-spacing: var(--tracking-display); }
+.sf-hero__sub { font-size: var(--step-1); color: var(--text-secondary); max-width: 34rem; }
+.sf-hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-2); }
+
+.sf-rail { position: relative; margin-top: var(--space-7); padding-top: 18px; }
+.sf-rail__bar { position: absolute; left: 0; right: 0; top: 0; height: 8px; border-radius: 4px; background: linear-gradient(180deg, #f4f4f2 0%, #9d9a94 45%, #55534e 100%); box-shadow: 0 6px 10px -6px rgba(0, 0, 0, 0.35); z-index: 2; }
+.sf-rail__items { list-style: none; margin: 0; padding: 0 var(--gutter) var(--space-7); display: flex; gap: clamp(0.75rem, 2vw, 1.5rem); justify-content: center; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: none; }
+.sf-rail__items::-webkit-scrollbar { display: none; }
+.sf-hang { flex: 0 0 clamp(170px, 19vw, 260px); scroll-snap-align: center; transform-origin: 50% 0; animation: sf-sway var(--sway-dur, 6s) ease-in-out infinite alternate; animation-delay: calc(var(--i) * -1.3s); --sway: calc(1.1deg + (var(--i) * 0.25deg)); --sway-dur: calc(5s + (var(--i) * 0.7s)); }
+.sf-hang__link { position: relative; display: block; padding-top: 34px; color: inherit; }
+/* The hook and clip are what attach the card to the rail. */
+.sf-hang__hook { position: absolute; top: -18px; left: 50%; width: 2px; height: 52px; margin-left: -1px; background: #77746d; }
+.sf-hang__hook::before { content: ''; position: absolute; top: 0; left: 50%; width: 14px; height: 14px; margin-left: -7px; border: 2px solid #77746d; border-bottom-color: transparent; border-radius: 50% 50% 0 0; transform: translateY(-4px); }
+.sf-hang__hook::after { content: ''; position: absolute; bottom: -3px; left: 50%; width: 46px; height: 7px; margin-left: -23px; background: var(--text); border-radius: 2px; }
+.sf-hang__photo { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-2); background: var(--bg-deep); box-shadow: 0 14px 24px -14px rgba(0, 0, 0, 0.45); transition: box-shadow 0.3s var(--ease-out); }
+.sf-hang__photo img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease-out); }
+.sf-hang__info { position: absolute; inset: auto 0 0 0; display: grid; gap: 0.2rem; padding: 3rem 1rem 1rem; color: #fff; background: linear-gradient(0deg, rgba(8, 8, 8, 0.82) 0%, rgba(8, 8, 8, 0) 100%); opacity: 0; transform: translateY(10px); transition: opacity 0.25s var(--ease-out), transform 0.25s var(--ease-out); }
+.sf-hang__info strong { font-family: var(--font-display); font-size: var(--step-2); text-transform: uppercase; line-height: 1.05; }
+.sf-hang__info .sf-eyebrow { color: #fff; opacity: 0.8; }
+/* A hovered or focused card stops swinging, comes forward and tells you what it is. */
+.sf-hang:hover, .sf-hang:focus-within { animation-play-state: paused; z-index: 3; }
+.sf-hang:hover .sf-hang__photo, .sf-hang:focus-within .sf-hang__photo { box-shadow: 0 22px 34px -14px rgba(0, 0, 0, 0.55); }
+.sf-hang:hover img, .sf-hang:focus-within img { transform: scale(1.03); }
+.sf-hang:hover .sf-hang__info, .sf-hang:focus-within .sf-hang__info { opacity: 1; transform: none; }
+@media (hover: none) { .sf-hang__info { opacity: 1; transform: none; } }
+@keyframes sf-sway { from { transform: rotate(calc(var(--sway) * -1)); } to { transform: rotate(var(--sway)); } }
+
+/* Tiles */
+.sf-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4); }
+.sf-tile { position: relative; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-2); background: var(--bg-deep); display: block; transition: transform 0.25s ease; }
+.sf-tile:hover { transform: translateY(-2px); }
+.sf-tile img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+.sf-tile:hover img { transform: scale(1.03); }
+.sf-tile__name { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.5rem 1.1rem 1rem; color: #fff; font-family: var(--font-display); font-size: var(--step-3); text-transform: uppercase; background: linear-gradient(0deg, rgba(8, 8, 8, 0.7), transparent); }
+
+/* Product rows */
+.sf-products { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: var(--space-5); }
+.sf-product { display: grid; gap: var(--space-3); }
+.sf-product__media { aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-2); background: var(--bg-deep); display: block; transition: transform 0.25s ease; }
+.sf-product__media:hover { transform: translateY(-2px); }
+.sf-product__media img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease; }
+.sf-product__media:hover img { transform: scale(1.03); }
+.sf-product__info { display: grid; gap: 0.4rem; justify-items: start; }
+.sf-product__info h3 { font-size: var(--step-0); font-weight: 700; }
+.sf-product__price { font-size: var(--step-1); font-weight: 700; }
+.sf-product__price small { font-size: var(--step--1); color: var(--text-muted); font-weight: 500; }
+
+/* Steps / benefits */
+.sf-band { background: var(--bg-deep); }
+.sf-steps { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: var(--space-6); }
+.sf-steps li { display: grid; gap: 0.5rem; align-content: start; }
+.sf-steps__n { width: 2.4rem; height: 2.4rem; border-radius: 50%; background: var(--brand-signal); color: #fff; display: grid; place-items: center; font-weight: 700; }
+.sf-steps h3, .sf-benefits h3 { font-size: var(--step-1); font-weight: 700; }
+.sf-steps p, .sf-benefits p { color: var(--text-secondary); }
+.sf-benefits { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-5); }
+.sf-benefits li { border-top: 2px solid var(--text); padding-top: var(--space-3); display: grid; gap: 0.4rem; }
+
+/* CTA */
+.sf-cta { position: relative; overflow: hidden; color: #fff; min-height: 380px; display: grid; align-items: center; isolation: isolate; background: var(--brand-ink); }
+.sf-cta img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
+.sf-cta__shade { position: absolute; inset: 0; background: rgba(8, 8, 8, 0.6); z-index: -1; }
+.sf-cta__body { display: grid; gap: var(--space-4); justify-items: start; padding-block: var(--space-8); }
+.sf-cta__title { font-family: var(--font-display); font-size: var(--step-5); text-transform: uppercase; line-height: 1; }
+
+/* Content pages */
+.sf-page { max-width: 46rem; margin-inline: auto; padding-block: var(--space-8); display: grid; gap: var(--space-4); }
+.sf-page h1 { font-family: var(--font-display); font-size: var(--step-5); text-transform: uppercase; }
+.sf-page h2 { font-size: var(--step-2); margin-top: var(--space-4); }
+.sf-page ul, .sf-page ol { padding-left: 1.3rem; display: grid; gap: 0.35rem; }
+.sf-page ul { list-style: disc; }
+.sf-page ol { list-style: decimal; }
+
+/* Shop audience tabs */
+.sf-tabs { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: var(--space-5); }
+.sf-tabs a { padding: 0.45rem 1rem; border: 1px solid var(--line-strong); border-radius: 999px; font-size: var(--step--1); font-weight: 700; letter-spacing: var(--tracking-wide); text-transform: uppercase; transition: background 0.2s, color 0.2s; }
+.sf-tabs a:hover { border-color: var(--text); }
+.sf-tabs a[aria-current='true'] { background: var(--text); color: var(--text-inverse); border-color: var(--text); }
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-hang { animation: none; }
+  .sf-tile, .sf-tile img, .sf-product__media, .sf-product__media img { transition: none; }
+}
+
+/* Confirmation modal (replaces the browser's native confirm) */
+.modal-backdrop { position: fixed; inset: 0; z-index: var(--z-modal); display: grid; place-items: center; padding: 1rem; background: rgba(8, 8, 8, 0.55); animation: sf-fade 0.15s ease both; }
+.modal { width: min(26rem, 100%); background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: var(--radius-2); padding: 1.5rem; box-shadow: var(--shadow-3); display: grid; gap: 0.75rem; animation: sf-pop 0.18s ease both; }
+.modal__title { font-size: var(--step-2); font-weight: 700; }
+.modal__text { color: var(--text-secondary); }
+.modal__actions { display: flex; justify-content: flex-end; gap: 0.6rem; margin-top: 0.5rem; }
+@keyframes sf-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes sf-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .modal-backdrop, .modal { animation: none; } }

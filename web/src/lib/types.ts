@@ -54,6 +54,8 @@ export interface ColorGroup {
   colorHex: string
   sizes: SizeOption[]
   mockups: Partial<Record<GarmentSide | 'SLEEVE', string>>
+  /** Per-colourway print placement on its own photographs; falls back to the product's. */
+  placements?: Partial<Record<GarmentSide, PrintAreaSpec['placement']>>
   images: string[]
   fromPrice: number
 }
@@ -66,6 +68,7 @@ export interface Product {
   description: string
   descriptionHy: string
   categoryId: string
+  audience?: 'WOMEN' | 'MEN' | 'KIDS' | 'UNISEX'
   type: 'T_SHIRT' | 'OVERSIZED' | 'HOODIE' | 'SWEATSHIRT' | 'JACKET' | 'COAT' | 'KNITWEAR' | 'ACCESSORY'
   basePrice: number
   compareAtPrice?: number

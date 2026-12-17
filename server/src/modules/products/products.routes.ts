@@ -5,7 +5,7 @@ import { query, validateQuery } from '../../middleware/validate.js'
 import { Product, type IProduct } from '../../models/Product.js'
 import { ProductVariant } from '../../models/ProductVariant.js'
 import { Category } from '../../models/Category.js'
-import { PRODUCT_TYPES, SIZES } from '../../types/enums.js'
+import { AUDIENCES, PRODUCT_TYPES, SIZES } from '../../types/enums.js'
 import { findProductBySlug, groupVariants, serializeProduct } from './products.service.js'
 import { exactRegex } from '../../lib/regex.js'
 import type { Types } from 'mongoose'
@@ -17,6 +17,8 @@ const csv = (v: unknown) =>
 
 const listQuerySchema = z.object({
   category: z.string().optional(),
+  audience: z.enum(AUDIENCES).optional(),
+  printable: z.enum(['true', 'false']).optional(),
   type: z.string().optional().transform(csv),
   size: z.string().optional().transform(csv),
   color: z.string().optional().transform(csv),
@@ -50,6 +52,8 @@ productsRouter.get(
       filter.categoryId = category?._id ?? null
     }
     if (q.type.length) filter.type = { $in: q.type.filter((t) => (PRODUCT_TYPES as readonly string[]).includes(t)) }
+    if (q.audience) filter.audience = { $in: [q.audience, 'UNISEX'] }
+    if (q.printable) filter['customization.enabled'] = q.printable === 'true'
     if (q.featured) filter.featured = q.featured === 'true'
     if (q.bestseller) filter.bestseller = q.bestseller === 'true'
     if (q.search) filter.$text = { $search: q.search }

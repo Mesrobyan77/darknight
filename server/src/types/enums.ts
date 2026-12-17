@@ -71,6 +71,9 @@ export type InventoryReason = (typeof INVENTORY_REASONS)[number]
 export const ASSET_KINDS = ['RASTER', 'VECTOR'] as const
 export type AssetKind = (typeof ASSET_KINDS)[number]
 
+export const AUDIENCES = ['WOMEN', 'MEN', 'KIDS', 'UNISEX'] as const
+export type Audience = (typeof AUDIENCES)[number]
+
 export const GARMENT_SIDES = ['FRONT', 'BACK'] as const
 export type GarmentSide = (typeof GARMENT_SIDES)[number]
 

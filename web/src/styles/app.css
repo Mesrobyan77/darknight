@@ -28,6 +28,7 @@
 @import './product.css' layer(components);
 @import './studio.css' layer(components);
 @import './commerce.css' layer(components);
+@import './storefront.css' layer(components);
 @import './account.css' layer(components);
 @import './admin.css' layer(components);
 

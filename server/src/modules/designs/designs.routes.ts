@@ -23,13 +23,19 @@ export const designsRouter = Router()
 
 /** The canvas must match the product's configured production dimensions exactly. */
 function assertCanvasMatchesPrintArea(
-  product: Parameters<typeof printAreaFor>[0],
-  canvas: { front: { width: number; height: number }; back: { width: number; height: number } },
+  product: Parameters<typeof printAreaFor>[0] & { customization?: { enabled?: boolean; sides?: string[] } },
+  canvas: { front: { width: number; height: number; objects?: unknown[] }; back: { width: number; height: number; objects?: unknown[] } },
 ): void {
+  if (product.customization?.enabled === false) throw badRequest('This product cannot be customised.')
+  const allowed = product.customization?.sides ?? ['FRONT', 'BACK']
   for (const side of ['FRONT', 'BACK'] as const) {
     const area = printAreaFor(product, side)
-    if (!area) continue
     const target = side === 'FRONT' ? canvas.front : canvas.back
+    // The admin decides which zones customers may print on.
+    if (!allowed.includes(side) && (target.objects?.length ?? 0) > 0) {
+      throw badRequest('Printing on the ' + side.toLowerCase() + ' of this product is not available.')
+    }
+    if (!area) continue
     if (target.width !== area.widthPx || target.height !== area.heightPx) {
       throw badRequest(
         'The ' + side.toLowerCase() + ' canvas does not match this product print area. Reopen the design studio to refresh it.',

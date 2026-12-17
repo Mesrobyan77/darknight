@@ -13,24 +13,13 @@ import { Setting, SETTING_KEYS } from '../models/Setting.js'
 import { User, hashPassword } from '../models/User.js'
 import { DEFAULT_DELIVERY, DEFAULT_PAYMENTS, DEFAULT_PRINT_PRICING, DEFAULT_STORE } from '../modules/settings/settings.service.js'
 import { COLORS, CATEGORIES, PRINT_AREAS, PRODUCTS, SIZES_FOR, SIZE_MODIFIER } from './catalog.js'
-import { renderGarment, type GarmentKind, type View } from './garments.js'
+import type { GarmentKind } from './garments.js'
+import { BASES, KIDS_BASE, publishBase, type PublishedBase } from './bases.js'
 import { OUTERWEAR, OUTERWEAR_CATEGORIES } from './outerwear.js'
 import { seedOuterwear } from './seedOuterwear.js'
 import { creditsFor, publishPhotos, type PublishedPhoto } from './seedPhotos.js'
 
 const log = createLogger('seed')
-
-/** Writes one garment mockup to storage and returns its public URL. */
-async function writeMockup(kind: GarmentKind, view: View, colorKey: string, colorHex: string): Promise<string> {
-  const svg = renderGarment({ kind, view, colorHex })
-  const key = 'mockups/' + kind + '-' + colorKey.toLowerCase() + '-' + view.toLowerCase() + '.svg'
-  await storage().put(key, Buffer.from(svg, 'utf8'), {
-    contentType: 'image/svg+xml',
-    visibility: 'public',
-    cacheControl: 'public, max-age=604800',
-  })
-  return storage().url(key, 'public')
-}
 
 const FONTS = [
   {
@@ -150,18 +139,19 @@ async function seed(): Promise<void> {
 
   /* ---------------------------------- Products ---------------------------------- */
 
-  // Mockups are generated once per garment/colour pair and reused across products.
-  const mockupCache = new Map<string, { FRONT: string; BACK: string }>()
-  const mockupFor = async (kind: GarmentKind, colorKey: string) => {
-    const cacheKey = kind + ':' + colorKey
-    const hit = mockupCache.get(cacheKey)
+  // Studio bases are real photographs, published once per garment/colour pair.
+  const baseCache = new Map<string, PublishedBase>()
+  const spotsFor = (p: { kind: GarmentKind; kids?: boolean }, colorKey: string) =>
+    (p.kids ? KIDS_BASE : BASES[p.kind])?.[colorKey]
+  const baseFor = async (p: { kind: GarmentKind; kids?: boolean }, colorKey: string): Promise<PublishedBase | null> => {
+    const spots = spotsFor(p, colorKey)
+    if (!spots) return null
+    const kind = p.kind
+    const cacheKey = (p.kids ? 'kids:' : '') + kind + ':' + colorKey
+    const hit = baseCache.get(cacheKey)
     if (hit) return hit
-    const hex = COLORS[colorKey].colorHex
-    const value = {
-      FRONT: await writeMockup(kind, 'FRONT', colorKey, hex),
-      BACK: await writeMockup(kind, 'BACK', colorKey, hex),
-    }
-    mockupCache.set(cacheKey, value)
+    const value = await publishBase(kind, spots)
+    baseCache.set(cacheKey, value)
     return value
   }
 
@@ -172,15 +162,31 @@ async function seed(): Promise<void> {
 
   let variantCount = 0
 
+  const AUDIENCE: Record<string, 'MEN' | 'WOMEN' | 'UNISEX'> = { tee: 'MEN', oversized: 'WOMEN', hoodie: 'UNISEX', sweatshirt: 'UNISEX' }
+
   for (const [index, seedProduct] of PRODUCTS.entries()) {
     const areas = PRINT_AREAS[seedProduct.kind]
-    const primaryColor = seedProduct.colors[0]
-    const primaryMockup = await mockupFor(seedProduct.kind, primaryColor)
+    // Only colourways that have a real studio photograph are offered for printing.
+    const extra = { tee: ['WHITE'], oversized: ['ROSE'], hoodie: ['MOCHA'], sweatshirt: [] }[seedProduct.kind] ?? []
+    const allColors = [...new Set([...seedProduct.colors, ...extra])]
+    const printableColors = allColors.filter((c) => spotsFor(seedProduct, c))
+    const printable = printableColors.length > 0
+    const colorKeys = printable ? printableColors : seedProduct.colors
+    const primaryColor = colorKeys[0]
+    const primaryBase = await baseFor(seedProduct, primaryColor)
 
-    const productPhotos: PublishedPhoto[] = seedProduct.colors.flatMap((colorKey) =>
+    const productPhotos: PublishedPhoto[] = colorKeys.flatMap((colorKey) =>
       photos.forColourway(seedProduct.kind, colorKey),
     )
     const primaryPhotos = photos.forColourway(seedProduct.kind, primaryColor)
+    const baseImages = primaryBase
+      ? (['FRONT', 'BACK'] as const).flatMap((side, i) =>
+          primaryBase.mockups[side]
+            ? [{ url: primaryBase.mockups[side]!, alt: seedProduct.name + ' ' + side.toLowerCase(), primary: primaryPhotos.length === 0 && i === 0, sortOrder: primaryPhotos.length + i }]
+            : [],
+        )
+      : []
+    const baseCredits = (await Promise.all(colorKeys.map((c) => baseFor(seedProduct, c)))).flatMap((b) => b?.credits ?? [])
 
     const product = await Product.create({
       name: seedProduct.name,
@@ -199,17 +205,17 @@ async function seed(): Promise<void> {
           primary: i === 0,
           sortOrder: i,
         })),
-        { url: primaryMockup.FRONT, alt: seedProduct.name + ' front', primary: primaryPhotos.length === 0, sortOrder: primaryPhotos.length },
-        { url: primaryMockup.BACK, alt: seedProduct.name + ' back', sortOrder: primaryPhotos.length + 1 },
+        ...baseImages,
       ],
+      audience: seedProduct.kids ? 'KIDS' : AUDIENCE[seedProduct.kind],
       mediaStyle: primaryPhotos.length > 0 ? 'LIFESTYLE' : 'MOCKUP',
-      photoCredits: creditsFor(productPhotos),
+      photoCredits: [...creditsFor(productPhotos), ...baseCredits.filter((c, i, arr) => arr.findIndex((x) => x.photographer === c.photographer) === i && !productPhotos.some((p) => p.credit.photographer === c.photographer))],
       badges: seedProduct.badges,
       materials: seedProduct.materials,
       materialsHy: seedProduct.materialsHy,
       care: 'Wash inside out at 30 degrees. Do not tumble dry. Do not iron the print.',
       customization: {
-        enabled: true,
+        enabled: printable,
         sides: ['FRONT', 'BACK'],
         dpi: 300,
         printAreas: { FRONT: areas.FRONT, BACK: areas.BACK },
@@ -226,9 +232,9 @@ async function seed(): Promise<void> {
       sortOrder: index,
     })
 
-    for (const [colorIndex, colorKey] of seedProduct.colors.entries()) {
+    for (const [colorIndex, colorKey] of colorKeys.entries()) {
       const color = COLORS[colorKey]
-      const mockups = await mockupFor(seedProduct.kind, colorKey)
+      const base = await baseFor(seedProduct, colorKey)
 
       for (const size of SIZES_FOR(seedProduct.type)) {
         const variant = await ProductVariant.create({
@@ -240,7 +246,8 @@ async function seed(): Promise<void> {
           sku: [seedProduct.slug.slice(0, 12).toUpperCase().replace(/-/g, ''), colorKey.slice(0, 3), size].join('-'),
           price: seedProduct.basePrice,
           priceModifier: SIZE_MODIFIER[size] ?? 0,
-          mockups,
+          mockups: base?.mockups,
+          placements: base?.placements,
           // Photography for this exact colourway, so changing colour changes the
           // photograph rather than tinting one.
           images: photos.forColourway(seedProduct.kind, colorKey).map((photo) => photo.url),
@@ -270,7 +277,7 @@ async function seed(): Promise<void> {
 
   log.info(
     'seed complete: ' + (PRODUCTS.length + OUTERWEAR.length) + ' products, ' +
-      (variantCount + outerwearVariants) + ' variants, ' + mockupCache.size * 2 + ' mockups',
+      (variantCount + outerwearVariants) + ' variants, ' + baseCache.size + ' studio bases',
   )
   log.info('admin login: ' + env.SEED_ADMIN_EMAIL + (env.isProd ? '' : ' / ' + env.SEED_ADMIN_PASSWORD))
 

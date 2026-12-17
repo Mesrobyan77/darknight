@@ -1,3 +1,4 @@
+import { confirmDialog } from '../../store/confirm'
 import { Link } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -113,8 +114,14 @@ export default function Designs() {
                   className="btn btn--danger btn--sm"
                   aria-label={t('common.delete')}
                   title={t('common.delete')}
-                  onClick={() => {
-                    if (window.confirm(isHy ? 'Ջնջե՞լ այս դիզայնը։' : 'Delete this design?')) remove.mutate(design.id)
+                  onClick={async () => {
+                    const ok = await confirmDialog({
+                      title: isHy ? 'Ջնջե՞լ այս դիզայնը։' : 'Delete this design?',
+                      message: isHy ? 'Այս գործողությունը հնարավոր չէ հետ շրջել։' : 'This cannot be undone.',
+                      confirmLabel: isHy ? 'Ջնջել' : 'Delete',
+                      danger: true,
+                    })
+                    if (ok) remove.mutate(design.id)
                   }}
                 >
                   <IconTrash size={13} />

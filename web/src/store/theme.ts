@@ -12,7 +12,7 @@ function readStored(): ThemePreference {
   } catch {
     /* Storage unavailable: fall through to the default. */
   }
-  return 'dark'
+  return 'light'
 }
 
 function systemTheme(): ResolvedTheme {
@@ -33,7 +33,7 @@ function resolve(preference: ThemePreference): ResolvedTheme {
 function apply(resolved: ResolvedTheme): void {
   document.documentElement.dataset.theme = resolved
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0d0d0d' : '#f3f1ec')
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0d0d0d' : '#f6f3ee')
 }
 
 interface ThemeState {

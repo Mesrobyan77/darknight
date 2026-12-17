@@ -23,6 +23,7 @@ import { exportsRouter } from './modules/exports/exports.routes.js'
 import { accountRouter } from './modules/account/account.routes.js'
 import { adminRouter } from './modules/admin/index.js'
 import { publicSettingsRouter } from './modules/settings/settings.routes.js'
+import { publicContentRouter } from './modules/content/content.routes.js'
 import { seoRouter } from './modules/seo/seo.routes.js'
 import { isPublicStorageKey } from './lib/storage/publicKeys.js'
 import { storage } from './lib/storage/index.js'
@@ -55,7 +56,9 @@ export function createApp() {
       } catch {
         sameOrigin = false
       }
-      if (!origin || sameOrigin || env.CORS_ORIGINS.includes(origin)) {
+      // In development the storefront runs on its own port (Vite) and proxies here.
+      const localDev = !env.isProd && Boolean(origin) && /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin as string)
+      if (!origin || sameOrigin || localDev || env.CORS_ORIGINS.includes(origin)) {
         return callback(null, { origin: true, credentials: true })
       }
       callback(new Error('Origin not allowed by CORS'))
@@ -117,6 +120,7 @@ export function createApp() {
   app.use('/api/products', productsRouter)
   app.use('/api/categories', categoriesRouter)
   app.use('/api/fonts', fontsRouter)
+  app.use('/api/settings/content', publicContentRouter)
   app.use('/api/settings', publicSettingsRouter)
   app.use('/api/uploads', uploadsRouter)
   app.use('/api/designs', designsRouter)

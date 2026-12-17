@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createLogger } from '../lib/logger.js'
 import { storage } from '../lib/storage/index.js'
-import { CATALOGUE_PHOTOS, EDITORIAL_PHOTOS, type CataloguePhoto } from './photos.js'
+import { EDITORIAL_PHOTOS, type CataloguePhoto } from './photos.js'
 
 const log = createLogger('seed:photos')
 
@@ -67,15 +67,6 @@ export interface PhotoLibrary {
 export async function publishPhotos(): Promise<PhotoLibrary> {
   const byKey = new Map<string, PublishedPhoto[]>()
   let count = 0
-
-  for (const [key, photos] of Object.entries(CATALOGUE_PHOTOS)) {
-    const published: PublishedPhoto[] = []
-    for (const photo of photos) {
-      published.push(await publish(photo))
-      count++
-    }
-    byKey.set(key, published)
-  }
 
   const editorial: Record<string, PublishedPhoto> = {}
   for (const [key, photo] of Object.entries(EDITORIAL_PHOTOS)) {

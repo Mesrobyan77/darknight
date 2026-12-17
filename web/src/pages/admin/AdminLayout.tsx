@@ -32,6 +32,7 @@ const NAV = [
   { to: '/admin/customers', end: false, en: 'CUSTOMERS', hy: 'ՀԱՃԱԽՈՐԴՆԵՐ', Icon: IconUser, permission: 'customers:read' },
   { to: '/admin/analytics', end: false, en: 'ANALYTICS', hy: 'ՎԵՐԼՈՒԾՈՒԹՅՈՒՆ', Icon: IconChart, permission: 'analytics:read' },
   { to: '/admin/users', end: false, en: 'USERS', hy: 'ՕԳՏԱՏԵՐԵՐ', Icon: IconLayers, permission: 'users:write' },
+  { to: '/admin/content', end: false, en: 'CONTENT', hy: 'ԲՈՎԱՆԴԱԿՈՒԹՅՈՒՆ', Icon: IconPencil, permission: 'settings:write' },
   { to: '/admin/settings', end: false, en: 'SETTINGS', hy: 'ԿԱՐԳԱՎՈՐՈՒՄՆԵՐ', Icon: IconSettings, permission: 'settings:write' },
 ]
 

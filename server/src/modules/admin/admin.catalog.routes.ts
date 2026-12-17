@@ -1,14 +1,14 @@
 import { Router } from 'express'
 import { z } from 'zod'
 import { ah } from '../../lib/asyncHandler.js'
-import { notFound } from '../../lib/errors.js'
+import { badRequest, notFound } from '../../lib/errors.js'
 import { requirePermission } from '../../middleware/auth.js'
 import { query, validateBody, validateQuery } from '../../middleware/validate.js'
 import { Category } from '../../models/Category.js'
 import { Inventory } from '../../models/Inventory.js'
 import { Product, type IProduct } from '../../models/Product.js'
 import { ProductVariant } from '../../models/ProductVariant.js'
-import { PRODUCT_TYPES, SIZES } from '../../types/enums.js'
+import { AUDIENCES, PRODUCT_TYPES, SIZES } from '../../types/enums.js'
 import { adjustStock } from '../../services/inventory.service.js'
 import { containsRegex } from '../../lib/regex.js'
 import { groupVariants, serializeProduct } from '../products/products.service.js'
@@ -44,6 +44,7 @@ const productSchema = z.object({
   descriptionHy: z.string().max(4000).default(''),
   categoryId: z.string().regex(/^[a-f0-9]{24}$/i),
   type: z.enum(PRODUCT_TYPES),
+  audience: z.enum(AUDIENCES).default('UNISEX'),
   basePrice: z.number().int().min(0),
   compareAtPrice: z.number().int().min(0).optional(),
   images: z
@@ -84,6 +85,7 @@ const variantSchema = z.object({
   price: z.number().int().min(0),
   priceModifier: z.number().int().default(0),
   mockups: z.record(z.string(), z.string()).default({}),
+  placements: z.record(z.string(), z.object({ topPct: z.number(), leftPct: z.number(), widthPct: z.number(), heightPct: z.number() })).optional(),
   images: z.array(z.string()).default([]),
   active: z.boolean().default(true),
   stock: z.number().int().min(0).default(0),
@@ -211,6 +213,39 @@ adminCatalogRouter.put(
     const variant = await ProductVariant.findByIdAndUpdate(req.params.id, { $set: variantData }, { new: true }).lean()
     if (!variant) throw notFound('Variant not found.')
     if (stock !== undefined) await adjustStock(variant._id, stock, req.auth!.id, 'Updated from the product editor')
+    res.json({ ok: true })
+  }),
+)
+
+const placementSchema = z.object({ topPct: z.number().min(0).max(100), leftPct: z.number().min(0).max(100), widthPct: z.number().min(1).max(100), heightPct: z.number().min(1).max(100) })
+
+/**
+ * The studio photographs of one colourway. The photos and where the print rectangle sits
+ * on them are the same for every size of that colour, so they are written to all of its
+ * variants at once. A side with no photograph cannot be printed on in the studio.
+ */
+adminCatalogRouter.put(
+  '/products/:id/colors/:color/studio',
+  requirePermission('products:write'),
+  validateBody(
+    z.object({
+      mockups: z.object({ FRONT: z.string().max(500).optional(), BACK: z.string().max(500).optional() }).default({}),
+      placements: z.object({ FRONT: placementSchema.optional(), BACK: placementSchema.optional() }).default({}),
+    }),
+  ),
+  ah(async (req, res) => {
+    const clean = (v: string) => (v === '' || /^\/uploads\//.test(v) || /^https:\/\//i.test(v) ? v : null)
+    const mockups: Record<string, string> = {}
+    for (const [side, url] of Object.entries(req.body.mockups as Record<string, string>)) {
+      const ok = clean(url)
+      if (ok === null) throw badRequest('Photos must be uploaded files or https URLs.')
+      if (ok) mockups[side] = ok
+    }
+    const result = await ProductVariant.updateMany(
+      { productId: req.params.id, color: req.params.color },
+      { $set: { mockups, placements: req.body.placements } },
+    )
+    if (result.matchedCount === 0) throw notFound('Colour not found on this product.')
     res.json({ ok: true })
   }),
 )

@@ -15,7 +15,7 @@
   /* --- Brand constants — identical in both themes ------------------------- */
   --brand-bone: #e8e2d9;
   --brand-ink: #0b0b0b;
-  --brand-signal: #d94f2b; /* Used sparingly: errors, live badges, nothing decorative. */
+  --brand-signal: #d7263d; /* Used sparingly: errors, live badges, nothing decorative. */
 
   /* --- Surfaces: layered near-blacks, never pure #000 --------------------- */
   --bg: #0d0d0d;
@@ -145,8 +145,8 @@
    ============================================================================= */
 
 [data-theme='light'] {
-  --bg: #f3f1ec;
-  --bg-deep: #e9e6df;
+  --bg: #f6f3ee;
+  --bg-deep: #ece8e0;
   --surface: #ffffff;
   --surface-raised: #faf9f6;
   --surface-overlay: #ffffff;

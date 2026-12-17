@@ -11,6 +11,8 @@ export interface ShopFilters {
   maxPrice?: number
   sort: SortKey
   search?: string
+  audience?: 'WOMEN' | 'MEN' | 'KIDS'
+  printable?: boolean
 }
 
 /**
@@ -39,6 +41,8 @@ export function useShopFilters() {
       maxPrice: number('maxPrice'),
       sort: (params.get('sort') as SortKey) || 'featured',
       search: params.get('search') || undefined,
+      audience: (['WOMEN', 'MEN', 'KIDS'] as const).find((a) => a === params.get('audience')),
+      printable: params.get('printable') === 'true' ? true : undefined,
     }
   }, [params])
 
@@ -83,7 +87,8 @@ export function useShopFilters() {
     filters.types.length +
     (filters.minPrice !== undefined ? 1 : 0) +
     (filters.maxPrice !== undefined ? 1 : 0) +
-    (filters.search ? 1 : 0)
+    (filters.search ? 1 : 0) +
+    (filters.printable ? 1 : 0)
 
   /** Serialises the current filters into the catalogue API query string. */
   const toQuery = useCallback(
@@ -95,6 +100,8 @@ export function useShopFilters() {
       if (filters.minPrice !== undefined) query.set('minPrice', String(filters.minPrice))
       if (filters.maxPrice !== undefined) query.set('maxPrice', String(filters.maxPrice))
       if (filters.search) query.set('search', filters.search)
+      if (filters.audience) query.set('audience', filters.audience)
+      if (filters.printable) query.set('printable', 'true')
       query.set('sort', filters.sort)
 
       for (const [key, value] of Object.entries(extra)) {

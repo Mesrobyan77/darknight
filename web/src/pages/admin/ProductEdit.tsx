@@ -6,10 +6,11 @@ import { ApiError, api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { formatPrice } from '../../lib/format'
 import { toast } from '../../store/toast'
-import type { Category, PrintAreaSpec, Product } from '../../lib/types'
+import type { Category, ColorGroup, PrintAreaSpec, Product } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import { useAdminPage } from './AdminLayout'
 import { IconArrowLeft } from '../../components/ui/Icons'
+import StudioPhotos from '../../components/admin/StudioPhotos'
 
 interface AdminVariant {
   id: string
@@ -43,6 +44,8 @@ interface ProductForm {
   bestseller: boolean
   active: boolean
   customizationEnabled: boolean
+  audience: NonNullable<Product['audience']>
+  sides: Array<'FRONT' | 'BACK'>
   frontPrint: number
   backPrint: number
   premiumPrint: number
@@ -68,6 +71,8 @@ const EMPTY: ProductForm = {
   bestseller: false,
   active: true,
   customizationEnabled: true,
+  audience: 'UNISEX',
+  sides: ['FRONT', 'BACK'],
   frontPrint: 2000,
   backPrint: 2500,
   premiumPrint: 1500,
@@ -94,6 +99,7 @@ export default function ProductEdit() {
       api.get<{
         product: Product & { active: boolean; sortOrder: number }
         variants: AdminVariant[]
+        colors: ColorGroup[]
       }>('/admin/products/' + id),
     enabled: !isNew,
   })
@@ -128,6 +134,8 @@ export default function ProductEdit() {
         bestseller: product.bestseller,
         active: product.active,
         customizationEnabled: product.customization.enabled,
+        audience: product.audience ?? 'UNISEX',
+        sides: product.customization.sides as Array<'FRONT' | 'BACK'>,
         frontPrint: product.customization.pricingRules?.frontPrint ?? 2000,
         backPrint: product.customization.pricingRules?.backPrint ?? 2500,
         premiumPrint: product.customization.pricingRules?.premiumPrint ?? 1500,
@@ -160,6 +168,7 @@ export default function ProductEdit() {
         descriptionHy: form.descriptionHy,
         categoryId: form.categoryId,
         type: form.type,
+        audience: form.audience,
         basePrice: form.basePrice,
         compareAtPrice: form.compareAtPrice || undefined,
         materials: form.materials || undefined,
@@ -174,7 +183,7 @@ export default function ProductEdit() {
         active: form.active,
         customization: {
           enabled: form.customizationEnabled,
-          sides: ['FRONT', 'BACK'],
+          sides: form.sides,
           dpi: existing?.customization.dpi ?? 300,
           printAreas,
           pricingRules: {
@@ -305,6 +314,33 @@ export default function ProductEdit() {
               <span className="field__hint">{isHy ? 'Ստորակետով բաժանված' : 'Comma separated'}</span>
             </label>
 
+            <label className="field">
+              <span className="field__label">{isHy ? 'ՈՒՄ ՀԱՄԱՐ' : 'AUDIENCE'}</span>
+              <select className="input" value={form.audience} onChange={(e) => set('audience', e.target.value as ProductForm['audience'])}>
+                {(['UNISEX', 'WOMEN', 'MEN', 'KIDS'] as const).map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+            </label>
+
+            <fieldset className="field" disabled={!form.customizationEnabled}>
+              <span className="field__label">{isHy ? 'ԹՈՒՅԼԱՏՐՎԱԾ ՏՊԱԳՐՈՒԹՅԱՆ ԿՈՂՄԵՐ' : 'PRINT ZONES CUSTOMERS MAY USE'}</span>
+              <div className="flex gap-4">
+                {(['FRONT', 'BACK'] as const).map((side) => (
+                  <label key={side} className="check">
+                    <input
+                      type="checkbox"
+                      data-testid={'side-' + side}
+                      checked={form.sides.includes(side)}
+                      onChange={(e) => set('sides', e.target.checked ? [...new Set([...form.sides, side])] : form.sides.filter((s) => s !== side))}
+                    />
+                    <span>{side === 'FRONT' ? (isHy ? 'Դիմացի' : 'Front') : isHy ? 'Հետևի' : 'Back'}</span>
+                  </label>
+                ))}
+              </div>
+              <span className="field__hint">{isHy ? 'Անջատված կողմում հաճախորդը չի կարող տպել։' : 'Customers cannot print on a side that is switched off.'}</span>
+            </fieldset>
+
             <div className="flex flex-wrap gap-4">
               {(
                 [
@@ -350,6 +386,10 @@ export default function ProductEdit() {
           </div>
         </section>
       </form>
+
+      {!isNew && query.data?.product.customization.enabled && (query.data.colors.length ?? 0) > 0 && (
+        <StudioPhotos product={query.data.product} colors={query.data.colors} isHy={isHy} />
+      )}
 
       {!isNew && (query.data?.variants.length ?? 0) > 0 && (
         <section className="chart-card">
