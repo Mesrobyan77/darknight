@@ -77,7 +77,7 @@ adminMiscRouter.get(
     ])
 
     const [users, products] = await Promise.all([
-      User.find({ _id: { $in: rows.map((r) => r.userId).filter(Boolean) } }).select('firstName lastName email').lean(),
+      User.find({ _id: { $in: rows.flatMap((r) => (r.userId ? [r.userId] : [])) } }).select('firstName lastName email').lean(),
       Product.find({ _id: { $in: rows.map((r) => r.productId) } }).select('name slug').lean(),
     ])
     const userMap = new Map(users.map((u) => [String(u._id), u]))

@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import sharp from 'sharp'
+import sharp, { type Metadata } from 'sharp'
 import { badRequest } from './errors.js'
 
 export const RASTER_MIMES = ['image/png', 'image/jpeg', 'image/webp'] as const
@@ -23,7 +23,7 @@ export interface RasterAnalysis {
  * real format is whatever the decoder finds. A file that cannot be decoded is rejected.
  */
 export async function analyzeRaster(buffer: Buffer): Promise<RasterAnalysis> {
-  let meta: sharp.Metadata
+  let meta: Metadata
   try {
     meta = await sharp(buffer, { limitInputPixels: 400_000_000 }).metadata()
   } catch {

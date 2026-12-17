@@ -138,7 +138,8 @@ trackRouter.get(
   }),
 )
 
-function customerItem(item: Record<string, unknown>) {
+function customerItem(input: object) {
+  const item = input as Record<string, unknown>
   const snapshot = item.snapshot as Record<string, unknown>
   const design = item.designSnapshot as { preview?: { front?: string; back?: string } } | undefined
   return {

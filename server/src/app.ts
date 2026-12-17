@@ -3,7 +3,9 @@ import cookieParser from 'cookie-parser'
 import cors from 'cors'
 import helmet from 'helmet'
 import morgan from 'morgan'
+import fs from 'node:fs'
 import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 import { env } from './config/env.js'
 import { attachAuth, guestSession } from './middleware/auth.js'
 import { errorHandler, notFoundHandler } from './middleware/error.js'
@@ -22,6 +24,12 @@ import { accountRouter } from './modules/account/account.routes.js'
 import { adminRouter } from './modules/admin/index.js'
 import { publicSettingsRouter } from './modules/settings/settings.routes.js'
 import { seoRouter } from './modules/seo/seo.routes.js'
+import { isPublicStorageKey } from './lib/storage/publicKeys.js'
+import { storage } from './lib/storage/index.js'
+
+// The built storefront (web/dist). When present, this server serves it too, so the whole
+// platform runs from one address.
+const WEB_DIST = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../../web/dist')
 
 export function createApp() {
   const app = express()
@@ -47,6 +55,8 @@ export function createApp() {
   )
 
   app.use(cookieParser())
+  // Gateway callbacks are verified against the exact bytes sent, so keep them raw.
+  app.use('/api/payments/webhook', express.raw({ type: '*/*', limit: '1mb' }))
   // Design payloads carry structured canvas JSON plus optional preview data URLs.
   app.use(express.json({ limit: '12mb' }))
   app.use(express.urlencoded({ extended: true, limit: '1mb' }))
@@ -62,9 +72,25 @@ export function createApp() {
     res.json({ ok: true, service: 'darknight-api', env: env.NODE_ENV, time: new Date().toISOString() })
   })
 
-  // Public artwork and preview files written by the local storage driver.
+  // Only intentionally public objects are served directly. Customer artwork and production
+  // files share the same storage root, so everything else returns 404 here and is only
+  // reachable through the authorized /api/uploads/file routes.
   app.use(
     '/uploads',
+    (req, res, next) => {
+      if (!isPublicStorageKey(req.path)) {
+        res.status(404).end()
+        return
+      }
+      next()
+    },
+    // With remote storage (Cloudinary, S3) public objects live elsewhere: send the browser there.
+    (req, res, next) => {
+      if (env.STORAGE_DRIVER === 'local') return next()
+      const key = decodeURIComponent(req.path).replace(/^\/+/, '')
+      res.setHeader('Cache-Control', 'public, max-age=3600')
+      res.redirect(302, storage().url(key, 'public'))
+    },
     express.static(path.resolve(process.cwd(), env.STORAGE_LOCAL_DIR), {
       maxAge: '30d',
       setHeaders(res, filePath) {
@@ -93,6 +119,26 @@ export function createApp() {
   app.use('/api/exports', exportsRouter)
   app.use('/api/account', accountRouter)
   app.use('/api/admin', adminRouter)
+
+  if (fs.existsSync(path.join(WEB_DIST, 'index.html'))) {
+    app.use(
+      express.static(WEB_DIST, {
+        index: false,
+        setHeaders(res, filePath) {
+          // Vite fingerprints everything under /assets, so it can be cached for good.
+          if (filePath.includes(path.sep + 'assets' + path.sep)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+          }
+        },
+      }),
+    )
+    // Client-side routes: anything that is not the API or an upload gets the app shell.
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next()
+      res.setHeader('Cache-Control', 'no-cache')
+      res.sendFile(path.join(WEB_DIST, 'index.html'))
+    })
+  }
 
   app.use(notFoundHandler)
   app.use(errorHandler)

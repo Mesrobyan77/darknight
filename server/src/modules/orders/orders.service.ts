@@ -306,7 +306,8 @@ async function initiatePayment(
   return { provider: provider.name, status: result.status, redirectUrl: result.redirectUrl, simulated: result.simulated }
 }
 
-export function serializeOrder(order: Record<string, unknown>) {
+export function serializeOrder(input: object) {
+  const order = input as Record<string, unknown>
   return {
     id: String(order._id),
     orderNumber: order.orderNumber,

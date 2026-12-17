@@ -93,6 +93,9 @@ async function seed(): Promise<void> {
 
   /* ------------------------------------ Users ----------------------------------- */
 
+  if (!env.SEED_ADMIN_PASSWORD) {
+    throw new Error('SEED_ADMIN_PASSWORD must be set to seed a production database.')
+  }
   const passwordHash = await hashPassword(env.SEED_ADMIN_PASSWORD)
   const admin = await User.create({
     email: env.SEED_ADMIN_EMAIL,
@@ -266,7 +269,7 @@ async function seed(): Promise<void> {
     'seed complete: ' + (PRODUCTS.length + OUTERWEAR.length) + ' products, ' +
       (variantCount + outerwearVariants) + ' variants, ' + mockupCache.size * 2 + ' mockups',
   )
-  log.info('admin login: ' + env.SEED_ADMIN_EMAIL + ' / ' + env.SEED_ADMIN_PASSWORD)
+  log.info('admin login: ' + env.SEED_ADMIN_EMAIL + (env.isProd ? '' : ' / ' + env.SEED_ADMIN_PASSWORD))
 
   await disconnectDatabase()
 }

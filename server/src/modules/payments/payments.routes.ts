@@ -42,10 +42,22 @@ paymentsRouter.get(
 /** Restarts payment for an order that was created but not paid. */
 paymentsRouter.post(
   '/create',
-  validateBody(z.object({ orderNumber: z.string().trim().min(3), provider: z.enum(PAYMENT_PROVIDERS).optional() })),
+  validateBody(
+    z.object({
+      orderNumber: z.string().trim().min(3),
+      provider: z.enum(PAYMENT_PROVIDERS).optional(),
+      trackingToken: z.string().trim().min(16).max(200).optional(),
+    }),
+  ),
   ah(async (req, res) => {
     const order = await Order.findOne({ orderNumber: req.body.orderNumber })
-    if (!order) throw notFound('Order not found.')
+    // Same answer for "missing" and "not yours", so order numbers cannot be probed.
+    const owned = order
+      ? order.userId
+        ? req.auth?.id === String(order.userId)
+        : req.body.trackingToken === order.trackingToken
+      : false
+    if (!order || !owned) throw notFound('Order not found.')
     if (order.paymentStatus === 'PAID') throw badRequest('This order has already been paid.')
     if (order.status === 'CANCELLED') throw badRequest('This order was cancelled.')
 
@@ -91,15 +103,25 @@ paymentsRouter.post(
     const provider = getPaymentProvider(parsed.data)
     const result = await provider.handleWebhook(req.headers as Record<string, unknown>, req.body)
 
+    if (!result.providerRef) throw badRequest('Webhook did not name a payment attempt.')
     const payment = await Payment.findOne({ providerRef: result.providerRef })
     if (!payment) throw notFound('No matching payment attempt.')
+
+    // Gateways retry callbacks. A settled attempt is final: acknowledge the repeat without
+    // appending events or re-running the order transition.
+    if (payment.status === 'PAID') {
+      res.json({ received: true, duplicate: true })
+      return
+    }
 
     const order = await Order.findById(payment.orderId)
     if (!order) throw notFound('Order not found.')
 
-    if (result.status === 'PAID' && result.amount !== undefined && result.amount !== order.totals.total) {
+    // Fail closed: a PAID callback must state the amount, and it must match the order total.
+    if (result.status === 'PAID' && result.amount !== order.totals.total) {
       payment.status = 'FAILED'
-      payment.failureReason = 'Amount mismatch: provider reported ' + result.amount + ', order total is ' + order.totals.total
+      payment.failureReason =
+        'Amount mismatch: provider reported ' + (result.amount ?? 'no amount') + ', order total is ' + order.totals.total
       payment.events.push({ at: new Date(), type: 'AMOUNT_MISMATCH', payload: result.raw })
       await payment.save()
       log.error('amount mismatch on ' + order.orderNumber)

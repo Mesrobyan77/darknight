@@ -72,13 +72,19 @@ export class HostedGatewayProvider implements PaymentProviderAdapter {
   async handleWebhook(headers: Record<string, unknown>, body: unknown): Promise<WebhookResult> {
     if (!this.configured) throw badRequest('This payment provider is not configured.')
 
-    const payload = typeof body === 'string' ? body : JSON.stringify(body ?? {})
+    // The signature covers the exact bytes the gateway sent (raw body), never a re-serialized object.
+    const payload = Buffer.isBuffer(body) ? body.toString('utf8') : typeof body === 'string' ? body : ''
     const signature = String(headers[this.config.signatureHeader] ?? '')
-    if (!this.verify(payload, signature)) {
+    if (!payload || !this.verify(payload, signature)) {
       throw new AppError(401, 'INVALID_SIGNATURE', 'Webhook signature verification failed.')
     }
 
-    const data = (typeof body === 'string' ? JSON.parse(body) : body) as Record<string, unknown>
+    let data: Record<string, unknown>
+    try {
+      data = JSON.parse(payload) as Record<string, unknown>
+    } catch {
+      throw badRequest('Webhook payload is not valid JSON.')
+    }
     const state = String(data.status ?? data.state ?? '').toUpperCase()
     const status =
       state === 'PAID' || state === 'SUCCESS' || state === 'OK'

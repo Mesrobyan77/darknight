@@ -160,7 +160,8 @@ adminOrdersRouter.patch(
   }),
 )
 
-export function serializeExportJob(job: Record<string, unknown>) {
+export function serializeExportJob(input: object) {
+  const job = input as Record<string, unknown>
   return {
     id: String(job._id),
     side: job.side,

@@ -12,7 +12,7 @@ import { User } from '../../models/User.js'
 export const adminAnalyticsRouter = Router()
 
 /** Orders that represent real revenue: cancelled orders are excluded everywhere. */
-const REVENUE_MATCH = { status: { $ne: 'CANCELLED' } }
+const REVENUE_MATCH = { status: { $ne: 'CANCELLED' as const } }
 
 /**
  * Dashboard overview. Every figure answers an operational question the shop actually has:

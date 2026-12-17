@@ -55,7 +55,8 @@ export const env = {
   CORS_ORIGINS: str('CORS_ORIGINS', 'http://localhost:5173').split(',').map((s) => s.trim()),
 
   // Storage
-  STORAGE_DRIVER: str('STORAGE_DRIVER', 'local') as 'local' | 's3',
+  STORAGE_DRIVER: str('STORAGE_DRIVER', 'local') as 'local' | 's3' | 'cloudinary',
+  CLOUDINARY_URL: process.env.CLOUDINARY_URL || '',
   STORAGE_LOCAL_DIR: str('STORAGE_LOCAL_DIR', 'storage'),
   PUBLIC_BASE_URL: str('PUBLIC_BASE_URL', `http://localhost:${num('PORT', 4000)}`),
   S3_ENDPOINT: process.env.S3_ENDPOINT || '',
@@ -78,7 +79,8 @@ export const env = {
   EXPORT_WORKER_INTERVAL_MS: num('EXPORT_WORKER_INTERVAL_MS', 2000),
 
   SEED_ADMIN_EMAIL: str('SEED_ADMIN_EMAIL', 'admin@darknight.am'),
-  SEED_ADMIN_PASSWORD: str('SEED_ADMIN_PASSWORD', 'Darknight2026!'),
+  // Development default only. Production has none: the seed refuses to run without one.
+  SEED_ADMIN_PASSWORD: process.env.SEED_ADMIN_PASSWORD || (isProd ? '' : 'Darknight2026!'),
 }
 
 export type Env = typeof env

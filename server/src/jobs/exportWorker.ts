@@ -1,3 +1,4 @@
+import type { Types } from 'mongoose'
 import { env } from '../config/env.js'
 import { createLogger } from '../lib/logger.js'
 import { ExportJob } from '../models/ExportJob.js'
@@ -71,7 +72,7 @@ async function processNext(): Promise<boolean> {
 }
 
 /** A side is ready once every one of its export formats has completed and validated. */
-async function refreshProductionReadiness(orderItemId: unknown, side: 'FRONT' | 'BACK'): Promise<void> {
+async function refreshProductionReadiness(orderItemId: Types.ObjectId | string, side: 'FRONT' | 'BACK'): Promise<void> {
   const jobs = await ExportJob.find({ orderItemId, side }).select('status').lean()
   const ready = jobs.length > 0 && jobs.every((j) => j.status === 'COMPLETED')
   await ProductionJob.updateOne(
