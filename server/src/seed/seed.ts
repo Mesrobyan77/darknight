@@ -107,24 +107,27 @@ async function seed(): Promise<void> {
   })
   await AdminUser.create({ userId: admin._id, permissions: ALL_PERMISSIONS })
 
-  const manager = await User.create({
-    email: 'manager@darknight.am',
-    passwordHash,
-    firstName: 'Studio',
-    lastName: 'Manager',
-    role: 'MANAGER',
-    phone: '+37477000001',
-  })
-  await AdminUser.create({ userId: manager._id, permissions: MANAGER_PERMISSIONS })
+  // Demo staff and customer accounts are for local development only.
+  if (!env.isProd) {
+    const manager = await User.create({
+      email: 'manager@darknight.am',
+      passwordHash,
+      firstName: 'Studio',
+      lastName: 'Manager',
+      role: 'MANAGER',
+      phone: '+37477000001',
+    })
+    await AdminUser.create({ userId: manager._id, permissions: MANAGER_PERMISSIONS })
 
-  await User.create({
-    email: 'customer@darknight.am',
-    passwordHash,
-    firstName: 'Ani',
-    lastName: 'Grigoryan',
-    role: 'CUSTOMER',
-    phone: '+37493123456',
-  })
+    await User.create({
+      email: 'customer@darknight.am',
+      passwordHash,
+      firstName: 'Ani',
+      lastName: 'Grigoryan',
+      role: 'CUSTOMER',
+      phone: '+37493123456',
+    })
+  }
 
   /* ---------------------------------- Settings ---------------------------------- */
 
@@ -136,7 +139,7 @@ async function seed(): Promise<void> {
   ])
 
   await Font.insertMany(FONTS)
-  log.info('created ' + FONTS.length + ' fonts, 3 users, 4 settings groups')
+  log.info('created ' + FONTS.length + ' fonts, ' + (env.isProd ? 1 : 3) + ' users, 4 settings groups')
 
   /* --------------------------------- Categories --------------------------------- */
 
