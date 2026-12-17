@@ -45,12 +45,20 @@ export function createApp() {
   )
 
   app.use(
-    cors({
-      origin(origin, callback) {
-        if (!origin || env.CORS_ORIGINS.includes(origin)) return callback(null, true)
-        callback(new Error('Origin not allowed by CORS'))
-      },
-      credentials: true,
+    cors((req, callback) => {
+      const origin = req.headers.origin
+      // Requests from the site's own address (the storefront is served by this server) are
+      // always allowed; other origins must be listed in CORS_ORIGINS.
+      let sameOrigin = false
+      try {
+        sameOrigin = Boolean(origin) && new URL(origin as string).host === req.headers.host
+      } catch {
+        sameOrigin = false
+      }
+      if (!origin || sameOrigin || env.CORS_ORIGINS.includes(origin)) {
+        return callback(null, { origin: true, credentials: true })
+      }
+      callback(new Error('Origin not allowed by CORS'))
     }),
   )
 
