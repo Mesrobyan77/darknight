@@ -3,7 +3,7 @@ services:
   - type: web
     name: darknight
     runtime: node
-    plan: starter
+    plan: free
     buildCommand: npm ci --include=dev && npm run build
     startCommand: npm start
     healthCheckPath: /api/health
