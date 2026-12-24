@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../lib/api'
-import { badgeLabel } from '../lib/badges'
+import { badgeLabel, careLabel } from '../lib/badges'
 import { useI18n } from '../lib/i18n'
 import { formatPrice, priceParts } from '../lib/format'
 import { toast } from '../store/toast'
@@ -301,7 +301,7 @@ export default function ProductDetail() {
             {(product.materials || product.materialsHy) && (
               <Accordion title={t('product.materials')}>{pick(product, 'materials')}</Accordion>
             )}
-            {product.care && <Accordion title={t('product.care')}>{product.care}</Accordion>}
+            {product.care && <Accordion title={t('product.care')}>{careLabel(product.care, isHy)}</Accordion>}
             <Accordion title={t('product.shipping')}>
               {isHy
                 ? 'Երևան՝ 1-2 աշխատանքային օր։ Մարզեր՝ 2-4 օր։ 30,000 դրամից ավել պատվերների առաքումն անվճար է Երևանում։'

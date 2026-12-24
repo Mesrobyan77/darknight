@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test'
+import sharp from 'sharp'
+import { watchErrors } from './helpers'
 
 /** What an Armenian customer on a phone actually meets, with real taps throughout. */
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
@@ -78,4 +80,42 @@ test('phone: product photo stays inside its frame and the size carries into the 
   await page.locator('.pdp__size', { hasText: /^L$/ }).tap()
   await page.locator('a[href*="/studio/apex-t-shirt"]').first().tap()
   await expect(page.locator('.studio__title span').first()).toContainText('L')
+})
+
+test('phone, Armenian: own picture to a placed cash order', async ({ page }) => {
+  const problems = watchErrors(page)
+  const art = await sharp({ create: { width: 1600, height: 1600, channels: 3, background: '#d94f2b' } }).png().toBuffer()
+  await page.goto('/studio/apex-t-shirt')
+  await page.locator('.dock button').nth(0).tap()
+  await page.locator('.sheet input[type=file]').setInputFiles({ name: 'art.png', mimeType: 'image/png', buffer: art })
+  await expect(page.locator('.sheet')).toHaveCount(0, { timeout: 15_000 })
+  await page.locator('.studio__purchase-mobile .btn--primary').tap()
+  const review = page.getByTestId('review-dialog')
+  await expect(review.getByTestId('review-preview')).toBeVisible()
+  await review.getByRole('button', { name: 'L', exact: true }).tap()
+  await review.getByTestId('review-confirm').tap()
+  await expect(page).toHaveURL(/\/cart$/)
+  await page.locator('.summary .btn--primary').tap()
+  await expect(page).toHaveURL(/\/checkout$/)
+
+  // Ordering too early points at the first missing field instead of a dead grey button.
+  const place = page.getByRole('button', { name: 'ՀԱՍՏԱՏԵԼ ՊԱՏՎԵՐԸ' })
+  await place.tap()
+  const firstName = page.locator('input[autocomplete="given-name"]')
+  await expect(firstName).toBeFocused()
+  await expect(firstName).toBeInViewport()
+  await expect(page.locator('form .field__error').first()).toBeVisible()
+
+  await firstName.fill('Թեստ')
+  await page.locator('input[autocomplete="family-name"]').fill('Թեստյան')
+  await page.locator('input[type=tel]').fill('077123456')
+  await page.locator('input[type=email]').fill('phone-test@example.com')
+  await page.locator('.field', { hasText: /^Փողոց/ }).locator('input').fill('Աբովյան')
+  await page.locator('.field', { hasText: /^Շենք/ }).locator('input').fill('1')
+  await place.tap()
+  await expect(page).toHaveURL(/\/checkout\/complete/)
+  await expect(page.locator('main')).toContainText('ՊԱՏՎԵՐՆ ԸՆԴՈՒՆՎԱԾ Է')
+  await page.goto('/track/' + new URL(page.url()).searchParams.get('token'))
+  await expect(page.locator('main')).toContainText(/APEX/)
+  expect(problems).toEqual([])
 })

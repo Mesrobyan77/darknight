@@ -205,6 +205,20 @@ export default function Checkout() {
     'aria-invalid': Boolean(touched[key] && errors[key]),
   })
 
+  /** Orders when everything is filled in; otherwise marks what is missing and goes to it. */
+  const submit = () => {
+    setTouched(Object.fromEntries(Object.keys(form).map((k) => [k, true])))
+    if (canSubmit) {
+      placeOrder.mutate()
+      return
+    }
+    requestAnimationFrame(() => {
+      const first = document.querySelector<HTMLElement>('.commerce [aria-invalid="true"]')
+      first?.focus({ preventScroll: true })
+      first?.scrollIntoView({ block: 'center' })
+    })
+  }
+
   return (
     <div className="shell commerce">
       <Seo title={t('checkout.title')} noindex path="/checkout" />
@@ -222,8 +236,7 @@ export default function Checkout() {
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          setTouched(Object.fromEntries(Object.keys(form).map((k) => [k, true])))
-          if (canSubmit) placeOrder.mutate()
+          submit()
         }}
         noValidate
       >
@@ -424,12 +437,9 @@ export default function Checkout() {
         <button
           type="button"
           className="btn btn--primary btn--lg btn--block"
-          disabled={!canSubmit}
+          disabled={!data.valid || placeOrder.isPending}
           data-busy={placeOrder.isPending}
-          onClick={() => {
-            setTouched(Object.fromEntries(Object.keys(form).map((k) => [k, true])))
-            if (canSubmit) placeOrder.mutate()
-          }}
+          onClick={submit}
         >
           {placeOrder.isPending ? t('checkout.placing') : t('checkout.place')}
         </button>

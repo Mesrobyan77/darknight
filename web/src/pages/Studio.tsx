@@ -261,7 +261,15 @@ export default function Studio() {
 
       // Editing a line from the cart replaces it instead of ordering a second one.
       const replaced = searchParams.get('item')
-      if (replaced) await api.delete('/cart/items/' + replaced).catch(() => undefined)
+      if (replaced) {
+        await api.delete('/cart/items/' + replaced).catch(() =>
+          toast.error(
+            isHy
+              ? 'Հին տարբերակը մնաց զամբյուղում։ Հեռացրու այն, եթե պետք չէ։'
+              : 'The previous version is still in your cart. Remove it if you do not need it.',
+          ),
+        )
+      }
     },
     onSuccess: () => {
       setReviewing(false)
