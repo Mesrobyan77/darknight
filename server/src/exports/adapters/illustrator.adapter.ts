@@ -30,10 +30,6 @@ export class IllustratorExportAdapter extends PdfExportAdapter {
       actualFormat: 'PDF',
       formatNotice:
         'A vector PDF that opens in Adobe Illustrator with editable shapes. Text is turned into outlines.',
-      notes: [
-        ...output.notes,
-        'Open in Illustrator with File > Open. Shapes and outlined text are vector paths.',
-      ],
     }
   }
 }

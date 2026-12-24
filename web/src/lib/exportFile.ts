@@ -29,7 +29,10 @@ export async function saveFile(path: string, name: string) {
   let response = await ask()
   // The page may have been open longer than a sign-in lasts.
   if (response.status === 401 && (await refreshSession())) response = await ask()
-  if (!response.ok) throw new Error('Download failed')
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null
+    throw new Error((body?.error?.message ?? 'The download failed.') + ' (' + response.status + ')')
+  }
   const url = URL.createObjectURL(await response.blob())
   const anchor = document.createElement('a')
   anchor.href = url

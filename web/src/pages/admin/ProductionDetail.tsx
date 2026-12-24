@@ -93,8 +93,10 @@ export default function ProductionDetail() {
   const download = async (exportJob: ExportJobView) => {
     try {
       await saveExport('/admin/production/exports/' + exportJob.id + '/download', job.orderNumber, exportJob.side, exportJob.requestedFormat)
-    } catch {
-      toast.error(isHy ? 'Ներբեռնումը ձախողվեց' : 'The download failed.')
+      // The file was made anew, so its checks may read differently now.
+      void invalidate()
+    } catch (error) {
+      toast.error((isHy ? 'Ներբեռնումը ձախողվեց։ ' : '') + (error as Error).message)
     }
   }
 

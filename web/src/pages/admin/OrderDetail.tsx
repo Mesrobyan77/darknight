@@ -131,8 +131,10 @@ export default function OrderDetail() {
   const download = async (job: ExportJobView) => {
     try {
       await saveExport('/admin/production/exports/' + job.id + '/download', order.orderNumber, job.side, job.requestedFormat)
-    } catch {
-      toast.error(isHy ? 'Ներբեռնումը ձախողվեց' : 'The download failed. Please try again.')
+      // The file was made anew, so its checks may read differently now.
+      void invalidate()
+    } catch (error) {
+      toast.error((isHy ? 'Ներբեռնումը ձախողվեց։ ' : '') + (error as Error).message)
     }
   }
 
