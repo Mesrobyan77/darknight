@@ -22,6 +22,8 @@ export interface ExportOutput {
   widthMm: number
   heightMm: number
   notes: string[]
+  /** Set when the file holds only the artwork: where it sits on the garment, and its resolution. */
+  region?: { leftMm: number; topMm: number; widthMm: number; heightMm: number; dpi: number }
 }
 
 export interface ExportAdapter {

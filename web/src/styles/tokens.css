@@ -1,77 +1,81 @@
 /* =============================================================================
-   DARKNIGHT.AM — DESIGN TOKENS
+   DARKNIGHT.AM: DESIGN TOKENS
 
-   One system, two surfaces. Light mode is not a separate design: typography,
-   spacing, rhythm, borders and the bone/near-black pairing stay identical, and
-   only the surface layer inverts.
+   A photo studio with rolls of coloured backdrop paper. Pages are white; colour arrives in
+   full sheets with a cut-out garment standing on it. Deep green is the ink, apricot the light.
 
-   Critical rule, enforced by construction: these tokens describe the INTERFACE.
-   Garment colour comes from product data and artwork colour comes from the
-   design document. Neither ever reads a UI token, so switching theme cannot
-   alter a single pixel of what gets printed.
+   These tokens describe the interface only. Garment colour comes from product data and
+   artwork colour from the design, so switching theme cannot change what gets printed.
    ============================================================================= */
 
 :root {
-  /* --- Brand constants — identical in both themes ------------------------- */
-  --brand-bone: #e8e2d9;
-  --brand-ink: #0b0b0b;
-  --brand-signal: #d7263d; /* Used sparingly: errors, live badges, nothing decorative. */
+  /* --- Brand constants --- */
+  --brand-bone: #ffb877;
+  --brand-ink: #10302a;
+  --brand-signal: #c2410c;
 
-  /* --- Surfaces: layered near-blacks, never pure #000 --------------------- */
-  --bg: #0d0d0d;
-  --bg-deep: #080808;
-  --surface: #151515;
-  --surface-raised: #1c1c1c;
-  --surface-overlay: #232323;
-  --surface-inset: #101010;
+  /* --- Backdrop papers: always carry --brand-ink text, in both themes --- */
+  --paper-apricot: #ffb877;
+  --paper-sky: #b5dcf0;
+  --paper-pistachio: #cce59a;
+  --paper-rose: #f8bfbd;
+  --paper-butter: #ffe08a;
+
+  /* --- Surfaces --- */
+  --bg: #0c1f1b;
+  --bg-deep: #081714;
+  --surface: #12302a;
+  --surface-raised: #183a33;
+  --surface-overlay: #1d443c;
+  --surface-inset: #0f2924;
 
   /* --- Lines -------------------------------------------------------------- */
-  --line: #272727;
-  --line-strong: #3a3a3a;
-  --line-faint: #1e1e1e;
+  --line: #24493f;
+  --line-strong: #3d6a5e;
+  --line-faint: #1a3a32;
 
   /* --- Type --------------------------------------------------------------- */
-  --text: #f2f0ec;
-  --text-secondary: #a8a6a1;
-  --text-muted: #6d6b67;
-  --text-inverse: #0b0b0b;
+  --text: #eef6f2;
+  --text-secondary: #b4cbc2;
+  --text-muted: #8faba0;
+  --text-inverse: #10302a;
 
-  /* --- Action: the bone/ink pairing, inverted per theme ------------------- */
-  --action-bg: var(--brand-bone);
-  --action-fg: var(--brand-ink);
-  --action-bg-hover: #f4efe7;
-  --action-ghost-border: #3a3a3a;
-  --action-ghost-border-hover: var(--brand-bone);
+  /* --- Action --- */
+  --action-bg: #ffb877;
+  --action-fg: #10302a;
+  --action-bg-hover: #ffc793;
+  --action-ghost-border: #3d6a5e;
+  --action-ghost-border-hover: #eef6f2;
 
   /* --- Feedback ----------------------------------------------------------- */
-  --ok: #6ea87a;
-  --warn: #c9a227;
-  --danger: #d94f2b;
-  --ok-bg: rgba(110, 168, 122, 0.12);
-  --warn-bg: rgba(201, 162, 39, 0.12);
-  --danger-bg: rgba(217, 79, 43, 0.12);
+  --ok: #6fcf97;
+  --warn: #f0b83f;
+  --danger: #ff8f70;
+  --ok-bg: rgba(111, 207, 151, 0.14);
+  --warn-bg: rgba(240, 184, 63, 0.14);
+  --danger-bg: rgba(255, 143, 112, 0.14);
 
   /* --- Typography --------------------------------------------------------- */
-  --font-display: 'Anton', 'Noto Sans Armenian Black', 'Noto Sans Armenian', 'Arial Narrow', sans-serif;
-  --font-body: 'Noto Sans Armenian', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-  --font-mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Roboto Mono', Menlo, monospace;
+  --font-display: 'Google Sans', 'Noto Sans Armenian', system-ui, sans-serif;
+  --font-body: 'Google Sans', 'Noto Sans Armenian', system-ui, sans-serif;
+  --font-mono: var(--font-body);
 
   /* Fluid display sizes. Mobile is the base; larger screens scale up. */
-  --step--2: clamp(0.69rem, 0.67rem + 0.11vw, 0.75rem);
-  --step--1: clamp(0.8rem, 0.77rem + 0.16vw, 0.89rem);
-  --step-0: clamp(0.94rem, 0.9rem + 0.2vw, 1rem);
-  --step-1: clamp(1.13rem, 1.06rem + 0.33vw, 1.33rem);
-  --step-2: clamp(1.35rem, 1.24rem + 0.53vw, 1.78rem);
-  --step-3: clamp(1.62rem, 1.45rem + 0.84vw, 2.37rem);
-  --step-4: clamp(1.94rem, 1.68rem + 1.29vw, 3.16rem);
-  --step-5: clamp(2.33rem, 1.94rem + 1.94vw, 4.21rem);
-  --step-6: clamp(2.79rem, 2.23rem + 2.83vw, 5.61rem);
-  --step-7: clamp(3.35rem, 2.53rem + 4.09vw, 7.48rem);
+  --step--2: 0.8125rem;
+  --step--1: 0.9rem;
+  --step-0: 1rem;
+  --step-1: clamp(1.13rem, 1.08rem + 0.25vw, 1.28rem);
+  --step-2: clamp(1.32rem, 1.22rem + 0.45vw, 1.6rem);
+  --step-3: clamp(1.6rem, 1.42rem + 0.8vw, 2.1rem);
+  --step-4: clamp(1.9rem, 1.6rem + 1.4vw, 2.8rem);
+  --step-5: clamp(2.2rem, 1.75rem + 2.1vw, 3.6rem);
+  --step-6: clamp(2.4rem, 1.7rem + 3.2vw, 4.5rem);
+  --step-7: clamp(2.7rem, 1.8rem + 4vw, 5.25rem);
 
-  --tracking-display: -0.03em;
+  --tracking-display: -0.025em;
   --tracking-tight: -0.015em;
-  --tracking-wide: 0.08em;
-  --tracking-widest: 0.18em;
+  --tracking-wide: 0;
+  --tracking-widest: 0;
 
   /* --- Space: 4px base ---------------------------------------------------- */
   --space-1: 0.25rem;
@@ -86,15 +90,15 @@
   --space-10: 8rem;
 
   /* Section rhythm scales with the viewport rather than stacking fixed gaps. */
-  --section-y: clamp(3.5rem, 9vw, 9rem);
+  --section-y: clamp(3.25rem, 7vw, 6.5rem);
   --gutter: clamp(1rem, 4vw, 3.5rem);
-  --max-width: 1600px;
+  --max-width: 1360px;
   --measure: 62ch;
 
-  /* --- Radii: mostly square. Softness is reserved, not the default. ------- */
+  /* --- Radii --- */
   --radius-0: 0;
-  --radius-1: 2px;
-  --radius-2: 4px;
+  --radius-1: 10px;
+  --radius-2: 16px;
   --radius-pill: 999px;
 
   /* --- Motion ------------------------------------------------------------- */
@@ -108,7 +112,7 @@
   --dur-slow: 560ms;
   --dur-dramatic: 900ms;
 
-  /* --- Depth: restrained. Structure comes from lines, not shadows. -------- */
+  /* --- Depth --- */
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
   --shadow-2: 0 8px 24px rgba(0, 0, 0, 0.45);
   --shadow-3: 0 24px 64px rgba(0, 0, 0, 0.55);
@@ -138,42 +142,60 @@
   }
 }
 
-/* =============================================================================
-   LIGHT MODE
-   The same brand: same type, same spacing, same bone/ink pairing. Only the
-   surface stack inverts, and the action colours swap roles so contrast holds.
-   ============================================================================= */
-
 [data-theme='light'] {
-  --bg: #f6f3ee;
-  --bg-deep: #ece8e0;
+  --bg: #ffffff;
+  --bg-deep: #eef4f1;
   --surface: #ffffff;
-  --surface-raised: #faf9f6;
+  --surface-raised: #f3f8f5;
   --surface-overlay: #ffffff;
-  --surface-inset: #eeece6;
+  --surface-inset: #f1f6f3;
 
-  --line: #ddd9d0;
-  --line-strong: #bdb8ac;
-  --line-faint: #e7e4dc;
+  --line: #dce6e1;
+  --line-strong: #a9bbb3;
+  --line-faint: #eaf0ed;
 
-  --text: #111110;
-  --text-secondary: #55534e;
-  --text-muted: #86837c;
-  --text-inverse: #f7f5f1;
+  --text: #10302a;
+  --text-secondary: #42605a;
+  --text-muted: #5c746d;
+  --text-inverse: #ffffff;
 
-  --action-bg: var(--brand-ink);
-  --action-fg: var(--brand-bone);
-  --action-bg-hover: #262626;
-  --action-ghost-border: #bdb8ac;
-  --action-ghost-border-hover: var(--brand-ink);
+  --action-bg: #0d4a3c;
+  --action-fg: #ffffff;
+  --action-bg-hover: #136350;
+  --action-ghost-border: #a9bbb3;
+  --action-ghost-border-hover: #0d4a3c;
 
-  --ok-bg: rgba(110, 168, 122, 0.16);
-  --warn-bg: rgba(201, 162, 39, 0.16);
-  --danger-bg: rgba(217, 79, 43, 0.1);
+  --ok: #1d7a4a;
+  --warn: #8f5f00;
+  --danger: #b93815;
+  --ok-bg: #e3f4ea;
+  --warn-bg: #fff2cf;
+  --danger-bg: #ffe9e1;
 
-  --shadow-1: 0 1px 2px rgba(17, 17, 16, 0.06);
-  --shadow-2: 0 8px 24px rgba(17, 17, 16, 0.08);
-  --shadow-3: 0 24px 64px rgba(17, 17, 16, 0.12);
+  --shadow-1: 0 1px 2px rgba(16, 48, 42, 0.08);
+  --shadow-2: 0 10px 28px rgba(16, 48, 42, 0.14);
+  --shadow-3: 0 24px 64px rgba(16, 48, 42, 0.2);
 
   color-scheme: light;
 }
+
+/* A sheet of backdrop paper. Everything on it is ink, whatever the theme. */
+[data-paper] {
+  --text: var(--brand-ink);
+  --text-secondary: #24453d;
+  --text-muted: #345249;
+  --action-bg: #0d4a3c;
+  --action-fg: #ffffff;
+  --action-bg-hover: #136350;
+  --action-ghost-border: rgba(16, 48, 42, 0.45);
+  --action-ghost-border-hover: var(--brand-ink);
+  --surface-raised: rgba(255, 255, 255, 0.35);
+  color: var(--text);
+  background: var(--sheet);
+  transition: background-color 600ms var(--ease-out);
+}
+[data-paper='apricot'] { --sheet: var(--paper-apricot); }
+[data-paper='sky'] { --sheet: var(--paper-sky); }
+[data-paper='pistachio'] { --sheet: var(--paper-pistachio); }
+[data-paper='rose'] { --sheet: var(--paper-rose); }
+[data-paper='butter'] { --sheet: var(--paper-butter); }

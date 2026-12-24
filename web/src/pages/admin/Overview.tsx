@@ -47,13 +47,13 @@ export default function Overview() {
 
   useAdminPage(
     {
-      title: 'OVERVIEW',
-      titleHy: 'ԸՆԴՀԱՆՈՒՐ',
-      crumbs: ['DASHBOARD', isHy ? 'ԸՆԴՀԱՆՈՒՐ' : 'OVERVIEW'],
+      title: 'Overview',
+      titleHy: 'Ընդհանուր',
+      crumbs: ['Dashboard', isHy ? 'Ընդհանուր' : 'Overview'],
       actions: (
         <Link to="/admin/products/new" className="btn btn--primary btn--sm">
           <IconPlus size={15} />
-          <span className="hidden sm:inline">{isHy ? 'ՆՈՐ ԱՊՐԱՆՔ' : 'NEW PRODUCT'}</span>
+          <span className="hidden sm:inline">{isHy ? 'Նոր ապրանք' : 'New product'}</span>
         </Link>
       ),
     },
@@ -92,32 +92,32 @@ export default function Overview() {
       <section className="kpis">
         <article className="kpi">
           <div className="kpi__head">
-            <span className="kpi__label">{isHy ? 'ԸՆԴՀԱՆՈՒՐ ՀԱՍՈՒՅԹ' : 'TOTAL REVENUE'}</span>
+            <span className="kpi__label">{isHy ? 'Ընդհանուր հասույթ' : 'Total revenue'}</span>
           </div>
           <span className="kpi__value">{formatPrice(data.revenue.total, locale)}</span>
           <Sparkline data={series.map((point) => point.revenue)} />
           <div className="kpi__foot">
-            <span>{isHy ? 'ԱՅՍ ԱՄԻՍ' : 'THIS MONTH'}</span>
+            <span>{isHy ? 'Այս ամիս' : 'This month'}</span>
             <span className="numeric">{formatPrice(data.revenue.month, locale)}</span>
           </div>
         </article>
 
         <article className="kpi">
           <div className="kpi__head">
-            <span className="kpi__label">{isHy ? 'ՆՈՐ ՊԱՏՎԵՐՆԵՐ' : 'NEW ORDERS'}</span>
-            {data.orders.pending > 0 && <span className="badge badge--warn">{isHy ? 'ՍՊԱՍՈՒՄ Է' : 'PENDING'}</span>}
+            <span className="kpi__label">{isHy ? 'Նոր պատվերներ' : 'New orders'}</span>
+            {data.orders.pending > 0 && <span className="badge badge--warn">{isHy ? 'Սպասում է' : 'Pending'}</span>}
           </div>
           <span className="kpi__value">{data.orders.pending}</span>
           <div className="kpi__foot">
-            <span>{isHy ? 'ԱՅՍՕՐ' : 'TODAY'}</span>
+            <span>{isHy ? 'Այսօր' : 'Today'}</span>
             <span className="numeric">{data.orders.today}</span>
           </div>
         </article>
 
         <article className="kpi">
           <div className="kpi__head">
-            <span className="kpi__label">{isHy ? 'ՏՊԱԳՐՈՒԹՅՈՒՆ' : 'PRINTING JOBS'}</span>
-            {data.production.active > 0 && <span className="badge badge--ok">{isHy ? 'ԱԿՏԻՎ' : 'ACTIVE'}</span>}
+            <span className="kpi__label">{isHy ? 'Տպագրություն' : 'Printing jobs'}</span>
+            {data.production.active > 0 && <span className="badge badge--ok">{isHy ? 'Ակտիվ' : 'Active'}</span>}
           </div>
           <span className="kpi__value">{data.production.active}</span>
           <div className="kpi__thumbs">
@@ -130,7 +130,7 @@ export default function Overview() {
           </div>
           <div className="kpi__foot">
             <Link to="/admin/production" className="link">
-              {isHy ? 'ԱՐՏԱԴՐՈՒԹՅՈՒՆ' : 'PRODUCTION BOARD'}
+              {isHy ? 'Արտադրություն' : 'Production board'}
             </Link>
             <IconPrinter size={14} />
           </div>
@@ -138,13 +138,13 @@ export default function Overview() {
 
         <article className="kpi">
           <div className="kpi__head">
-            <span className="kpi__label">{isHy ? 'ՔԻՉ ՊԱՇԱՐ' : 'LOW STOCK'}</span>
+            <span className="kpi__label">{isHy ? 'Քիչ պաշար' : 'Low stock'}</span>
             {data.inventory.lowStock > 0 && <IconAlert size={15} />}
           </div>
           <span className="kpi__value">{data.inventory.lowStock}</span>
           <div className="kpi__foot">
             <Link to="/admin/inventory?lowOnly=true" className="link">
-              {isHy ? 'ՍՏՈՒԳԵԼ ՊԱՀԵՍՏԸ' : 'REVIEW INVENTORY'}
+              {isHy ? 'Ստուգել պահեստը' : 'Review inventory'}
             </Link>
             <IconBox size={14} />
           </div>
@@ -155,10 +155,10 @@ export default function Overview() {
       <section className="admin__split grid gap-4">
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՀԱՍՈՒՅԹ' : 'Sales overview'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Հասույթ' : 'Sales overview'}</h2>
             <span className="meta">
-              {isHy ? 'ՎԵՐՋԻՆ 8 ԱՄԻՍ' : 'LAST 8 MONTHS'}
-              <span className="slash">//</span>
+              {isHy ? 'Վերջին 8 ամիս' : 'Last 8 months'}
+              <span className="slash">·</span>
               AMD
             </span>
           </div>
@@ -177,14 +177,14 @@ export default function Overview() {
 
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՉԱՓՍԵՐ' : 'Popular sizes'}</h2>
-            <span className="meta">{isHy ? 'ՄԻԱՎՈՐ' : 'UNITS'}</span>
+            <h2 className="chart-card__title">{isHy ? 'Չափսեր' : 'Popular sizes'}</h2>
+            <span className="meta">{isHy ? 'Միավոր' : 'Units'}</span>
           </div>
           <div className="chart-card__body">
             {products.isLoading ? (
               <div className="skeleton h-60 w-full" />
             ) : (products.data?.sizes.length ?? 0) === 0 ? (
-              <p className="meta py-10 text-center">{isHy ? 'ԴԵՌ ՏՎՅԱԼՆԵՐ ՉԿԱՆ' : 'NO DATA YET'}</p>
+              <p className="meta py-10 text-center">{isHy ? 'Դեռ տվյալներ չկան' : 'No data yet'}</p>
             ) : (
               <BarChart
                 data={products.data!.sizes.map((size) => ({ label: size.size, value: size.units }))}
@@ -199,14 +199,14 @@ export default function Overview() {
       <section className="admin__split grid gap-4">
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ԱԿՏԻՎՈՒԹՅՈՒՆ' : 'Recent activity'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Ակտիվություն' : 'Recent activity'}</h2>
             <Link to="/admin/orders" className="link meta">
-              {isHy ? 'ԲՈԼՈՐ ՊԱՏՎԵՐՆԵՐԸ' : 'ALL ORDERS'}
+              {isHy ? 'Բոլոր պատվերները' : 'All orders'}
             </Link>
           </div>
           <div className="chart-card__body">
             {(activity.data?.items.length ?? 0) === 0 ? (
-              <p className="meta py-8 text-center">{isHy ? 'ԴԵՌ ՊԱՏՎԵՐՆԵՐ ՉԿԱՆ' : 'NO ORDERS YET'}</p>
+              <p className="meta py-8 text-center">{isHy ? 'Դեռ պատվերներ չկան' : 'No orders yet'}</p>
             ) : (
               <div className="activity">
                 {activity.data!.items.map((item) => (
@@ -217,9 +217,9 @@ export default function Overview() {
                     <span className="min-w-0">
                       <span className="block truncate text-step--1">
                         <strong>{item.orderNumber}</strong>
-                        <span className="slash">//</span>
+                        <span className="slash">·</span>
                         {item.customer}
-                        {item.hasCustomItems && <span className="badge ml-2">{isHy ? 'ԴԻԶԱՅՆ' : 'CUSTOM'}</span>}
+                        {item.hasCustomItems && <span className="badge ml-2">{isHy ? 'Դիզայն' : 'Custom'}</span>}
                       </span>
                       <span className="meta">{formatRelative(item.at, locale)}</span>
                     </span>
@@ -236,11 +236,11 @@ export default function Overview() {
 
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ԱՄԵՆԱՎԱՃԱՌՎՈՂ' : 'Top products'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Ամենավաճառվող' : 'Top products'}</h2>
           </div>
           <div className="chart-card__body grid gap-4">
             {(products.data?.topProducts.length ?? 0) === 0 ? (
-              <p className="meta py-6 text-center">{isHy ? 'ԴԵՌ ՏՎՅԱԼՆԵՐ ՉԿԱՆ' : 'NO DATA YET'}</p>
+              <p className="meta py-6 text-center">{isHy ? 'Դեռ տվյալներ չկան' : 'No data yet'}</p>
             ) : (
               <ul className="grid gap-3">
                 {products.data!.topProducts.map((product, index) => (
@@ -268,7 +268,7 @@ export default function Overview() {
 
             {products.data && (
               <div className="grid gap-2 border-t border-line-faint pt-4">
-                <span className="kpi__label">{isHy ? 'ԱՆՀԱՏԱԿԱՆ ԸՆԴԴԵՄ ՊԱՏՐԱՍՏԻ' : 'CUSTOM VS READY-MADE'}</span>
+                <span className="kpi__label">{isHy ? 'Անհատական ընդդեմ պատրաստի' : 'Custom vs ready-made'}</span>
                 <div className="flex items-baseline justify-between gap-3 text-step--1">
                   <span>{isHy ? 'Անհատական' : 'Custom'}</span>
                   <span className="numeric">{products.data.custom.custom.units}</span>
@@ -281,7 +281,7 @@ export default function Overview() {
             )}
 
             <div className="grid gap-2 border-t border-line-faint pt-4">
-              <span className="kpi__label">{isHy ? 'ՄԻՋԻՆ ՊԱՏՎԵՐ' : 'AVERAGE ORDER'}</span>
+              <span className="kpi__label">{isHy ? 'Միջին պատվեր' : 'Average order'}</span>
               <span className="text-step-1 font-bold numeric">
                 {formatPrice(data.revenue.averageOrderValue, locale)}
               </span>

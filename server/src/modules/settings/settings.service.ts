@@ -63,9 +63,9 @@ export const DEFAULT_PAYMENTS: PaymentSettings = {
 export const DEFAULT_STORE = {
   name: 'DARKNIGHT.AM',
   currency: 'AMD',
-  supportEmail: 'hello@darknight.am',
-  supportPhone: '+37477000000',
-  instagram: 'https://instagram.com/darknight.am',
+  supportEmail: '',
+  supportPhone: '',
+  instagram: '',
 }
 
 const DEFAULTS: Record<string, unknown> = {

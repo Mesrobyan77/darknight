@@ -27,7 +27,7 @@ export default function Customers() {
   const [search, setSearch] = useState(params.get('search') ?? '')
   const page = Number(params.get('page') ?? 1)
 
-  useAdminPage({ title: 'CUSTOMERS', titleHy: 'ՀԱՃԱԽՈՐԴՆԵՐ', crumbs: ['DASHBOARD', 'CUSTOMERS'] }, [])
+  useAdminPage({ title: 'Customers', titleHy: 'Հաճախորդներ', crumbs: ['Dashboard', 'Customers'] }, [])
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -60,7 +60,7 @@ export default function Customers() {
       <Toolbar>
         <SearchInput value={search} onChange={setSearch} placeholder={isHy ? 'Անուն, էլ. փոստ...' : 'Name, email...'} />
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setParam('search', search.trim())}>
-          {isHy ? 'ՈՐՈՆԵԼ' : 'SEARCH'}
+          {isHy ? 'Որոնել' : 'Search'}
         </button>
         <span className="meta numeric ml-auto">
           {data.total} {isHy ? 'հաճախորդ' : 'customers'}
@@ -70,17 +70,17 @@ export default function Customers() {
       <DataView
         empty={data.items.length === 0}
         headers={[
-          isHy ? 'ԱՆՈՒՆ' : 'NAME',
-          isHy ? 'ԿԱՊ' : 'CONTACT',
-          isHy ? 'ԳՐԱՆՑՎԵԼ Է' : 'JOINED',
-          isHy ? 'ՊԱՏՎԵՐՆԵՐ' : 'ORDERS',
-          isHy ? 'ԾԱԽՍԱԾ' : 'SPENT',
+          isHy ? 'Անուն' : 'Name',
+          isHy ? 'Կապ' : 'Contact',
+          isHy ? 'Գրանցվել է' : 'Joined',
+          isHy ? 'Պատվերներ' : 'Orders',
+          isHy ? 'Ծախսած' : 'Spent',
         ]}
         rows={data.items.map((customer) => (
           <tr key={customer.id}>
             <td>
               <span className="font-bold">{customer.name}</span>
-              {!customer.isActive && <span className="badge badge--danger ml-2">{isHy ? 'ԱՆԱԿՏԻՎ' : 'INACTIVE'}</span>}
+              {!customer.isActive && <span className="badge badge--danger ml-2">{isHy ? 'Անակտիվ' : 'Inactive'}</span>}
             </td>
             <td>
               <a href={'mailto:' + customer.email} className="link block">
@@ -97,17 +97,17 @@ export default function Customers() {
           <div key={customer.id} className="row-card">
             <div className="row-card__head">
               <span className="row-card__id">{customer.name}</span>
-              {!customer.isActive && <span className="badge badge--danger">{isHy ? 'ԱՆԱԿՏԻՎ' : 'INACTIVE'}</span>}
+              {!customer.isActive && <span className="badge badge--danger">{isHy ? 'Անակտիվ' : 'Inactive'}</span>}
             </div>
             <p className="text-step--1">{customer.email}</p>
             {customer.phone && <p className="meta">{formatPhone(customer.phone)}</p>}
             <dl className="row-card__meta">
               <div>
-                <dt>{isHy ? 'ՊԱՏՎԵՐՆԵՐ' : 'ORDERS'}</dt>
+                <dt>{isHy ? 'Պատվերներ' : 'Orders'}</dt>
                 <dd>{customer.orders}</dd>
               </div>
               <div>
-                <dt>{isHy ? 'ԾԱԽՍԱԾ' : 'SPENT'}</dt>
+                <dt>{isHy ? 'Ծախսած' : 'Spent'}</dt>
                 <dd className="font-bold">{formatPrice(customer.spent, locale)}</dd>
               </div>
             </dl>

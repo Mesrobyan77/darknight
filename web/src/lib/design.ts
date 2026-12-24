@@ -122,49 +122,25 @@ export function objectBounds(object: DesignObject): { x: number; y: number; widt
   }
 }
 
-/** True when any part of the object falls outside the printable canvas. */
-export function isOutsidePrintArea(object: DesignObject, canvasWidth: number, canvasHeight: number): boolean {
-  const bounds = objectBounds(object)
-  return (
-    bounds.x < -0.5 ||
-    bounds.y < -0.5 ||
-    bounds.x + bounds.width > canvasWidth + 0.5 ||
-    bounds.y + bounds.height > canvasHeight + 0.5
-  )
-}
-
 /**
- * Constrains an object to the printable region.
+ * Keeps an object on the garment.
  *
- * Objects larger than the canvas are scaled down rather than clamped to a corner, because
- * a silently cropped design is worse than a resized one.
+ * Artwork may be any size and may run past the edge, as an all-over print does. Only its
+ * centre has to stay on the printable area, so nothing can be lost off the garment.
  */
 export function constrainToPrintArea(
   object: DesignObject,
   canvasWidth: number,
   canvasHeight: number,
 ): DesignObject {
-  const next = { ...object }
-
-  let width = next.width * next.scaleX
-  let height = next.height * next.scaleY
-
-  if (width > canvasWidth || height > canvasHeight) {
-    const ratio = Math.min(canvasWidth / width, canvasHeight / height)
-    next.scaleX *= ratio
-    next.scaleY *= ratio
-    width *= ratio
-    height *= ratio
+  const width = object.width * object.scaleX
+  const height = object.height * object.scaleY
+  const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max)
+  return {
+    ...object,
+    x: clamp(object.x + width / 2, canvasWidth) - width / 2,
+    y: clamp(object.y + height / 2, canvasHeight) - height / 2,
   }
-
-  const bounds = objectBounds(next)
-  const overflowX = bounds.width - width
-  const overflowY = bounds.height - height
-
-  next.x = Math.min(Math.max(next.x, overflowX / 2), canvasWidth - width - overflowX / 2)
-  next.y = Math.min(Math.max(next.y, overflowY / 2), canvasHeight - height - overflowY / 2)
-
-  return next
 }
 
 export type PrintQuality = 'EXCELLENT' | 'GOOD' | 'LOW'

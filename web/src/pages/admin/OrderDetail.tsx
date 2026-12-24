@@ -76,7 +76,7 @@ export default function OrderDetail() {
   })
 
   useAdminPage(
-    { title: query.data?.order.orderNumber ?? 'ORDER', crumbs: ['DASHBOARD', 'ORDERS', query.data?.order.orderNumber ?? ''] },
+    { title: query.data?.order.orderNumber ?? 'Order', crumbs: ['Dashboard', 'Orders', query.data?.order.orderNumber ?? ''] },
     [query.data?.order.orderNumber],
   )
 
@@ -150,21 +150,21 @@ export default function OrderDetail() {
     <>
       <Link to="/admin/orders" className="link meta inline-flex w-fit items-center gap-2">
         <IconArrowLeft size={14} />
-        {isHy ? 'ՊԱՏՎԵՐՆԵՐ' : 'ORDERS'}
+        {isHy ? 'Պատվերներ' : 'Orders'}
       </Link>
 
       <div className="flex flex-wrap items-center gap-3">
         <StatusPill status={order.status} locale={locale} />
         <span className="meta">{formatDateTime(order.createdAt, locale)}</span>
         <Link to={'/track/' + order.trackingToken} className="link meta" target="_blank" rel="noreferrer">
-          {isHy ? 'ՀԵՏԵՎՄԱՆ ԷՋ' : 'TRACKING PAGE'}
+          {isHy ? 'Հետևման էջ' : 'Tracking page'}
         </Link>
       </div>
 
       {/* ------------------------- Status transitions ------------------------- */}
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'ԿԱՐԳԱՎԻՃԱԿ' : 'Status'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Կարգավիճակ' : 'Status'}</h2>
         </div>
         <div className="chart-card__body grid gap-3">
           <div className="flex flex-wrap gap-2">
@@ -180,7 +180,7 @@ export default function OrderDetail() {
               </button>
             ))}
             {(NEXT_STATUS[order.status] ?? []).length === 0 && (
-              <p className="meta">{isHy ? 'ԱՅԼԵՎՍ ՓՈՓՈԽՈՒԹՅՈՒՆ ՀՆԱՐԱՎՈՐ ՉԷ' : 'NO FURTHER TRANSITIONS'}</p>
+              <p className="meta">{isHy ? 'Այլևս փոփոխություն հնարավոր չէ' : 'No further transitions'}</p>
             )}
           </div>
           <input
@@ -195,7 +195,7 @@ export default function OrderDetail() {
       {/* -------------------------- Items and designs ------------------------- */}
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'ԱՊՐԱՆՔՆԵՐ' : 'Items'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Ապրանքներ' : 'Items'}</h2>
           <span className="meta numeric">{items.length}</span>
         </div>
         <div className="chart-card__body grid gap-4">
@@ -211,17 +211,17 @@ export default function OrderDetail() {
                 <p className="cart-line__spec">
                   <span className="swatch pointer-events-none" style={{ background: item.snapshot.colorHex }} aria-hidden="true" />
                   {item.snapshot.color}
-                  <span className="slash">//</span>
+                  <span className="slash">·</span>
                   {item.snapshot.size}
-                  <span className="slash">//</span>
+                  <span className="slash">·</span>
                   {item.snapshot.sku}
-                  <span className="slash">//</span>× {item.quantity}
+                  <span className="slash">·</span>× {item.quantity}
                 </p>
 
                 {item.design ? (
                   <dl className="row-card__meta">
                     <div>
-                      <dt>{isHy ? 'ԴԻԶԱՅՆ' : 'DESIGN'}</dt>
+                      <dt>{isHy ? 'Դիզայն' : 'Design'}</dt>
                       <dd>{item.design.name}</dd>
                     </div>
                     <div>
@@ -229,7 +229,7 @@ export default function OrderDetail() {
                       <dd>{item.design.dpi}</dd>
                     </div>
                     <div>
-                      <dt>{isHy ? 'ԴԻՄԱՑ' : 'FRONT'}</dt>
+                      <dt>{isHy ? 'Դիմաց' : 'Front'}</dt>
                       <dd>
                         {item.design.printConfiguration.front
                           ? item.design.frontObjects + (isHy ? ' տարր' : ' objects')
@@ -237,7 +237,7 @@ export default function OrderDetail() {
                       </dd>
                     </div>
                     <div>
-                      <dt>{isHy ? 'ՀԵՏԵՎ' : 'BACK'}</dt>
+                      <dt>{isHy ? 'Հետև' : 'Back'}</dt>
                       <dd>
                         {item.design.printConfiguration.back
                           ? item.design.backObjects + (isHy ? ' տարր' : ' objects')
@@ -254,13 +254,13 @@ export default function OrderDetail() {
                     ))}
                     {item.design.fonts.length > 0 && (
                       <div>
-                        <dt>{isHy ? 'ՏԱՌԱՏԵՍԱԿ' : 'FONTS'}</dt>
+                        <dt>{isHy ? 'Տառատեսակ' : 'Fonts'}</dt>
                         <dd>{item.design.fonts.join(', ')}</dd>
                       </div>
                     )}
                   </dl>
                 ) : (
-                  <p className="meta">{isHy ? 'ԱՌԱՆՑ ԴԻԶԱՅՆԻ' : 'READY-MADE, NO DESIGN'}</p>
+                  <p className="meta">{isHy ? 'Առանց դիզայնի' : 'Ready-made, no design'}</p>
                 )}
 
                 <p className="price">{formatPrice(item.lineTotal, locale)}</p>
@@ -274,9 +274,9 @@ export default function OrderDetail() {
       {exports.length > 0 && (
         <section className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՏՊԱԳՐԱԿԱՆ ՖԱՅԼԵՐ' : 'Production files'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Տպագրական ֆայլեր' : 'Production files'}</h2>
             <span className="meta">
-              {exports.filter((job) => job.status === 'COMPLETED').length} / {exports.length} {isHy ? 'ՊԱՏՐԱՍՏ' : 'READY'}
+              {exports.filter((job) => job.status === 'COMPLETED').length} / {exports.length} {isHy ? 'Պատրաստ' : 'Ready'}
             </span>
           </div>
           <div className="chart-card__body">
@@ -296,11 +296,11 @@ export default function OrderDetail() {
                           {job.status === 'COMPLETED' ? (
                             <>
                               {job.widthPx} × {job.heightPx} px
-                              <span className="slash">//</span>
+                              <span className="slash">·</span>
                               {job.dpi} DPI
                               {job.fileSize ? (
                                 <>
-                                  <span className="slash">//</span>
+                                  <span className="slash">·</span>
                                   {formatBytes(job.fileSize)}
                                 </>
                               ) : null}
@@ -308,7 +308,7 @@ export default function OrderDetail() {
                           ) : job.status === 'FAILED' ? (
                             (job.error ?? 'Failed')
                           ) : (
-                            (isHy ? 'ԳԵՆԵՐԱՑՎՈՒՄ Է...' : 'GENERATING...')
+                            (isHy ? 'Գեներացվում է...' : 'Generating...')
                           )}
                         </span>
 
@@ -328,7 +328,7 @@ export default function OrderDetail() {
                         {job.status === 'COMPLETED' && (
                           <button type="button" className="btn btn--ghost btn--sm" onClick={() => void download(job)}>
                             <IconDownload size={14} />
-                            {isHy ? 'ՆԵՐԲԵՌՆԵԼ' : 'DOWNLOAD'}
+                            {isHy ? 'Ներբեռնել' : 'Download'}
                           </button>
                         )}
 
@@ -340,7 +340,7 @@ export default function OrderDetail() {
                             disabled={retryExport.isPending}
                           >
                             <IconRotate size={14} />
-                            {isHy ? 'ԿՐԿԻՆ' : 'RETRY'}
+                            {isHy ? 'Կրկին' : 'Retry'}
                           </button>
                         )}
 
@@ -377,7 +377,7 @@ export default function OrderDetail() {
       <section className="admin__split grid gap-4">
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՀԱՃԱԽՈՐԴ' : 'Customer'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Հաճախորդ' : 'Customer'}</h2>
           </div>
           <div className="chart-card__body grid gap-2 text-step--1">
             <p className="font-bold">
@@ -407,7 +407,7 @@ export default function OrderDetail() {
 
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ԳՈՒՄԱՐ' : 'Totals'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Գումար' : 'Totals'}</h2>
           </div>
           <div className="chart-card__body">
             <div className="summary__rows">
@@ -430,13 +430,13 @@ export default function OrderDetail() {
                 <span>{formatPrice(order.totals.delivery, locale)}</span>
               </div>
               <div className="summary__row summary__row--total">
-                <span>{isHy ? 'ԸՆԴԱՄԵՆԸ' : 'TOTAL'}</span>
+                <span>{isHy ? 'Ընդամենը' : 'Total'}</span>
                 <span>{formatPrice(order.totals.total, locale)}</span>
               </div>
             </div>
             <p className="meta mt-3">
               {order.paymentProvider}
-              <span className="slash">//</span>
+              <span className="slash">·</span>
               {order.paymentStatus}
             </p>
           </div>
@@ -447,7 +447,7 @@ export default function OrderDetail() {
       <section className="admin__split grid gap-4">
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՆԵՐՔԻՆ ՆՇՈՒՄ' : 'Internal note'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Ներքին նշում' : 'Internal note'}</h2>
           </div>
           <div className="chart-card__body grid gap-3">
             <textarea
@@ -464,7 +464,7 @@ export default function OrderDetail() {
 
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՊԱՏՄՈՒԹՅՈՒՆ' : 'History'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Պատմություն' : 'History'}</h2>
           </div>
           <div className="chart-card__body">
             <ol className="activity">

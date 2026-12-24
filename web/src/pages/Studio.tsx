@@ -11,7 +11,7 @@ import { useEditorStore } from '../store/editor'
 import { useAuthStore } from '../store/auth'
 import { toast } from '../store/toast'
 import type { DesignSummary, DesignValidation, PriceBreakdownLine, Product } from '../lib/types'
-import type { DesignObject } from '../lib/design'
+import { inkFor, type DesignObject } from '../lib/design'
 
 import DesignCanvas from '../components/customizer/DesignCanvas'
 import UploadPanel from '../components/customizer/UploadPanel'
@@ -20,7 +20,12 @@ import ElementsPanel from '../components/customizer/ElementsPanel'
 import LayersPanel from '../components/customizer/LayersPanel'
 import PropertiesPanel from '../components/customizer/PropertiesPanel'
 import ProductOptions from '../components/customizer/ProductOptions'
-import ReviewDialog from '../components/customizer/ReviewDialog'
+import TemplatesPanel from '../components/customizer/TemplatesPanel'
+import { GarmentChoices } from '../components/customizer/GarmentPicker'
+import ReviewDialog, { type OrderSize } from '../components/customizer/ReviewDialog'
+import { homeSpot, moveArtwork } from '../lib/garments'
+import { TEMPLATES, tryOnTemplate } from '../lib/art'
+import { templateObjects } from '../components/customizer/artwork'
 import { renderPreview } from '../components/customizer/previewRenderer'
 import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
 import {
@@ -32,6 +37,7 @@ import {
   IconPlus,
   IconRedo,
   IconShapes,
+  IconSparkle,
   IconSliders,
   IconType,
   IconUndo,
@@ -40,15 +46,18 @@ import {
 
 const StudioSheet = lazy(() => import('../components/customizer/StudioSheet'))
 
-type Tool = 'upload' | 'text' | 'elements' | 'layers' | 'properties' | 'product'
+type Tool = 'upload' | 'text' | 'templates' | 'elements' | 'layers' | 'properties' | 'product'
 
 const TOOLS: Array<{ id: Tool; labelKey: string; Icon: typeof IconUpload }> = [
   { id: 'upload', labelKey: 'studio.upload', Icon: IconUpload },
   { id: 'text', labelKey: 'studio.text', Icon: IconType },
+  { id: 'templates', labelKey: 'studio.templates', Icon: IconSparkle },
   { id: 'elements', labelKey: 'studio.elements', Icon: IconShapes },
   { id: 'layers', labelKey: 'studio.layers', Icon: IconLayers },
   { id: 'properties', labelKey: 'studio.properties', Icon: IconSliders },
 ]
+
+type SavedSide = { width: number; height: number; objects: DesignObject[] }
 
 export default function Studio() {
   const { productSlug, designId } = useParams()
@@ -79,19 +88,12 @@ export default function Studio() {
 
   /* ------------------------------ Load data ------------------------------- */
 
-  // With no product chosen yet, start from the first customisable one.
-  const catalogue = useQuery({
-    queryKey: ['studio', 'catalogue'],
-    queryFn: () => api.get<{ items: Product[] }>('/products?limit=24'),
-    enabled: !productSlug && !designId,
-  })
-
   const designQuery = useQuery({
     queryKey: ['design', designId],
     queryFn: () =>
       api.get<{
         design: DesignSummary & {
-          canvas: { front: { objects: DesignObject[] }; back: { objects: DesignObject[] } }
+          canvas: { front: SavedSide; back: SavedSide }
         }
         assets: Array<{
           id: string
@@ -108,7 +110,7 @@ export default function Studio() {
   })
 
   const resolvedSlug =
-    productSlug ?? designQuery.data?.product.slug ?? catalogue.data?.items.find((p) => p.customization.enabled)?.slug
+    productSlug ?? designQuery.data?.product.slug
 
   const productQuery = useQuery({
     queryKey: ['product', resolvedSlug],
@@ -144,7 +146,8 @@ export default function Studio() {
    */
   useEffect(() => {
     const data = designQuery.data
-    if (!data) return
+    const loaded = productQuery.data?.product
+    if (!data || !loaded) return
 
     const assets = new Map(data.assets.map((asset) => [asset.id, asset]))
     const hydrate = (objects: DesignObject[]): DesignObject[] =>
@@ -159,16 +162,46 @@ export default function Studio() {
         return object
       })
 
+    // A design made before the whole garment became printable sat in a smaller box on the chest.
+    const place = (key: 'FRONT' | 'BACK', saved?: SavedSide) => {
+      const list = hydrate(saved?.objects ?? [])
+      const area = useEditorStore.getState().printArea(key)
+      if (!saved || !area || Math.abs(saved.width - area.widthPx) <= 1) return list
+      return moveArtwork(
+        list,
+        { cx: saved.width / 2, cy: saved.height / 2 },
+        homeSpot(area, useEditorStore.getState().mockupUrl(key)),
+      )
+    }
+
     store.loadDesign({
       designId: data.design.id,
       name: data.design.name,
-      front: hydrate(data.design.canvas?.front?.objects ?? []),
-      back: hydrate(data.design.canvas?.back?.objects ?? []),
+      front: place('FRONT', data.design.canvas?.front),
+      back: place('BACK', data.design.canvas?.back),
       printConfiguration: data.design.printConfiguration,
     })
     setValidation(data.validation)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [designQuery.data?.design?.id])
+  }, [designQuery.data?.design?.id, productQuery.data?.product?.id])
+
+  // Started on the home page: the word and drawing chosen there are already on the garment.
+  const handedOver = useRef(false)
+  useEffect(() => {
+    const template =
+      TEMPLATES.find((item) => item.id === searchParams.get('template')) ??
+      (searchParams.has('art') || searchParams.has('text')
+        ? tryOnTemplate(searchParams.get('art') ?? '', (searchParams.get('text') ?? '').slice(0, 40))
+        : null)
+    const state = useEditorStore.getState()
+    const area = state.printArea()
+    if (!template || !area || designId || handedOver.current || state.product?.slug !== productSlug) return
+    handedOver.current = true
+    void templateObjects(template, homeSpot(area, state.mockupUrl()), inkFor(state.activeColor()?.colorHex)).then((list) => {
+      for (const object of list) useEditorStore.getState().addObject({ ...object, zIndex: undefined })
+      navigate('/studio/' + productSlug, { replace: true })
+    })
+  }, [product, productSlug, designId, searchParams, navigate])
 
   // Something was just added: get the phone sheet out of the way so it can be seen.
   const objectCount = objects.FRONT.length + objects.BACK.length
@@ -242,7 +275,7 @@ export default function Studio() {
   /* ------------------------------- Add to cart ----------------------------- */
 
   const addToCart = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (sizes: OrderSize[]) => {
       let currentId = useEditorStore.getState().designId
       // The design must exist server-side before it can be ordered.
       if (!currentId || useEditorStore.getState().dirty) {
@@ -250,14 +283,17 @@ export default function Studio() {
         currentId = saved.design.id
       }
 
-      await api.post('/cart/items', {
-        productId: product!.id,
-        variantId,
-        designId: currentId,
-        quantity,
-        printConfiguration,
-        premiumPrint,
-      })
+      // One line per size. In order, because every request edits the same cart.
+      for (const size of sizes) {
+        await api.post('/cart/items', {
+          productId: product!.id,
+          variantId: size.variantId,
+          designId: currentId,
+          quantity: size.quantity,
+          printConfiguration,
+          premiumPrint,
+        })
+      }
 
       // Editing a line from the cart replaces it instead of ordering a second one.
       const replaced = searchParams.get('item')
@@ -301,8 +337,21 @@ export default function Studio() {
 
   /* --------------------------------- Render -------------------------------- */
 
-  if (productQuery.isLoading || designQuery.isLoading || (!productSlug && catalogue.isLoading)) {
+  if (productQuery.isLoading || designQuery.isLoading) {
     return <LoadingState label={isHy ? 'Ստուդիան բացվում է...' : 'Opening the studio...'} />
+  }
+
+  if (!productSlug && !designId) {
+    return (
+      <div className="shell section picker">
+        <Seo title={t('studio.title')} path="/studio" />
+        <h1 className="sf-h2">{isHy ? 'Ինչի՞ վրա ես ուզում տպել' : 'What do you want to print on?'}</h1>
+        <p className="picker__lead">
+          {isHy ? 'Ընտրիր հագուստը։ Հետո կարող ես փոխել՝ նկարդ չի կորչի։' : 'Pick a garment. You can change it later without losing your artwork.'}
+        </p>
+        <GarmentChoices />
+      </div>
+    )
   }
 
   if (productQuery.isError) {
@@ -335,6 +384,7 @@ export default function Studio() {
     <>
       {tool === 'upload' && <UploadPanel />}
       {tool === 'text' && <TextPanel />}
+      {tool === 'templates' && <TemplatesPanel />}
       {tool === 'elements' && <ElementsPanel />}
       {tool === 'layers' && <LayersPanel />}
       {tool === 'properties' && <PropertiesPanel />}
@@ -376,7 +426,7 @@ export default function Studio() {
           <strong>{designName && !designName.endsWith(' — custom') ? designName : pick(product, 'name')}</strong>
           <span>
             {store.activeColor() && pick(store.activeColor()!, 'color')}
-            {store.sizeConfirmed && <span className="slash">//</span>}
+            {store.sizeConfirmed && <span className="slash">·</span>}
             {store.sizeConfirmed && store.activeSize()?.size}
             {dirty && <span className="slash">•</span>}
             {dirty && (isHy ? 'չպահպանված' : 'unsaved')}
@@ -540,12 +590,15 @@ export default function Studio() {
         <ReviewDialog
           buildPreview={async () => {
             const previews = await buildPreviews()
-            return previews.front ?? previews.back
+            const { objects: art } = useEditorStore.getState()
+            // Only sides that carry artwork, unless nothing does.
+            const sides = [art.FRONT.length ? previews.front : undefined, art.BACK.length ? previews.back : undefined]
+            return sides.filter((url): url is string => Boolean(url))
           }}
           total={quote.data?.quote.lineTotal}
           breakdown={quote.data?.quote.breakdown}
           busy={addToCart.isPending || save.isPending}
-          onConfirm={() => addToCart.mutate()}
+          onConfirm={(sizes) => addToCart.mutate(sizes)}
           onClose={() => setReviewing(false)}
         />
       )}

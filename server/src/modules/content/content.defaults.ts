@@ -47,7 +47,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     { title: l('Ստացիր տպագրված հագուստը', 'Get it printed'), text: l('Տպագրում ենք 1-3 օրում և առաքում ենք ամբողջ Հայաստանով։', 'We print in 1-3 days and deliver across Armenia.') },
   ],
   benefits: [
-    { title: l('Դիմացկուն տպագրություն', 'Durable printing'), text: l('Լվացքից հետո գույները չեն խունանում։', 'Colours stay bright wash after wash.') },
+    { title: l('Տեսնում ես նախապես', 'See it first'), text: l('Պատվիրելուց առաջ կտեսնես, թե ինչպես կերևա տպվածը։', 'Before you order you see how the print will look.') },
     { title: l('Արագ արտադրություն', 'Fast production'), text: l('Պատրաստ է 1-3 աշխատանքային օրում։', 'Ready in 1-3 working days.') },
     { title: l('Առանց նվազագույն քանակի', 'No minimum order'), text: l('Տպիր նույնիսկ մեկ հատ։', 'Print a single piece if you like.') },
     { title: l('Առաքում ամբողջ երկրով', 'Delivery nationwide'), text: l('Երևան, մարզեր կամ ինքնաառաքում։', 'Yerevan, regions or pickup.') },
@@ -60,9 +60,10 @@ export const DEFAULT_CONTENT: SiteContent = {
     link: '/studio',
   },
   contact: {
-    phone: '+374 77 000 000',
-    email: 'hello@darknight.am',
-    instagram: 'https://instagram.com/darknight.am',
+    // Left empty on purpose: the site shows only what the shop fills in under Admin → Content.
+    phone: '',
+    email: '',
+    instagram: '',
     address: l('Երևան, Հայաստան', 'Yerevan, Armenia'),
     hours: l('Երկ-Ուրբ 10:00-19:00', 'Mon-Fri 10:00-19:00'),
   },

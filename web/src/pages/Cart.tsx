@@ -65,7 +65,7 @@ export default function Cart() {
     <div className="shell commerce">
       <Seo title={t('cart.title')} noindex path="/cart" />
 
-      <header className="commerce__head border-b border-line pb-4">
+      <header className="commerce__head ">
         <p className="eyebrow mb-2">
           {data.itemCount} {isHy ? 'ապրանք' : data.itemCount === 1 ? 'item' : 'items'}
         </p>
@@ -90,7 +90,7 @@ export default function Cart() {
                   <p className="cart-line__spec">
                     <span className="swatch pointer-events-none" style={{ background: line.colorHex }} aria-hidden="true" />
                     {pick(line, 'color')}
-                    <span className="slash">//</span>
+                    <span className="slash">·</span>
                     {line.size}
                   </p>
                 </div>
@@ -109,7 +109,7 @@ export default function Cart() {
                   <span className="badge badge--solid">{t('cart.customized')}</span>
                   {line.printConfiguration.front && <span className="badge">{t('studio.front')}</span>}
                   {line.printConfiguration.back && <span className="badge">{t('studio.back')}</span>}
-                  {line.premiumPrint && <span className="badge">{isHy ? 'ՊՐԵՄԻՈՒՄ' : 'PREMIUM'}</span>}
+                  {line.premiumPrint && <span className="badge">{isHy ? 'Պրեմիում' : 'Premium'}</span>}
                   <Link to={'/studio/design/' + line.designId + '?item=' + line.itemId + '&color=' + encodeURIComponent(line.color) + '&size=' + encodeURIComponent(line.size)} className="link meta inline-flex items-center gap-1">
                     <IconPencil size={13} />
                     {t('common.edit')}

@@ -4,6 +4,7 @@ import * as fabric from 'fabric'
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
 import { constrainToPrintArea, type DesignObject } from '../../lib/design'
+import { maskUrl } from '../../lib/garments'
 import { buildFabricObject, normalizeTextScale, readGeometry, type FabricObject } from './fabricAdapter'
 
 /**
@@ -33,8 +34,13 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
   const printArea = useEditorStore((s) => s.printArea())
   const zoom = useEditorStore((s) => s.zoom)
 
-  const [display, setDisplay] = useState({ width: 0, height: 0 })
-  const scale = printArea && display.width ? display.width / printArea.widthPx : 0
+  // The canvas covers the whole photograph, so handles stay reachable when artwork is larger
+  // than the garment. Artwork coordinates start at the print area's corner.
+  const [stage, setStage] = useState({ width: 0, height: 0 })
+  const place = printArea?.placement
+  const originX = place ? (place.leftPct / 100) * stage.width : 0
+  const originY = place ? (place.topPct / 100) * stage.height : 0
+  const scale = printArea && place && stage.width ? ((place.widthPct / 100) * stage.width) / printArea.widthPx : 0
 
   /* ------------------------------ Sizing ---------------------------------- */
 
@@ -42,15 +48,10 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
     const area = areaRef.current
     if (!area || !printArea) return
 
-    /**
-     * The canvas is sized to the print-area box on the garment, not to the whole stage.
-     * That box carries the print area's real aspect ratio, so one uniform scale factor
-     * maps display pixels to production pixels in both axes and nothing is distorted.
-     */
+    // Layout size, not the on-screen size: zoom is a transform and must not change the scale.
     const measure = () => {
-      const rect = area.getBoundingClientRect()
-      if (rect.width === 0) return
-      setDisplay({ width: Math.round(rect.width), height: Math.round(rect.height) })
+      if (area.offsetWidth === 0) return
+      setStage({ width: area.offsetWidth, height: area.offsetHeight })
     }
 
     measure()
@@ -62,11 +63,11 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
   /* --------------------------- Canvas lifecycle --------------------------- */
 
   useEffect(() => {
-    if (!canvasElRef.current || display.width === 0) return
+    if (!canvasElRef.current || scale === 0) return
 
     const canvas = new fabric.Canvas(canvasElRef.current, {
-      width: display.width,
-      height: display.height,
+      width: stage.width,
+      height: stage.height,
       backgroundColor: 'transparent',
       preserveObjectStacking: true,
       selection: true,
@@ -75,7 +76,27 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
       enableRetinaScaling: true,
       stopContextMenu: true,
       fireRightClick: false,
+      // Artwork stops at the edge of the cloth; the handles do not.
+      controlsAboveOverlay: true,
     })
+    canvas.setViewportTransform([1, 0, 0, 1, originX, originY])
+
+    const mask = maskUrl(garmentUrl)
+    if (mask) {
+      void fabric.FabricImage.fromURL(mask).then((image) => {
+        if (fabricRef.current !== canvas) return
+        image.set({
+          originX: 'left',
+          originY: 'top',
+          left: -originX,
+          top: -originY,
+          scaleX: stage.width / (image.width || 1),
+          scaleY: stage.height / (image.height || 1),
+        })
+        canvas.clipPath = image
+        canvas.requestRenderAll()
+      }, () => undefined)
+    }
 
     fabricRef.current = canvas
     nodesRef.current.clear()
@@ -90,7 +111,7 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
 
       if (source.type === 'text') normalizeTextScale(target as fabric.Textbox)
 
-      const geometry = readGeometry(target, source, { scale: display.width / (printArea?.widthPx ?? 1) })
+      const geometry = readGeometry(target, source, { scale })
       const merged = { ...source, ...geometry } as DesignObject
       const constrained = printArea
         ? constrainToPrintArea(merged, printArea.widthPx, printArea.heightPx)
@@ -123,7 +144,8 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
       nodesRef.current.clear()
     }
     // Recreating on a size change keeps Fabric's internal retina buffers correct.
-  }, [display.width, display.height, printArea, side])
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [stage.width, stage.height, printArea, side, garmentUrl])
 
   /* ------------------------------ Reconcile -------------------------------- */
 
@@ -296,10 +318,10 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
   }, [])
 
   return (
-    <div className="stage" data-cursor="DRAG">
+    <div className="stage">
       {/* Zoom scales the garment and the artwork together, so the design never drifts
           out of alignment with the shirt it sits on. */}
-      <div className="stage__garment" style={{ transform: 'scale(' + zoom + ')' }}>
+      <div className="stage__garment" ref={areaRef} style={{ transform: 'scale(' + zoom + ')' }}>
         {/* The garment is real product photography for the selected colourway, not a
             tinted background: changing colour swaps this image. */}
         {garmentUrl && (
@@ -309,7 +331,7 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
         {printArea && (
           <div
             className="stage__area"
-            ref={areaRef}
+            data-empty={objects.length === 0}
             style={{
               top: printArea.placement.topPct + '%',
               left: printArea.placement.leftPct + '%',
@@ -317,13 +339,15 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
               height: printArea.placement.heightPct + '%',
             }}
           >
-            <canvas ref={canvasElRef} className="stage__canvas" />
             <span className="stage__area-label" aria-hidden="true">
-              {isHy ? 'Տպման մաս՝ ' : 'Print area: '}
-              {Math.round(printArea.widthMm / 10)} × {Math.round(printArea.heightMm / 10)} {isHy ? 'սմ' : 'cm'}
+              {isHy ? 'Տպիր ցանկացած տեղում' : 'Print anywhere'}
             </span>
           </div>
         )}
+
+        <div className="stage__canvas">
+          <canvas ref={canvasElRef} />
+        </div>
       </div>
     </div>
   )

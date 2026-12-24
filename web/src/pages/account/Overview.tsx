@@ -49,7 +49,7 @@ export default function Overview() {
         <header className="mb-4 flex items-baseline justify-between gap-3 border-b border-line pb-3">
           <h2 className="panel-title">{t('account.orders')}</h2>
           <Link to="/account/orders" className="link meta">
-            {isHy ? 'ԲՈԼՈՐԸ' : 'VIEW ALL'}
+            {isHy ? 'Բոլորը' : 'View all'}
           </Link>
         </header>
 
@@ -93,7 +93,7 @@ export default function Overview() {
         <header className="mb-4 flex items-baseline justify-between gap-3 border-b border-line pb-3">
           <h2 className="panel-title">{t('account.designs')}</h2>
           <Link to="/account/designs" className="link meta">
-            {isHy ? 'ԲՈԼՈՐԸ' : 'VIEW ALL'}
+            {isHy ? 'Բոլորը' : 'View all'}
           </Link>
         </header>
 
@@ -114,7 +114,7 @@ export default function Overview() {
                   {design.preview?.front ? (
                     <img src={design.preview.front} alt={design.name} loading="lazy" />
                   ) : (
-                    <span className="design-card__empty">{isHy ? 'ԱՌԱՆՑ ՆԱԽԱԴԻՏՄԱՆ' : 'NO PREVIEW'}</span>
+                    <span className="design-card__empty">{isHy ? 'Առանց նախադիտման' : 'No preview'}</span>
                   )}
                 </div>
                 <div className="design-card__body">

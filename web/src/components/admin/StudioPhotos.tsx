@@ -16,7 +16,7 @@ export default function StudioPhotos({ product, colors, isHy }: { product: Produ
   return (
     <section className="chart-card" data-testid="studio-photos">
       <div className="chart-card__head">
-        <h2 className="chart-card__title">{isHy ? 'ՍՏՈՒԴԻԱՅԻ ՆԿԱՐՆԵՐ' : 'Studio photos'}</h2>
+        <h2 className="chart-card__title">{isHy ? 'Ստուդիայի նկարներ' : 'Studio photos'}</h2>
       </div>
       <div className="chart-card__body grid gap-6">
         <p className="field__hint">
@@ -84,7 +84,7 @@ function ColorStudio({ product, color, isHy }: { product: Product; color: ColorG
           {color.color}
         </strong>
         <button type="button" className="btn btn--primary btn--sm" disabled={save.isPending} onClick={() => save.mutate()}>
-          {isHy ? 'ՊԱՀՊԱՆԵԼ' : 'SAVE'}
+          {isHy ? 'Պահպանել' : 'Save'}
         </button>
       </div>
       <div className="field-grid field-grid--2">
@@ -95,7 +95,7 @@ function ColorStudio({ product, color, isHy }: { product: Product; color: ColorG
           return (
             <div key={side} className="grid gap-3" style={{ opacity: enabled ? 1 : 0.5 }}>
               <ImageField
-                label={(side === 'FRONT' ? (isHy ? 'ԴԻՄԱՑ' : 'FRONT') : isHy ? 'ՀԵՏԵՎ' : 'BACK') + (enabled ? '' : isHy ? ' (անջատված է)' : ' (disabled)')}
+                label={(side === 'FRONT' ? (isHy ? 'Դիմաց' : 'Front') : isHy ? 'Հետև' : 'Back') + (enabled ? '' : isHy ? ' (անջատված է)' : ' (disabled)')}
                 value={mockups[side] ?? ''}
                 onChange={(v) => setMockups({ ...mockups, [side]: v })}
               />

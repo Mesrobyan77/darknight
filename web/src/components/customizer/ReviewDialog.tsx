@@ -1,12 +1,17 @@
 import { useEffect, useRef, useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { formatPrice } from '../../lib/format'
 import type { DeliveryOption, PriceBreakdownLine } from '../../lib/types'
 import { useEditorStore } from '../../store/editor'
-import { IconClose } from '../ui/Icons'
+import { IconClose, IconMinus, IconPlus } from '../ui/Icons'
+
+export interface OrderSize {
+  variantId: string
+  quantity: number
+}
 
 /**
  * Last look before the cart: how the print sits on the garment, the size, and what it
@@ -20,15 +25,18 @@ export default function ReviewDialog({
   onConfirm,
   onClose,
 }: {
-  buildPreview: () => Promise<string | undefined>
+  buildPreview: () => Promise<string[]>
   total?: number
   breakdown?: PriceBreakdownLine[]
   busy: boolean
-  onConfirm: () => void
+  onConfirm: (sizes: OrderSize[]) => void
   onClose: () => void
 }) {
   const { t, locale, isHy, pick } = useI18n()
-  const [preview, setPreview] = useState<string>()
+  const [previews, setPreviews] = useState<string[]>([])
+  // Teams and families order one design in several sizes at once.
+  const [several, setSeveral] = useState(false)
+  const [counts, setCounts] = useState<Record<string, number>>({})
   const closeRef = useRef<HTMLButtonElement>(null)
 
   const product = useEditorStore((s) => s.product)
@@ -43,9 +51,37 @@ export default function ReviewDialog({
     queryFn: () => api.get<{ methods: DeliveryOption[] }>('/settings/delivery'),
   })
 
+  const printConfiguration = useEditorStore((s) => s.printConfiguration)
+  const premiumPrint = useEditorStore((s) => s.premiumPrint)
+
+  const chosen: OrderSize[] = several
+    ? (color?.sizes ?? []).filter((s) => counts[s.variantId]).map((s) => ({ variantId: s.variantId, quantity: counts[s.variantId] }))
+    : confirmed && color?.sizes[sizeIndex]
+      ? [{ variantId: color.sizes[sizeIndex].variantId, quantity }]
+      : []
+  const pieces = chosen.reduce((sum, s) => sum + s.quantity, 0)
+
+  // Several sizes are priced by the server too: some sizes cost more than others.
+  const mixed = useQuery({
+    queryKey: ['quote', 'sizes', product?.id, chosen, printConfiguration, premiumPrint],
+    enabled: several && chosen.length > 0,
+    placeholderData: keepPreviousData,
+    queryFn: async () => {
+      const quotes = await Promise.all(
+        chosen.map((s) =>
+          api.post<{ quote: { lineTotal: number } }>('/cart/quote', { productId: product!.id, ...s, printConfiguration, premiumPrint }),
+        ),
+      )
+      return quotes.reduce((sum, q) => sum + q.quote.lineTotal, 0)
+    },
+  })
+  const amount = several ? (chosen.length ? mixed.data : undefined) : total
+  const setCount = (variantId: string, value: number, max: number) =>
+    setCounts((c) => ({ ...c, [variantId]: Math.max(0, Math.min(max, value)) }))
+
   useEffect(() => {
     let live = true
-    void buildPreview().then((url) => live && setPreview(url), () => undefined)
+    void buildPreview().then((urls) => live && setPreviews(urls), () => undefined)
     return () => {
       live = false
     }
@@ -78,11 +114,14 @@ export default function ReviewDialog({
         </div>
 
         <div className="review__photo">
-          {preview && <img src={preview} alt={(product && pick(product, 'name')) || ''} data-testid="review-preview" />}
+          {previews.map((url, i) => (
+            <img key={i} src={url} alt={(product && pick(product, 'name')) || ''} data-testid={i === 0 ? 'review-preview' : 'review-preview-back'} />
+          ))}
         </div>
 
         <div>
           <p className="review__label">{isHy ? 'Ընտրիր չափսը' : 'Choose your size'}</p>
+          {!several && (
           <div className="options__sizes">
             {(color?.sizes ?? []).map((option, index) => (
               <button
@@ -97,10 +136,35 @@ export default function ReviewDialog({
               </button>
             ))}
           </div>
+          )}
+          {several && (
+            <ul className="size-counts" data-testid="size-counts">
+              {(color?.sizes ?? []).map((option) => {
+                const count = counts[option.variantId] ?? 0
+                return (
+                  <li key={option.variantId} data-off={!option.inStock || undefined}>
+                    <strong>{option.size}</strong>
+                    <div className="qty">
+                      <button type="button" onClick={() => setCount(option.variantId, count - 1, option.available)} disabled={count === 0} aria-label={option.size + ' −'}>
+                        <IconMinus size={16} />
+                      </button>
+                      <span aria-live="polite">{count}</span>
+                      <button type="button" onClick={() => setCount(option.variantId, count + 1, option.available)} disabled={count >= option.available} aria-label={option.size + ' +'}>
+                        <IconPlus size={16} />
+                      </button>
+                    </div>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          <button type="button" className="link review__several" onClick={() => setSeveral(!several)} data-testid="several-sizes">
+            {several ? (isHy ? 'Միայն մեկ չափս' : 'Just one size') : isHy ? 'Ինձ մի քանի չափս է պետք' : 'I need several sizes'}
+          </button>
         </div>
 
         <div className="summary__rows">
-          {breakdown?.map((line) => (
+          {!several && breakdown?.map((line) => (
             <div key={line.label} className="summary__row">
               <span>{isHy ? line.labelHy : line.label}</span>
               <span>{formatPrice(line.amount, locale)}</span>
@@ -109,22 +173,22 @@ export default function ReviewDialog({
           <div className="summary__row summary__row--total">
             <span>
               {t('cart.total')}
-              {quantity > 1 ? ' (' + quantity + ')' : ''}
+              {(several ? pieces : quantity) > 1 ? ' (' + (several ? pieces : quantity) + ')' : ''}
             </span>
-            <span>{total !== undefined ? formatPrice(total, locale) : '—'}</span>
+            <span>{amount !== undefined ? formatPrice(amount, locale) : '—'}</span>
           </div>
         </div>
-        <DeliveryPrices methods={delivery.data?.methods} total={total} />
+        <DeliveryPrices methods={delivery.data?.methods} total={amount} />
 
         <button
           type="button"
           className="btn btn--primary btn--lg btn--block"
-          onClick={onConfirm}
-          disabled={!confirmed || busy}
+          onClick={() => onConfirm(chosen)}
+          disabled={chosen.length === 0 || busy}
           data-busy={busy}
           data-testid="review-confirm"
         >
-          {confirmed ? t('product.addToCart') : isHy ? 'Նախ ընտրիր չափսը' : 'Choose a size first'}
+          {chosen.length ? t('product.addToCart') : isHy ? 'Նախ ընտրիր չափսը' : 'Choose a size first'}
         </button>
       </div>
     </div>

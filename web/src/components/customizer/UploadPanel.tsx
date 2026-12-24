@@ -1,10 +1,11 @@
+import { homeSpot } from '../../lib/garments'
 import { useCallback, useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { ApiError, api, uploadFile } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { formatBytes } from '../../lib/format'
-import { useEditorStore } from '../../store/editor'
+import { useEditorStore, type SideKey } from '../../store/editor'
 import { createId, type DesignObject } from '../../lib/design'
 import { toast } from '../../store/toast'
 import { IconAlert, IconUpload } from '../ui/Icons'
@@ -45,8 +46,6 @@ export default function UploadPanel() {
   const [error, setError] = useState<string | null>(null)
   const [lastFile, setLastFile] = useState<File | null>(null)
 
-  const addObject = useEditorStore((s) => s.addObject)
-  const printArea = useEditorStore((s) => s.printArea())
 
   const library = useQuery({
     queryKey: ['design-assets'],
@@ -56,17 +55,26 @@ export default function UploadPanel() {
 
   /** Places an uploaded asset on the canvas, sized to a sensible share of the print area. */
   const placeAsset = useCallback(
-    async (asset: UploadedAsset) => {
+    async (asset: UploadedAsset, side: SideKey = useEditorStore.getState().side) => {
+      const store = useEditorStore.getState()
+      const printArea = store.printArea(side)
       if (!printArea) return
+      // The upload took a moment: the picture still belongs to the side it was chosen for.
+      const add = (object: DesignObject) => {
+        store.setSide(side)
+        store.addObject(object)
+      }
 
-      let targetWidth = printArea.widthPx * 0.62
+      const home = homeSpot(printArea, store.mockupUrl(side))
+      let targetWidth = home.widthPx
       // A picture is placed no larger than the size at which it still prints sharp, so a
       // customer never has to understand "DPI": it simply arrives at a good size.
       let shrunk = false
       if (asset.kind !== 'VECTOR') {
         const sharpWidthPx = ((asset.width * 25.4) / SHARP_DPI / printArea.widthMm) * printArea.widthPx
         if (sharpWidthPx < targetWidth) {
-          targetWidth = Math.max(sharpWidthPx, printArea.widthPx * 0.08)
+          // Never tiny: from about 12 cm on, the customer decides.
+          targetWidth = Math.max(sharpWidthPx, home.widthPx * 0.48)
           shrunk = true
         }
       }
@@ -77,8 +85,8 @@ export default function UploadPanel() {
       const base = {
         id: createId(),
         name: asset.filename,
-        x: (printArea.widthPx - width) / 2,
-        y: (printArea.heightPx - height) / 2,
+        x: home.cx - width / 2,
+        y: home.cy - height / 2,
         width,
         height,
         scaleX: 1,
@@ -90,19 +98,24 @@ export default function UploadPanel() {
       if (asset.kind === 'VECTOR') {
         // Vector artwork keeps its markup so it stays editable all the way to production.
         const { markup } = await api.get<{ markup: string }>('/uploads/design-assets/' + asset.id + '/svg')
-        addObject({ ...base, type: 'svg', assetId: asset.id, markup } as DesignObject)
+        add({ ...base, type: 'svg', assetId: asset.id, markup } as DesignObject)
         toast.success(t('studio.vectorKept'))
         return
       }
 
       if (shrunk) {
+        const sharp = targetWidth > home.widthPx * 0.481
         toast.info(
-          isHy
-            ? 'Նկարը ցածր հստակության է, ուստի այն դրվեց փոքր չափով՝ որ տպագրվի պարզ։ Ավելի մեծ տպելու համար ընտրիր ավելի որակյալ նկար։'
-            : 'This picture is low resolution, so it was placed smaller to print sharp. Choose a higher quality picture to print it bigger.',
+          !sharp
+            ? isHy
+              ? 'Նկարը փոքր է, ավելի որակյալն ավելի հստակ կտպվի։'
+              : 'This picture is small. A higher quality one would print sharper.'
+            : isHy
+            ? 'Այս չափով նկարը հստակ կտպվի։ Ուզո՞ւմ ես ավելի մեծ՝ քաշիր անկյունից։'
+            : 'At this size the picture prints sharp. Want it bigger? Drag a corner.',
         )
       }
-      addObject({
+      add({
         ...base,
         type: 'image',
         assetId: asset.id,
@@ -111,7 +124,7 @@ export default function UploadPanel() {
         src: asset.previewUrl ?? asset.url,
       } as DesignObject)
     },
-    [addObject, printArea, t, isHy],
+    [t, isHy],
   )
 
   const upload = useCallback(
@@ -132,6 +145,7 @@ export default function UploadPanel() {
       const controller = new AbortController()
       abortRef.current = controller
       setProgress(0)
+      const side = useEditorStore.getState().side
 
       try {
         const result = await uploadFile<{ asset: UploadedAsset }>(
@@ -140,7 +154,7 @@ export default function UploadPanel() {
           setProgress,
           controller.signal,
         )
-        await placeAsset(result.asset)
+        await placeAsset(result.asset, side)
         void library.refetch()
       } catch (err) {
         if ((err as Error).name === 'AbortError') return
@@ -236,7 +250,7 @@ export default function UploadPanel() {
 
       {(library.data?.items.length ?? 0) > 0 && (
         <div className="mt-5">
-          <p className="eyebrow mb-3">{isHy ? 'ՔՈ ՖԱՅԼԵՐԸ' : 'YOUR UPLOADS'}</p>
+          <p className="eyebrow mb-3">{isHy ? 'Քո ֆայլերը' : 'Your uploads'}</p>
           <div className="asset-grid">
             {library.data!.items.map((asset) => (
               <button

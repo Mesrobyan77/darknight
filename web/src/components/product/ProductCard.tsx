@@ -26,8 +26,8 @@ interface Props {
  * described as premium cotton is worse than no line at all.
  */
 const SPEC = {
-  hy: 'ՊՐԵՄԻՈՒՄ ԲԱՄԲԱԿ / ՕՎԵՐՍԱՅԶ / ԳՐԱՖԻԿԱ',
-  en: 'PREMIUM COTTON / OVERSIZED FIT / GRAPHIC ACCENTS',
+  hy: 'Պրեմիում բամբակ / օվերսայզ / գրաֆիկա',
+  en: 'Premium cotton / oversized fit / graphic accents',
 }
 
 export default function ProductCard({ product, variant = 'default', index = 0, priority = false }: Props) {
@@ -64,7 +64,7 @@ export default function ProductCard({ product, variant = 'default', index = 0, p
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.5, delay: Math.min(index, 5) * 0.05, ease: [0.16, 1, 0.3, 1] }}
     >
-      <Link to={'/product/' + product.slug} className="card__media" aria-label={name} data-cursor={locale === 'hy' ? 'ԴԻՏԵԼ' : 'VIEW'}>
+      <Link to={'/product/' + product.slug} className="card__media" aria-label={name}>
         {product.badges.length > 0 && (
           <div className="card__badges">
             {product.badges.slice(0, 2).map((badge) => (
@@ -72,7 +72,7 @@ export default function ProductCard({ product, variant = 'default', index = 0, p
                 {badgeLabel(badge, locale === 'hy')}
               </span>
             ))}
-            {product.bestseller && <span className="badge badge--solid">{locale === 'hy' ? 'ՀԻԹ' : 'BESTSELLER'}</span>}
+            {product.bestseller && <span className="badge badge--solid">{locale === 'hy' ? 'Հիթ' : 'Bestseller'}</span>}
           </div>
         )}
 
@@ -139,7 +139,7 @@ export default function ProductCard({ product, variant = 'default', index = 0, p
 
         {product.customization.enabled && (
           <div className="card__actions">
-            <Link to={'/studio/' + product.slug} className="card__design" data-cursor={locale === 'hy' ? 'ՍՏԵՂԾԵԼ' : 'CREATE'}>
+            <Link to={'/studio/' + product.slug} className="card__design">
               {t('product.design')}
               <IconPencil size={14} />
             </Link>

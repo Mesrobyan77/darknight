@@ -8,31 +8,40 @@ export default function Footer() {
   const year = new Date().getFullYear()
   const { content, tx } = useContent()
   const contact = content?.contact
+  const hasContact = Boolean(contact?.phone || contact?.email || contact?.instagram)
 
   return (
     <footer className="footer">
       <div className="shell">
-        <div className="footer__wordmark" aria-hidden="true">
-          DARKNIGHT
-        </div>
+        <Link to="/" className="footer__wordmark" aria-label="DARKNIGHT.AM">
+          darknight<span className="logo__dot">.am</span>
+        </Link>
 
         <div className="footer__grid">
-          <div className="footer__col">
-            <h3>{isHy ? 'ԿԱՊ' : 'CONTACT'}</h3>
-            <ul>
-              <li>
-                <a href={'mailto:' + (contact?.email ?? 'hello@darknight.am')}>{contact?.email ?? 'hello@darknight.am'}</a>
-              </li>
-              <li>
-                <a href={'tel:' + (contact?.phone ?? '+37477000000').replace(/\s/g, '')}>{contact?.phone ?? '+374 77 00 00 00'}</a>
-              </li>
-              <li>
-                <a href={contact?.instagram || 'https://instagram.com/darknight.am'} target="_blank" rel="noreferrer noopener">
-                  Instagram
-                </a>
-              </li>
-            </ul>
-          </div>
+          {hasContact && (
+            <div className="footer__col" data-testid="footer-contact">
+              <h3>{isHy ? 'Կապ' : 'Contact'}</h3>
+              <ul>
+                {contact?.phone && (
+                  <li>
+                    <a href={'tel:' + contact.phone.replace(/\s/g, '')}>{contact.phone}</a>
+                  </li>
+                )}
+                {contact?.email && (
+                  <li>
+                    <a href={'mailto:' + contact.email}>{contact.email}</a>
+                  </li>
+                )}
+                {contact?.instagram && (
+                  <li>
+                    <a href={contact.instagram} target="_blank" rel="noreferrer noopener">
+                      Instagram
+                    </a>
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
 
           <div className="footer__col">
             <h3>{t('nav.shop')}</h3>
@@ -47,13 +56,13 @@ export default function Footer() {
                 <Link to="/shop/t-shirts">{isHy ? 'Շապիկներ' : 'T-Shirts'}</Link>
               </li>
               <li>
-                <Link to="/shop/oversized">{isHy ? 'Օվերսայզ' : 'Oversized'}</Link>
+                <Link to="/shop/oversized">{isHy ? 'Լայն շապիկներ' : 'Oversized'}</Link>
               </li>
             </ul>
           </div>
 
           <div className="footer__col">
-            <h3>{isHy ? 'ՍՏՈՒԴԻԱ' : 'STUDIO'}</h3>
+            <h3>{isHy ? 'Ստուդիա' : 'Studio'}</h3>
             <ul>
               <li>
                 <Link to="/studio">{t('home.createCta')}</Link>
@@ -73,7 +82,7 @@ export default function Footer() {
           </div>
 
           <div className="footer__col">
-            <h3>{isHy ? 'ՀԱՇԻՎ' : 'ACCOUNT'}</h3>
+            <h3>{isHy ? 'Հաշիվ' : 'Account'}</h3>
             <ul>
               <li>
                 <Link to="/account">{t('account.dashboard')}</Link>
@@ -89,7 +98,7 @@ export default function Footer() {
         </div>
 
         <div className="footer__bottom">
-          <span>© {year} DARKNIGHT.AM — {isHy ? 'ԵՐԵՎԱՆ, ՀԱՅԱՍՏԱՆ' : 'YEREVAN, ARMENIA'}</span>
+          <span>© {year} DARKNIGHT.AM — {isHy ? 'Երևան, Հայաստան' : 'Yerevan, armenia'}</span>
           <div className="menu__utilities">
             <ThemeToggle />
             <LocaleToggle />

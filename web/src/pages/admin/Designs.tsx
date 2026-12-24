@@ -25,7 +25,7 @@ export default function Designs() {
   const [params, setParams] = useSearchParams()
   const page = Number(params.get('page') ?? 1)
 
-  useAdminPage({ title: 'DESIGNS', titleHy: 'ԴԻԶԱՅՆՆԵՐ', crumbs: ['DASHBOARD', 'DESIGNS'] }, [])
+  useAdminPage({ title: 'Designs', titleHy: 'Դիզայններ', crumbs: ['Dashboard', 'Designs'] }, [])
 
   const query = useQuery({
     queryKey: ['admin', 'designs', page],
@@ -45,7 +45,7 @@ export default function Designs() {
     <>
       <p className="meta">
         {data.total} {isHy ? 'դիզայն' : 'designs'}
-        <span className="slash">//</span>
+        <span className="slash">·</span>
         {isHy
           ? 'Հաճախորդների դիզայնները հասանելի են միայն արտադրության նպատակով։'
           : 'Customer designs are shown for production purposes only.'}
@@ -53,7 +53,7 @@ export default function Designs() {
 
       {data.items.length === 0 ? (
         <div className="table-wrap">
-          <p className="meta py-12 text-center">{isHy ? 'ԴԻԶԱՅՆՆԵՐ ՉԿԱՆ' : 'NO DESIGNS YET'}</p>
+          <p className="meta py-12 text-center">{isHy ? 'Դիզայններ չկան' : 'No designs yet'}</p>
         </div>
       ) : (
         <div className="design-grid">
@@ -63,7 +63,7 @@ export default function Designs() {
                 {design.preview?.front || design.preview?.back ? (
                   <img src={design.preview.front ?? design.preview.back} alt={design.name} loading="lazy" />
                 ) : (
-                  <span className="design-card__empty">{isHy ? 'ԱՌԱՆՑ ՆԱԽԱԴԻՏՄԱՆ' : 'NO PREVIEW'}</span>
+                  <span className="design-card__empty">{isHy ? 'Առանց նախադիտման' : 'No preview'}</span>
                 )}
               </div>
               <div className="design-card__body">
@@ -73,7 +73,7 @@ export default function Designs() {
                 <p className="meta">{design.product}</p>
                 <p className="meta">
                   {design.owner}
-                  <span className="slash">//</span>
+                  <span className="slash">·</span>
                   {design.objectCount} {isHy ? 'տարր' : 'objects'}
                 </p>
                 <p className="flex flex-wrap gap-1">

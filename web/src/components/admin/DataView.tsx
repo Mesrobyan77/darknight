@@ -56,7 +56,7 @@ export function DataView({
   if (empty) {
     return (
       <div className="table-wrap">
-        <p className="meta py-12 text-center">{isHy ? 'ԱՐԴՅՈՒՆՔՆԵՐ ՉԿԱՆ' : 'NO RESULTS'}</p>
+        <p className="meta py-12 text-center">{isHy ? 'Արդյունքներ չկան' : 'No results'}</p>
       </div>
     )
   }
@@ -100,7 +100,7 @@ export function Pager({
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
       >
-        {isHy ? 'ՆԱԽՈՐԴ' : 'PREVIOUS'}
+        {isHy ? 'Նախորդ' : 'Previous'}
       </button>
       <span className="meta numeric">
         {page} / {totalPages}
@@ -111,7 +111,7 @@ export function Pager({
         onClick={() => onChange(page + 1)}
         disabled={page >= totalPages}
       >
-        {isHy ? 'ՀԱՋՈՐԴ' : 'NEXT'}
+        {isHy ? 'Հաջորդ' : 'Next'}
       </button>
     </nav>
   )

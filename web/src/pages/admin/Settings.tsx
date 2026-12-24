@@ -45,7 +45,7 @@ export default function Settings() {
   const { isHy } = useI18n()
   const queryClient = useQueryClient()
 
-  useAdminPage({ title: 'SETTINGS', titleHy: 'ԿԱՐԳԱՎՈՐՈՒՄՆԵՐ', crumbs: ['DASHBOARD', 'SETTINGS'] }, [])
+  useAdminPage({ title: 'Settings', titleHy: 'Կարգավորումներ', crumbs: ['Dashboard', 'Settings'] }, [])
 
   const query = useQuery({
     queryKey: ['admin', 'settings'],
@@ -86,14 +86,14 @@ export default function Settings() {
       {/* ------------------------------- Delivery ------------------------------ */}
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'ԱՌԱՔՈՒՄ' : 'Delivery'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Առաքում' : 'Delivery'}</h2>
           <button
             type="button"
             className="btn btn--primary btn--sm"
             onClick={() => save.mutate({ key: 'delivery', value: { methods: delivery } })}
             disabled={save.isPending}
           >
-            {isHy ? 'ՊԱՀՊԱՆԵԼ' : 'SAVE'}
+            {isHy ? 'Պահպանել' : 'Save'}
           </button>
         </div>
         <div className="chart-card__body grid gap-4">
@@ -117,7 +117,7 @@ export default function Settings() {
 
               <div className="field-grid field-grid--2">
                 <label className="field">
-                  <span className="field__label">{isHy ? 'ԳԻՆ (AMD)' : 'PRICE (AMD)'}</span>
+                  <span className="field__label">{isHy ? 'Գին (AMD)' : 'Price (AMD)'}</span>
                   <input
                     type="number"
                     min={0}
@@ -131,7 +131,7 @@ export default function Settings() {
                   />
                 </label>
                 <label className="field">
-                  <span className="field__label">{isHy ? 'ԱՆՎՃԱՐ ԱՎԵԼԻՆ (AMD)' : 'FREE ABOVE (AMD)'}</span>
+                  <span className="field__label">{isHy ? 'Անվճար ավելին (AMD)' : 'Free above (AMD)'}</span>
                   <input
                     type="number"
                     min={0}
@@ -155,23 +155,23 @@ export default function Settings() {
       {pricing && (
         <section className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՏՊԱԳՐՈՒԹՅԱՆ ԳՆԵՐ' : 'Print pricing'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Տպագրության գներ' : 'Print pricing'}</h2>
             <button
               type="button"
               className="btn btn--primary btn--sm"
               onClick={() => save.mutate({ key: 'printPricing', value: pricing })}
               disabled={save.isPending}
             >
-              {isHy ? 'ՊԱՀՊԱՆԵԼ' : 'SAVE'}
+              {isHy ? 'Պահպանել' : 'Save'}
             </button>
           </div>
           <div className="chart-card__body grid gap-4">
             <div className="field-grid field-grid--2">
               {(
                 [
-                  ['frontPrint', isHy ? 'ԴԻՄԱՑ' : 'FRONT PRINT'],
-                  ['backPrint', isHy ? 'ՀԵՏԵՎ' : 'BACK PRINT'],
-                  ['premiumPrint', isHy ? 'ՊՐԵՄԻՈՒՄ' : 'PREMIUM FINISH'],
+                  ['frontPrint', isHy ? 'Դիմաց' : 'Front print'],
+                  ['backPrint', isHy ? 'Հետև' : 'Back print'],
+                  ['premiumPrint', isHy ? 'Պրեմիում' : 'Premium finish'],
                 ] as const
               ).map(([key, label]) => (
                 <label key={key} className="field">
@@ -188,12 +188,12 @@ export default function Settings() {
             </div>
 
             <div>
-              <p className="field__label mb-2">{isHy ? 'ՔԱՆԱԿԻ ԶԵՂՉԵՐ' : 'QUANTITY DISCOUNTS'}</p>
+              <p className="field__label mb-2">{isHy ? 'Քանակի զեղչեր' : 'Quantity discounts'}</p>
               <div className="grid gap-2">
                 {pricing.quantityTiers.map((tier, index) => (
                   <div key={index} className="flex flex-wrap items-end gap-3">
                     <label className="field">
-                      <span className="field__label">{isHy ? 'ՆՎԱԶ. ՔԱՆԱԿ' : 'MIN QTY'}</span>
+                      <span className="field__label">{isHy ? 'Նվազ. քանակ' : 'Min qty'}</span>
                       <input
                         type="number"
                         min={1}
@@ -207,7 +207,7 @@ export default function Settings() {
                       />
                     </label>
                     <label className="field">
-                      <span className="field__label">{isHy ? 'ԶԵՂՉ %' : 'DISCOUNT %'}</span>
+                      <span className="field__label">{isHy ? 'Զեղչ %' : 'Discount %'}</span>
                       <input
                         type="number"
                         min={0}
@@ -232,7 +232,7 @@ export default function Settings() {
       {/* ------------------------------ Payments ------------------------------- */}
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'ՎՃԱՐՄԱՆ ԵՂԱՆԱԿՆԵՐ' : 'Payment providers'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Վճարման եղանակներ' : 'Payment providers'}</h2>
         </div>
         <div className="chart-card__body grid gap-3">
           {payments.providers.map((provider) => (
@@ -245,11 +245,11 @@ export default function Settings() {
                 {provider.configured ? <IconCheck size={12} /> : <IconAlert size={12} />}
                 {provider.configured
                   ? isHy
-                    ? 'ՄԻԱՑՎԱԾ'
-                    : 'CONNECTED'
+                    ? 'Միացված'
+                    : 'Connected'
                   : isHy
-                    ? 'ՉԻ ԿԱՐԳԱՎՈՐՎԱԾ'
-                    : 'NOT CONFIGURED'}
+                    ? 'Չի կարգավորված'
+                    : 'Not configured'}
               </span>
             </div>
           ))}

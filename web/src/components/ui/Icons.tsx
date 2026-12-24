@@ -125,6 +125,13 @@ export const IconType = (p: IconProps) => (
   </svg>
 )
 
+export const IconSparkle = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M10 4c.8 4.6 2.4 6.200 7 7-4.600.8-6.200 2.400-7 7-.8-4.600-2.400-6.200-7-7 4.600-.8 6.200-2.400 7-7Z" />
+    <path d="M18 15v6M15 18h6" />
+  </svg>
+)
+
 export const IconShapes = (p: IconProps) => (
   <svg {...base(p)}>
     <rect x="3" y="13" width="8" height="8" />

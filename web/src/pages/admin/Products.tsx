@@ -21,13 +21,13 @@ export default function Products() {
 
   useAdminPage(
     {
-      title: 'PRODUCTS',
-      titleHy: 'ԱՊՐԱՆՔՆԵՐ',
-      crumbs: ['DASHBOARD', 'PRODUCTS'],
+      title: 'Products',
+      titleHy: 'Ապրանքներ',
+      crumbs: ['Dashboard', 'Products'],
       actions: (
         <Link to="/admin/products/new" className="btn btn--primary btn--sm">
           <IconPlus size={15} />
-          <span className="hidden sm:inline">{isHy ? 'ՆՈՐ ԱՊՐԱՆՔ' : 'NEW PRODUCT'}</span>
+          <span className="hidden sm:inline">{isHy ? 'Նոր ապրանք' : 'New product'}</span>
         </Link>
       ),
     },
@@ -65,7 +65,7 @@ export default function Products() {
       <Toolbar>
         <SearchInput value={search} onChange={setSearch} placeholder={isHy ? 'Անվանում...' : 'Product name...'} />
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setParam('search', search.trim())}>
-          {isHy ? 'ՈՐՈՆԵԼ' : 'SEARCH'}
+          {isHy ? 'Որոնել' : 'Search'}
         </button>
         <span className="meta numeric ml-auto">
           {data.total} {isHy ? 'ապրանք' : 'products'}
@@ -76,11 +76,11 @@ export default function Products() {
         empty={data.items.length === 0}
         headers={[
           '',
-          isHy ? 'ԱՆՎԱՆՈՒՄ' : 'PRODUCT',
-          isHy ? 'ՏԵՍԱԿ' : 'TYPE',
-          isHy ? 'ՏԱՐԲԵՐԱԿՆԵՐ' : 'VARIANTS',
-          isHy ? 'ԳԻՆ' : 'PRICE',
-          isHy ? 'ԿԱՐԳԱՎԻՃԱԿ' : 'STATUS',
+          isHy ? 'Անվանում' : 'Product',
+          isHy ? 'Տեսակ' : 'Type',
+          isHy ? 'Տարբերակներ' : 'Variants',
+          isHy ? 'Գին' : 'Price',
+          isHy ? 'Կարգավիճակ' : 'Status',
         ]}
         rows={data.items.map((product) => (
           <tr key={product.id}>
@@ -100,7 +100,7 @@ export default function Products() {
             <td className="numeric">{formatPrice(product.basePrice, locale)}</td>
             <td>
               <span className={'badge ' + (product.active ? 'badge--ok' : '')}>
-                {product.active ? (isHy ? 'ԱԿՏԻՎ' : 'ACTIVE') : isHy ? 'ԹԱՔՑՎԱԾ' : 'HIDDEN'}
+                {product.active ? (isHy ? 'Ակտիվ' : 'Active') : isHy ? 'Թաքցված' : 'Hidden'}
               </span>
             </td>
           </tr>
@@ -115,15 +115,15 @@ export default function Products() {
             </div>
             <dl className="row-card__meta">
               <div>
-                <dt>{isHy ? 'ՏԵՍԱԿ' : 'TYPE'}</dt>
+                <dt>{isHy ? 'Տեսակ' : 'Type'}</dt>
                 <dd>{product.type.replace(/_/g, ' ')}</dd>
               </div>
               <div>
-                <dt>{isHy ? 'ՏԱՐԲԵՐԱԿՆԵՐ' : 'VARIANTS'}</dt>
+                <dt>{isHy ? 'Տարբերակներ' : 'Variants'}</dt>
                 <dd>{product.variantCount}</dd>
               </div>
               <div>
-                <dt>{isHy ? 'ԳԻՆ' : 'PRICE'}</dt>
+                <dt>{isHy ? 'Գին' : 'Price'}</dt>
                 <dd className="font-bold">{formatPrice(product.basePrice, locale)}</dd>
               </div>
             </dl>

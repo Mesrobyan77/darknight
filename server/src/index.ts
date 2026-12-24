@@ -2,6 +2,7 @@ import { createApp } from './app.js'
 import { connectDatabase, disconnectDatabase } from './config/db.js'
 import { env } from './config/env.js'
 import { createLogger } from './lib/logger.js'
+import { ensureAdminAccess, startKeepAwake, stopKeepAwake, syncStudioBases } from './startup.js'
 import { startExportWorker, stopExportWorker } from './jobs/exportWorker.js'
 
 const log = createLogger('server')
@@ -15,10 +16,15 @@ async function main() {
   })
 
   startExportWorker()
+  startKeepAwake()
+  // Neither may stop the shop from opening.
+  void ensureAdminAccess().catch((err) => log.error('admin password not applied', err))
+  void syncStudioBases().catch((err) => log.error('studio bases not refreshed', err))
 
   const shutdown = async (signal: string) => {
     log.info('received ' + signal + ', shutting down')
     stopExportWorker()
+    stopKeepAwake()
     server.close()
     await disconnectDatabase()
     process.exit(0)

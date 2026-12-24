@@ -2,6 +2,7 @@ import type { DesignObject } from '../types/design.js'
 import type { DesignSnapshot } from '../models/OrderItem.js'
 import { loadFont, measureText, outlineText } from './fontLoader.js'
 import { storage } from '../lib/storage/index.js'
+import { pathBounds } from './pathBounds.js'
 import { escapeRegex } from '../lib/regex.js'
 
 export interface ReconstructOptions {
@@ -223,12 +224,14 @@ async function renderObject(
     }
 
     case 'path': {
-      const sx = obj.width ? w / obj.width : 1
-      const sy = obj.height ? h / obj.height : 1
+      // Path data has its own units: the drawn shape is fitted to the object's box, as in the editor.
+      const box = pathBounds(obj.d)
+      const sx = box.width ? w / box.width : 1
+      const sy = box.height ? h / box.height : 1
       const stroke = obj.stroke ? ' stroke="' + obj.stroke + '" stroke-width="' + num(obj.strokeWidth ?? 1) + '"' : ''
       return {
         markup:
-          '<g ' + attrs + '><path transform="scale(' + num(sx) + ' ' + num(sy) + ')" d="' + escapeXml(obj.d) +
+          '<g ' + attrs + '><path transform="scale(' + num(sx) + ' ' + num(sy) + ') translate(' + num(-box.x) + ' ' + num(-box.y) + ')" d="' + escapeXml(obj.d) +
           '" fill="' + (obj.fill ?? 'none') + '"' + stroke + '/></g>',
         outlined: false,
       }

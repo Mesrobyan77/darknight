@@ -1,3 +1,4 @@
+import { notifyNewOrder } from '../../services/notify.service.js'
 import { Types } from 'mongoose'
 import { badRequest, unprocessable } from '../../lib/errors.js'
 import { createLogger } from '../../lib/logger.js'
@@ -139,6 +140,7 @@ export async function createOrder(input: CheckoutInput, req: Requester) {
   await Cart.updateOne({ _id: cartDoc._id }, { $set: { items: [] } })
 
   const payment = await initiatePayment(order, input)
+  void notifyNewOrder({ id: String(order._id), orderNumber, total: totals.total })
   log.info('created order ' + orderNumber + ' for ' + totals.total + ' AMD')
 
   return {

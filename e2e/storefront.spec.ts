@@ -8,7 +8,7 @@ test('home: hero, tiles, printable products, steps, no console errors', async ({
   await page.goto('/')
   await expect(page.getByTestId('announcement')).toBeVisible()
   await expect(page.getByTestId('home-hero').getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.locator('.sf-tile')).toHaveCount(3)
+  await expect(page.locator('.kind')).toHaveCount(3)
   await expect(page.getByTestId('design-card').first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'How to order' })).toBeVisible()
   // Every image on the page must actually have loaded: no broken photos.
@@ -18,17 +18,33 @@ test('home: hero, tiles, printable products, steps, no console errors', async ({
   expect(problems).toEqual([])
 })
 
-test('hero: garments hang from a rail, text only on hover', async ({ page }) => {
+test('hero: a typed word and a drawing go onto the shirt and on into the studio', async ({ page }) => {
   await page.goto('/')
-  const cards = page.getByTestId('hero-card')
-  await expect(cards).toHaveCount(3)
-  const first = cards.first()
-  const info = first.locator('.sf-hang__info')
-  await expect(info).toHaveCSS('opacity', '0')
-  await first.hover({ force: true })
-  await expect(info).toHaveCSS('opacity', '1')
-  await expect(info.locator('strong')).not.toBeEmpty()
-  await first.click({ force: true })
+  const hero = page.getByTestId('home-hero')
+  await expect(hero.locator('.tee text')).toHaveText('Yerevan')
+  await page.getByTestId('tryon-word').fill('Ani 25')
+  await expect(hero.locator('.tee text')).toHaveText('Ani 25')
+  await hero.getByRole('button', { name: 'Heart' }).click()
+  await expect(hero).toHaveAttribute('data-paper', 'rose')
+  await page.getByTestId('tryon-continue').click()
+  await expect(page).toHaveURL(/\/studio\/apex-t-shirt$/)
+  // The drawing and the word arrive as two separate, editable pieces.
+  await page.getByRole('tab', { name: 'Layers' }).click()
+  await expect(page.locator('.studio__left').getByText('Ani 25').first()).toBeVisible()
+  await expect(page.locator('.stage__area')).toHaveAttribute('data-empty', 'false')
+})
+
+test('home: a ready design opens in the studio already on the shirt', async ({ page }) => {
+  await page.goto('/')
+  await page.getByTestId('ready-design').first().click()
+  await expect(page).toHaveURL(/\/studio\/apex-t-shirt$/)
+  await expect(page.locator('.stage__area')).toHaveAttribute('data-empty', 'false')
+})
+
+test('home: photo cards managed in the admin link to the shop', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByTestId('hero-card')).toHaveCount(3)
+  await page.getByTestId('hero-card').first().click()
   await expect(page).toHaveURL(/\/shop\//)
 })
 
@@ -77,4 +93,11 @@ test('mobile home has no horizontal scroll @mobile', async ({ page }) => {
   await expect(page.getByTestId('home-hero')).toBeVisible()
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)
   expect(overflow).toBeLessThanOrEqual(1)
+})
+
+test('footer shows only contacts the shop has filled in', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.locator('footer')).toBeVisible()
+  await expect(page.locator('footer')).not.toContainText('77 000 000')
+  await expect(page.locator('footer a[href="tel:"], footer a[href="mailto:"]')).toHaveCount(0)
 })

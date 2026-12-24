@@ -14,7 +14,6 @@ import { ThemeToggle, LocaleToggle } from './Toggles'
 const NAV = [
   { to: '/shop', key: 'nav.shop' },
   { to: '/studio', key: 'nav.create' },
-  { to: '/collections', key: 'nav.collections' },
   { to: '/story', key: 'nav.story' },
 ] as const
 
@@ -91,18 +90,23 @@ export default function Header() {
       <header className="header" data-scrolled={scrolled} data-hidden={hidden}>
         <div className="shell header__bar">
           <Link to="/" className="logo" aria-label="DARKNIGHT.AM home">
-            DARKNIGHT<span className="logo__dot">.AM</span>
+            darknight<span className="logo__dot">.am</span>
           </Link>
 
           <nav className="header__nav" aria-label="Main">
-            {NAV.map((item) => (
+            {NAV.filter((item) => item.to !== '/studio').map((item) => (
               <NavLink key={item.to} to={item.to}>
                 {t(item.key)}
               </NavLink>
             ))}
+            <NavLink to="/p/how-to-order">{isHy ? 'Ինչպես պատվիրել' : 'How to order'}</NavLink>
+            <NavLink to="/track">{isHy ? 'Իմ պատվերը' : 'Track an order'}</NavLink>
           </nav>
 
           <div className="header__actions">
+            <Link to="/studio" className="btn btn--primary header__cta">
+              {isHy ? 'Ստեղծել' : 'Create'}
+            </Link>
             <Link
               to="/cart"
               className="icon-btn"
@@ -133,27 +137,16 @@ export default function Header() {
           </div>
         </div>
       </header>
-      <nav className="sf-subnav" aria-label={isHy ? 'Կատեգորիաներ' : 'Categories'}>
-        <div className="shell">
-          <Link to="/shop?audience=WOMEN">{isHy ? 'Կանանց' : 'Women'}</Link>
-          <Link to="/shop?audience=MEN">{isHy ? 'Տղամարդկանց' : 'Men'}</Link>
-          <Link to="/shop?audience=KIDS">{isHy ? 'Մանկական' : 'Kids'}</Link>
-          <Link to="/shop/t-shirts">{isHy ? 'Շապիկներ' : 'T-shirts'}</Link>
-          <Link to="/shop/hoodies">{isHy ? 'Հուդիներ' : 'Hoodies'}</Link>
-          <Link to="/shop?printable=true">{isHy ? 'Տպագրվող' : 'Printable'}</Link>
-          <Link to="/p/how-to-order">{isHy ? 'Ինչպես պատվիրել' : 'How to order'}</Link>
-        </div>
-      </nav>
 
       <AnimatePresence>
         {menuOpen && (
           <motion.div
             id="main-menu"
             className="menu"
-            initial={{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
-            animate={{ opacity: 1, clipPath: 'inset(0 0 0% 0)' }}
-            exit={{ opacity: 0, clipPath: 'inset(0 0 100% 0)' }}
-            transition={{ duration: 0.42, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: -16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -16 }}
+            transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
           >
             <nav className="menu__list" aria-label="Mobile">
               {NAV.map((item, index) => (
@@ -164,13 +157,17 @@ export default function Header() {
                   transition={{ delay: 0.08 + index * 0.05, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                 >
                   <Link to={item.to} className="menu__link" lang={locale}>
-                    <span className="menu__index">0{index + 1}</span>
                     {t(item.key)}
                   </Link>
                 </motion.div>
               ))}
             </nav>
 
+            <nav className="menu__more" aria-label={isHy ? 'Ավելին' : 'More'}>
+              <Link to="/p/how-to-order">{isHy ? 'Ինչպես պատվիրել' : 'How to order'}</Link>
+              <Link to="/track">{isHy ? 'Իմ պատվերը' : 'Track an order'}</Link>
+              <Link to="/collections">{t('nav.collections')}</Link>
+            </nav>
             <div className="menu__footer">
               <Link to={user ? '/account' : '/login'} className="btn btn--ghost btn--block">
                 {user ? t('account.title') : t('auth.login')}

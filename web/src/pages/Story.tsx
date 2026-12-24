@@ -2,7 +2,7 @@ import { Link } from 'react-router-dom'
 
 import { useI18n } from '../lib/i18n'
 import { Seo } from '../components/ui/Feedback'
-import { Grain, Reveal } from '../components/ui/Reveal'
+import { Reveal } from '../components/ui/Reveal'
 import { IconArrowRight } from '../components/ui/Icons'
 
 export default function Story() {
@@ -47,44 +47,44 @@ export default function Story() {
     ? [
         {
           n: '01',
-          h: 'ԵՐԵՎԱՆ, ԳԻՇԵՐԸ',
+          h: 'Երևան, գիշերը',
           p: 'Darknight-ը սկսվեց մի պարզ բանից՝ քաղաքում վաճառվող հագուստը մերը չէր։ Ուրիշի գաղափարը, ուրիշի տառատեսակը, ուրիշի լեզուն։',
         },
         {
           n: '02',
-          h: 'ՀԱՅԵՐԵՆ ՏԱՌԱՏԵՍԱԿ',
+          h: 'Հայերեն տառատեսակ',
           p: 'Հայերենը ոչ թե դեկորացիա է, այլ հիմք։ Ստուդիան աշխատում է հայերեն Unicode-ով ամբողջությամբ՝ էկրանից մինչև 300 DPI տպագրական ֆայլ։',
         },
         {
           n: '03',
-          h: 'ՎԵԿՏՈՐԸ ՄՆՈՒՄ Է ՎԵԿՏՈՐ',
+          h: 'Վեկտորը մնում է վեկտոր',
           p: 'Եթե բեռնում ես SVG, այն մնում է վեկտոր։ Եթե գրում ես տեքստ, այն մնում է տեքստ։ Ոչինչ չի վերածվում սքրինշոթի ճանապարհին։',
         },
         {
           n: '04',
-          h: 'ՏՊԱԳՐՈՒԹՅՈՒՆ, ՈՉ ԽՈՍՏՈՒՄ',
+          h: 'Տպագրություն, ոչ խոստում',
           p: 'Յուրաքանչյուր պատվեր անցնում է իրական ստուգում՝ լուծաչափ, տպագրական տարածք, տառատեսակների առկայություն։ Եթե ինչ-որ բան կարգին չէ, մենք ասում ենք։',
         },
       ]
     : [
         {
           n: '01',
-          h: 'YEREVAN, AT NIGHT',
+          h: 'Yerevan, at night',
           p: 'Darknight started from something simple: the clothing sold in this city was not ours. Someone else idea, someone else typeface, someone else language.',
         },
         {
           n: '02',
-          h: 'ARMENIAN TYPE',
+          h: 'Armenian type',
           p: 'Armenian is the foundation, not decoration. The studio handles Armenian Unicode end to end, from the screen to the 300 DPI production file.',
         },
         {
           n: '03',
-          h: 'VECTORS STAY VECTORS',
+          h: 'Vectors stay vectors',
           p: 'Upload an SVG and it stays an SVG. Set text and it stays text. Nothing is flattened into a screenshot along the way.',
         },
         {
           n: '04',
-          h: 'PRINTING, NOT PROMISES',
+          h: 'Printing, not promises',
           p: 'Every order is really validated: resolution, print area, font availability. If something will not print well, we say so before it is made.',
         },
       ]
@@ -102,21 +102,19 @@ export default function Story() {
       />
 
       <section className="story-hero">
-        <Grain className="hero__grain" opacity={0.35} />
         <div className="shell">
-          <p className="eyebrow mb-5">{isHy ? 'ՊԱՏՄՈՒԹՅՈՒՆ' : 'STORY'}</p>
           <h1 className="story-hero__title" lang={locale}>
             {isHy ? (
               <>
-                ԳԻՇԵՐԸ
+                Գիշերը
                 <br />
-                ՄԵՐՆ Է
+                մերն է
               </>
             ) : (
               <>
-                THE NIGHT
+                The night
                 <br />
-                IS OURS
+                is ours
               </>
             )}
           </h1>

@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 
 import { api } from '../lib/api'
+import { useContent } from '../lib/content'
 import { useI18n } from '../lib/i18n'
 import { formatDateTime, formatPrice } from '../lib/format'
 import type { OrderStatus, TrackingStep } from '../lib/types'
@@ -29,6 +30,7 @@ export default function Track() {
   const { token } = useParams()
   const navigate = useNavigate()
   const { t, locale, isHy } = useI18n()
+  const contact = useContent().content?.contact
   const [input, setInput] = useState('')
 
   const query = useQuery({
@@ -101,9 +103,9 @@ export default function Track() {
           </h1>
           <p className="meta mt-3">
             {formatDateTime(order.createdAt, locale)}
-            <span className="slash">//</span>
+            <span className="slash">·</span>
             {order.itemCount} {isHy ? 'ապրանք' : 'items'}
-            <span className="slash">//</span>
+            <span className="slash">·</span>
             {formatPrice(order.total, locale)}
           </p>
         </header>
@@ -137,7 +139,7 @@ export default function Track() {
         )}
 
         <section className="mt-8">
-          <h2 className="panel-title mb-4">{isHy ? 'ԱՊՐԱՆՔՆԵՐ' : 'ITEMS'}</h2>
+          <h2 className="panel-title mb-4">{isHy ? 'Ապրանքներ' : 'Items'}</h2>
           <ul className="grid gap-3">
             {items.map((item, index) => (
               <li key={index} className="flex items-center gap-3">
@@ -159,9 +161,11 @@ export default function Track() {
           <Link to="/shop" className="btn btn--ghost">
             {t('cart.continueShopping')}
           </Link>
-          <a href="mailto:hello@darknight.am" className="btn btn--quiet">
-            {isHy ? 'ԳՐԵԼ ՄԵԶ' : 'CONTACT US'}
-          </a>
+          {contact?.phone && (
+            <a href={'tel:' + contact.phone.replace(/\s/g, '')} className="btn btn--quiet">
+              {isHy ? 'Զանգել մեզ' : 'Call us'}
+            </a>
+          )}
         </div>
       </div>
     </div>

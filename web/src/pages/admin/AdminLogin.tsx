@@ -46,8 +46,8 @@ export default function AdminLogin() {
 
         <h1 className="admin-login__title">
           ADMIN LOGIN
-          <span className="slash">//</span>
-          <span lang="hy">ԱԴՄԻՆ ՄՈՒՏՔ</span>
+          <span className="slash">·</span>
+          <span lang="hy">Ադմին մուտք</span>
         </h1>
 
         {error && (
@@ -65,7 +65,7 @@ export default function AdminLogin() {
             inputMode="email"
             autoComplete="username"
             required
-            placeholder={isHy ? 'ԷԼ. ՓՈՍՏ / EMAIL' : 'EMAIL'}
+            placeholder={isHy ? 'Էլ. փոստ / EMAIL' : 'Email'}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
@@ -78,14 +78,14 @@ export default function AdminLogin() {
             type="password"
             autoComplete="current-password"
             required
-            placeholder={isHy ? 'ԳԱՂՏՆԱԲԱՌ / PASSWORD' : 'PASSWORD'}
+            placeholder={isHy ? 'Գաղտնաբառ / PASSWORD' : 'Password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
 
         <button type="submit" className="btn btn--primary btn--lg btn--block" data-busy={busy} disabled={busy}>
-          SIGN IN <span className="slash">//</span> <span lang="hy">ՄՈՒՏՔ</span>
+          SIGN IN <span className="slash">·</span> <span lang="hy">Մուտք</span>
         </button>
 
         <Link to="/" className="link meta justify-self-center inline-flex items-center gap-2">
@@ -94,7 +94,7 @@ export default function AdminLogin() {
         </Link>
 
         <p className="admin-login__foot">
-          © DARKNIGHT.AM <span className="slash">//</span> <span lang="hy">ԱՇԽԱՏԱԿԱԶՄԻ ՄՈՒՏՔ</span>
+          © DARKNIGHT.AM <span className="slash">·</span> <span lang="hy">Աշխատակազմի մուտք</span>
         </p>
       </form>
     </div>

@@ -3,8 +3,6 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import Header from './components/layout/Header'
 import Footer from './components/layout/Footer'
-import Cursor from './components/ui/Cursor'
-import { PageTransition, ScrollProgress } from './components/ui/PageTransition'
 import { LoadingState, Toaster } from './components/ui/Feedback'
 import ConfirmHost from './components/ui/ConfirmHost'
 import { useAuthStore } from './store/auth'
@@ -107,7 +105,6 @@ function RequireStaff({ children }: { children: React.ReactNode }) {
 function Storefront({ children }: { children: React.ReactNode }) {
   return (
     <>
-      <ScrollProgress />
       <Header />
       <main id="main">{children}</main>
       <Footer />
@@ -116,16 +113,14 @@ function Storefront({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const { t } = useI18n()
+  const { isHy } = useI18n()
 
   return (
     <>
       <a className="skip-link" href="#main">
-        {t('common.next')}
+        {isHy ? 'Անցնել բովանդակությանը' : 'Skip to content'}
       </a>
       <ScrollReset />
-      <PageTransition />
-      <Cursor />
 
       <Suspense fallback={<LoadingState />}>
         <Routes>

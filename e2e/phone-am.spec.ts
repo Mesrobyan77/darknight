@@ -15,8 +15,8 @@ test('phone, Armenian: text to cart, then edit without a duplicate', async ({ pa
   await page.goto('/studio/apex-t-shirt')
   await expect(page.getByTestId('studio-howto')).toBeVisible()
   await inside(page, '.studio__hint')
-  await expect(page.locator('.stage__area-label')).toContainText('սմ')
-  await expect(page.locator('.side-switch')).toHaveCount(0) // one printable side, nothing to switch
+  await expect(page.locator('.stage__area-label')).toContainText('Տպիր ցանկացած տեղում')
+  await expect(page.locator('.side-switch button')).toHaveCount(2) // front and back
 
   const dock = page.locator('.dock button')
   await dock.nth(1).tap()
@@ -32,7 +32,7 @@ test('phone, Armenian: text to cart, then edit without a duplicate', async ({ pa
   await inside(page, '.studio__top .btn')
 
   // Dark ink on a white shirt.
-  await dock.nth(4).tap()
+  await dock.nth(5).tap()
   await expect(page.locator('.sheet [aria-label="Սև"]')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('.sheet .icon-btn').first().tap()
   await expect(page.locator('.sheet')).toHaveCount(0)
@@ -52,7 +52,7 @@ test('phone, Armenian: text to cart, then edit without a duplicate', async ({ pa
   // Editing survives a hard reload, keeps the garment and size, and replaces the line.
   await page.locator('.cart-line a[href*="/studio/design/"]').tap()
   await page.reload()
-  await expect(page.locator('.studio__title strong')).toHaveText(/APEX/)
+  await expect(page.locator('.studio__title strong')).toHaveText(/apex/i)
   await expect(page.locator('.studio__title span').first()).toContainText('M')
   await page.locator('.studio__purchase-mobile .btn--primary').tap()
   await review.getByTestId('review-confirm').tap()
@@ -62,10 +62,10 @@ test('phone, Armenian: text to cart, then edit without a duplicate', async ({ pa
 
 test('phone: a shape is visible on the shirt and the sheet closes', async ({ page }) => {
   await page.goto('/studio/apex-t-shirt')
-  await page.locator('.dock button').nth(2).tap()
+  await page.locator('.dock button').nth(3).tap()
   await page.locator('.sheet .element').first().tap()
   await expect(page.locator('.sheet')).toHaveCount(0)
-  await page.locator('.dock button').nth(4).tap()
+  await page.locator('.dock button').nth(5).tap()
   await expect(page.locator('.sheet [aria-label="Սև"]')).toHaveAttribute('aria-pressed', 'true')
 })
 
@@ -119,8 +119,8 @@ test('phone, Armenian: own picture to a placed cash order', async ({ page }) => 
   await page.locator('.field', { hasText: /^Շենք/ }).locator('input').fill('1')
   await place.tap()
   await expect(page).toHaveURL(/\/checkout\/complete/)
-  await expect(page.locator('main')).toContainText('ՊԱՏՎԵՐՆ ԸՆԴՈՒՆՎԱԾ Է')
+  await expect(page.locator('main')).toContainText('Պատվերն ընդունված է')
   await page.goto('/track/' + new URL(page.url()).searchParams.get('token'))
-  await expect(page.locator('main')).toContainText(/APEX/)
+  await expect(page.locator('main')).toContainText(/apex/i)
   expect(problems).toEqual([])
 })

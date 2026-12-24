@@ -1,3 +1,4 @@
+import { homeSpot, moveArtwork, type HomeSpot } from '../lib/garments'
 import { create } from 'zustand'
 import {
   constrainToPrintArea,
@@ -8,7 +9,7 @@ import {
 } from '../lib/design'
 import type { ColorGroup, GarmentSide, PrintAreaSpec, Product, SizeOption } from '../lib/types'
 
-type SideKey = 'FRONT' | 'BACK'
+export type SideKey = 'FRONT' | 'BACK'
 
 interface Snapshot {
   FRONT: DesignObject[]
@@ -132,7 +133,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   future: [],
 
   loadProduct: (product, options) => {
+    // Changing the garment keeps the artwork: it moves to the same place on the new chest.
+    const before = {} as Record<SideKey, HomeSpot | null>
+    for (const side of ['FRONT', 'BACK'] as const) {
+      const area = get().printArea(side)
+      before[side] = area && homeSpot(area, get().mockupUrl(side))
+    }
+    const changed = get().product && get().product!.id !== product.id
     set({
+      ...(changed ? { designId: null, past: [], future: [], selectedId: null, side: 'FRONT' as SideKey } : {}),
       product,
       colorIndex: options?.colorIndex ?? 0,
       // Default to the first size that is actually purchasable.
@@ -141,6 +150,14 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       // A restored design keeps the name it was saved under.
       designName: get().designId ? get().designName : product.name + ' — custom',
     })
+    if (!changed) return
+    const objects = { ...get().objects }
+    for (const side of ['FRONT', 'BACK'] as const) {
+      const area = get().printArea(side)
+      const from = before[side]
+      if (from && area) objects[side] = moveArtwork(objects[side], from, homeSpot(area, get().mockupUrl(side)))
+    }
+    set({ objects })
   },
 
   loadDesign: ({ designId, name, front, back, printConfiguration }) => {
@@ -317,8 +334,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const width = object.width * object.scaleX
     const height = object.height * object.scaleY
     const patch: Partial<DesignObject> = {}
-    if (axis === 'x' || axis === 'both') patch.x = (area.widthPx - width) / 2
-    if (axis === 'y' || axis === 'both') patch.y = (area.heightPx - height) / 2
+    const home = homeSpot(area, get().mockupUrl())
+    if (axis === 'x' || axis === 'both') patch.x = home.cx - width / 2
+    if (axis === 'y' || axis === 'both') patch.y = home.cy - height / 2
     get().updateObject(id, patch)
   },
 

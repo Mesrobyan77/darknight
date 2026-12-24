@@ -95,43 +95,35 @@ export default function Shop() {
         }}
       />
 
-      <div className="shop">
-        <nav className="sf-tabs" aria-label={isHy ? 'Ում համար' : 'Audience'} data-testid="audience-tabs">
-          {([['', isHy ? 'Բոլորը' : 'All'], ['WOMEN', isHy ? 'Կանանց' : 'Women'], ['MEN', isHy ? 'Տղամարդկանց' : 'Men'], ['KIDS', isHy ? 'Մանկական' : 'Kids']] as const).map(([value, label]) => (
-            <a
-              key={value}
-              href="#"
-              aria-current={(filters.filters.audience ?? '') === value}
-              onClick={(e) => {
-                e.preventDefault()
-                filters.setParam('audience', value || undefined)
-              }}
-            >
-              {label}
-            </a>
-          ))}
+      <nav className="sf-tabs" aria-label={isHy ? 'Ում համար' : 'Audience'} data-testid="audience-tabs">
+        {([['', isHy ? 'Բոլորը' : 'All'], ['WOMEN', isHy ? 'Կանանց' : 'Women'], ['MEN', isHy ? 'Տղամարդկանց' : 'Men'], ['KIDS', isHy ? 'Մանկական' : 'Kids']] as const).map(([value, label]) => (
           <a
+            key={value}
             href="#"
-            aria-current={Boolean(filters.filters.printable)}
+            aria-current={(filters.filters.audience ?? '') === value}
             onClick={(e) => {
               e.preventDefault()
-              filters.setParam('printable', filters.filters.printable ? undefined : 'true')
+              filters.setParam('audience', value || undefined)
             }}
           >
-            {isHy ? 'Տպագրվող' : 'Printable'}
+            {label}
           </a>
-        </nav>
+        ))}
+        <a
+          href="#"
+          aria-current={Boolean(filters.filters.printable)}
+          onClick={(e) => {
+            e.preventDefault()
+            filters.setParam('printable', filters.filters.printable ? undefined : 'true')
+          }}
+        >
+          {isHy ? 'Տպագրվող' : 'Printable'}
+        </a>
+      </nav>
+
+      <div className="shop">
         <header className="shop__head">
           <div>
-            <p className="eyebrow mb-2">
-              {isHy ? 'ԿԱՏԱԼՈԳ' : 'CATALOGUE'}
-              {activeCategory && (
-                <>
-                  <span className="slash">//</span>
-                  {pick(activeCategory, 'name')}
-                </>
-              )}
-            </p>
             <h1 className="shop__title" lang={locale}>
               {title}
             </h1>

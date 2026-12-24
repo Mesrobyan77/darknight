@@ -1,6 +1,6 @@
 import type { DesignSnapshot } from '../models/OrderItem.js'
 import type { GarmentSide } from '../types/enums.js'
-import { objectBounds } from '../services/designValidation.service.js'
+import { isOffGarment, objectBounds } from '../services/designValidation.service.js'
 import { assessPrintQuality } from '../lib/image.js'
 import type { ExportOutput } from './adapters/types.js'
 
@@ -40,8 +40,15 @@ export function validateExport(
   add(
     'dimensions',
     'Correct production dimensions',
-    output.widthPx === canvas.width && output.heightPx === canvas.height,
-    output.widthPx + ' x ' + output.heightPx + ' px',
+    output.region
+      ? Math.abs(output.widthPx - (output.region.widthMm / 25.4) * output.region.dpi) <= 1.5 &&
+          Math.abs(output.heightPx - (output.region.heightMm / 25.4) * output.region.dpi) <= 1.5
+      : output.widthPx === canvas.width && output.heightPx === canvas.height,
+    output.widthPx + ' x ' + output.heightPx + ' px' +
+      (output.region
+        ? ', trimmed to the artwork: ' + (output.region.leftMm / 10).toFixed(1) + ' cm from the left and ' +
+          (output.region.topMm / 10).toFixed(1) + ' cm from the top of the garment, ' + output.region.dpi + ' DPI'
+        : ''),
   )
 
   const expectedDpi = area ? Math.round((canvas.width / (area.widthMm / 25.4)) * 10) / 10 : requestedDpi
@@ -60,13 +67,10 @@ export function validateExport(
   )
 
   const objects = canvas.objects.filter((o) => !o.hidden)
-  const outside = objects.filter((o) => {
-    const b = objectBounds(o)
-    return b.x < -0.5 || b.y < -0.5 || b.x + b.width > canvas.width + 0.5 || b.y + b.height > canvas.height + 0.5
-  })
+  const outside = objects.filter((o) => isOffGarment(o, canvas.width, canvas.height))
   add(
     'bounds',
-    'All objects inside the print area',
+    'All objects on the garment',
     outside.length === 0,
     outside.length ? outside.length + ' object(s) outside' : undefined,
   )

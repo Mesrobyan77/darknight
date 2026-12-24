@@ -150,7 +150,7 @@ async function seed(): Promise<void> {
     const cacheKey = (p.kids ? 'kids:' : '') + kind + ':' + colorKey
     const hit = baseCache.get(cacheKey)
     if (hit) return hit
-    const value = await publishBase(kind, spots)
+    const value = await publishBase(spots)
     baseCache.set(cacheKey, value)
     return value
   }
@@ -218,7 +218,7 @@ async function seed(): Promise<void> {
         enabled: printable,
         sides: ['FRONT', 'BACK'],
         dpi: 300,
-        printAreas: { FRONT: areas.FRONT, BACK: areas.BACK },
+        printAreas: { FRONT: primaryBase?.areas.FRONT ?? areas.FRONT, BACK: primaryBase?.areas.BACK ?? areas.BACK },
         pricingRules: {
           frontPrint: seedProduct.type === 'HOODIE' ? 2500 : 2000,
           backPrint: seedProduct.type === 'HOODIE' ? 3000 : 2500,

@@ -19,7 +19,8 @@ async function main(): Promise<void> {
   const port = Number(process.env.DEV_MONGO_PORT ?? 27017)
 
   const server = await MongoMemoryServer.create({
-    instance: { port, dbPath, storageEngine: 'wiredTiger', dbName: 'darknight' },
+    // A busy computer can need well over the default ten seconds.
+    instance: { launchTimeout: 90_000, port, dbPath, storageEngine: 'wiredTiger', dbName: 'darknight' },
   })
 
   log.info('development MongoDB ready at ' + server.getUri())

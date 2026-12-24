@@ -23,7 +23,7 @@ export default function Users() {
   const queryClient = useQueryClient()
   const currentUser = useAuthStore((s) => s.user)
 
-  useAdminPage({ title: 'USERS', titleHy: 'ՕԳՏԱՏԵՐԵՐ', crumbs: ['DASHBOARD', 'USERS'] }, [])
+  useAdminPage({ title: 'Users', titleHy: 'Օգտատերեր', crumbs: ['Dashboard', 'Users'] }, [])
 
   const query = useQuery({
     queryKey: ['admin', 'users'],
@@ -66,8 +66,8 @@ export default function Users() {
                     {user.email}
                     {user.lastLoginAt && (
                       <>
-                        <span className="slash">//</span>
-                        {isHy ? 'ՎԵՐՋԻՆ ՄՈՒՏՔ ' : 'LAST LOGIN '}
+                        <span className="slash">·</span>
+                        {isHy ? 'Վերջին մուտք ' : 'Last login '}
                         {formatDateTime(user.lastLoginAt, locale)}
                       </>
                     )}
@@ -76,7 +76,7 @@ export default function Users() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className={'badge ' + (user.role === 'ADMIN' ? 'badge--solid' : '')}>{user.role}</span>
                   <span className={'badge ' + (user.isActive ? 'badge--ok' : 'badge--danger')}>
-                    {user.isActive ? (isHy ? 'ԱԿՏԻՎ' : 'ACTIVE') : isHy ? 'ԱՆԱԿՏԻՎ' : 'DISABLED'}
+                    {user.isActive ? (isHy ? 'Ակտիվ' : 'Active') : isHy ? 'Անակտիվ' : 'Disabled'}
                   </span>
                 </div>
               </div>
@@ -84,7 +84,7 @@ export default function Users() {
               <div className="chart-card__body grid gap-4">
                 <div className="flex flex-wrap items-end gap-3">
                   <label className="field">
-                    <span className="field__label">{isHy ? 'ԴԵՐ' : 'ROLE'}</span>
+                    <span className="field__label">{isHy ? 'Դեր' : 'Role'}</span>
                     <select
                       className="select w-auto"
                       value={user.role}
@@ -118,7 +118,7 @@ export default function Users() {
                 </div>
 
                 <div>
-                  <p className="field__label mb-2">{isHy ? 'ԹՈՒՅԼՏՎՈՒԹՅՈՒՆՆԵՐ' : 'PERMISSIONS'}</p>
+                  <p className="field__label mb-2">{isHy ? 'Թույլտվություններ' : 'Permissions'}</p>
                   <div className="flex flex-wrap gap-2">
                     {availablePermissions.map((permission) => {
                       const granted = user.permissions.includes(permission)

@@ -65,7 +65,7 @@ export default function Designs() {
           {designs.length} {isHy ? 'դիզայն' : designs.length === 1 ? 'design' : 'designs'}
         </p>
         <Link to="/studio" className="btn btn--primary btn--sm">
-          {isHy ? 'ՆՈՐ ԴԻԶԱՅՆ' : 'NEW DESIGN'}
+          {isHy ? 'Նոր դիզայն' : 'New design'}
         </Link>
       </div>
 
@@ -76,7 +76,7 @@ export default function Designs() {
               {design.preview?.front || design.preview?.back ? (
                 <img src={design.preview.front ?? design.preview.back} alt={design.name} loading="lazy" />
               ) : (
-                <span className="design-card__empty">{isHy ? 'ԱՌԱՆՑ ՆԱԽԱԴԻՏՄԱՆ' : 'NO PREVIEW'}</span>
+                <span className="design-card__empty">{isHy ? 'Առանց նախադիտման' : 'No preview'}</span>
               )}
             </Link>
 
@@ -86,13 +86,13 @@ export default function Designs() {
               </h3>
               <p className="meta">
                 {design.product?.name}
-                <span className="slash">//</span>
+                <span className="slash">·</span>
                 {design.objectCount ?? 0} {isHy ? 'տարր' : 'objects'}
               </p>
               <p className="meta">{formatRelative(design.updatedAt, locale)}</p>
 
               {design.status === 'ORDERED' && (
-                <span className="badge badge--ok w-fit">{isHy ? 'ՊԱՏՎԻՐՎԱԾ' : 'ORDERED'}</span>
+                <span className="badge badge--ok w-fit">{isHy ? 'Պատվիրված' : 'Ordered'}</span>
               )}
 
               <div className="design-card__actions">

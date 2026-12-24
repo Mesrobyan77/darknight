@@ -17,6 +17,7 @@ for (const path of PAGES) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
     await page.waitForTimeout(500)
+    await expect(page.locator('main, .studio').first()).toBeVisible() // a blank page must not pass
     const cut = await page.evaluate(() => {
       const scrolls = (el: Element | null): boolean => {
         for (let e = el; e && e !== document.body; e = e.parentElement) {

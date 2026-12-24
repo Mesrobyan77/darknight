@@ -76,7 +76,7 @@ function Row({ children, onRemove, onUp, onDown, name }: { children: React.React
 export default function Content() {
   const { isHy } = useI18n()
   const queryClient = useQueryClient()
-  useAdminPage({ title: 'CONTENT', titleHy: 'ԲՈՎԱՆԴԱԿՈՒԹՅՈՒՆ', crumbs: ['DASHBOARD', 'CONTENT'] }, [])
+  useAdminPage({ title: 'Content', titleHy: 'Բովանդակություն', crumbs: ['Dashboard', 'Content'] }, [])
 
   const query = useQuery({
     queryKey: ['admin', 'content'],
@@ -108,12 +108,12 @@ export default function Content() {
       <div className="flex items-center justify-between gap-3">
         <p className="meta">{T('Խանութի էջերի տեքստերն ու նկարները։ Փոփոխությունները հայտնվում են անմիջապես։', 'Storefront text and imagery. Changes go live immediately.')}</p>
         <button type="button" className="btn btn--primary" onClick={() => save.mutate()} disabled={save.isPending} data-testid="content-save">
-          {T('ՊԱՀՊԱՆԵԼ ԱՄԵՆ ԻՆՉ', 'SAVE ALL')}
+          {T('Պահպանել ամեն ինչ', 'Save all')}
         </button>
       </div>
 
       <section className="chart-card">
-        <div className="chart-card__head"><h2 className="chart-card__title">{T('ԳԱՐՈՒՆ ՀՂՈՒՄ', 'Announcement bar')}</h2></div>
+        <div className="chart-card__head"><h2 className="chart-card__title">{T('Գարուն հղում', 'Announcement bar')}</h2></div>
         <div className="chart-card__body grid gap-4">
           <label className="check">
             <input type="checkbox" checked={c.announcement.enabled} onChange={(e) => upd('announcement', { ...c.announcement, enabled: e.target.checked })} />
@@ -125,28 +125,25 @@ export default function Content() {
       </section>
 
       <section className="chart-card">
-        <div className="chart-card__head"><h2 className="chart-card__title">{T('ԳԼԽԱՎՈՐ ՎԵՐՆԱԳԻՐ', 'Hero heading')}</h2></div>
+        <div className="chart-card__head"><h2 className="chart-card__title">{T('Գլխավոր վերնագիր', 'Hero heading')}</h2></div>
         <div className="chart-card__body grid gap-4">
           <LField label={T('Վերնագիր', 'Title')} value={c.heroIntro.title} onChange={(v) => upd('heroIntro', { ...c.heroIntro, title: v })} />
           <LField label={T('Նկարագրություն', 'Subtitle')} rows={2} value={c.heroIntro.subtitle} onChange={(v) => upd('heroIntro', { ...c.heroIntro, subtitle: v })} />
-          <LField label={T('Կոճակ', 'Button')} value={c.heroIntro.ctaLabel} onChange={(v) => upd('heroIntro', { ...c.heroIntro, ctaLabel: v })} />
           <Text label={T('Կոճակի հղում', 'Button link')} value={c.heroIntro.ctaLink} onChange={(v) => upd('heroIntro', { ...c.heroIntro, ctaLink: v })} />
         </div>
       </section>
 
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{T('ԿԱԽԱՐԴՎԱԾ ՔԱՐՏԵՐ (նկարի վրա տեքստ չկա, երևում է hover-ի ժամանակ)', 'Hanging cards (no text on the photo; shown on hover)')}</h2>
-          <button type="button" className="btn btn--sm" onClick={() => upd('hero', [...c.hero, { image: '', eyebrow: emptyL(), title: emptyL(), subtitle: emptyL(), ctaLabel: emptyL(), ctaLink: '/shop' }])}>+ ADD</button>
+          <h2 className="chart-card__title">{T('Լուսանկարներ գլխավոր էջում', 'Photo cards on the home page')}</h2>
+          <button type="button" className="btn btn--sm" onClick={() => upd('hero', [...c.hero, { image: '', eyebrow: emptyL(), title: emptyL(), subtitle: emptyL(), ctaLabel: emptyL(), ctaLink: '/shop' }])}>+ {T('Ավելացնել', 'Add')}</button>
         </div>
         <div className="chart-card__body grid gap-5">
           {c.hero.map((s, i) => (
             <Row key={i} name={'hero-' + i} onRemove={() => upd('hero', c.hero.filter((_, j) => j !== i))} onUp={() => upd('hero', move(c.hero, i, Math.max(0, i - 1)))} onDown={() => upd('hero', move(c.hero, i, Math.min(c.hero.length - 1, i + 1)))}>
               <ImageField label={T('Նկար', 'Image')} value={s.image} onChange={(v) => upd('hero', c.hero.map((x, j) => (j === i ? { ...x, image: v } : x)))} />
-              <LField label={T('Վերնագիր', 'Eyebrow')} value={s.eyebrow} onChange={(v) => upd('hero', c.hero.map((x, j) => (j === i ? { ...x, eyebrow: v } : x)))} />
               <LField label={T('Գլխավոր տեքստ', 'Title')} value={s.title} onChange={(v) => upd('hero', c.hero.map((x, j) => (j === i ? { ...x, title: v } : x)))} />
               <LField label={T('Նկարագրություն', 'Subtitle')} rows={2} value={s.subtitle} onChange={(v) => upd('hero', c.hero.map((x, j) => (j === i ? { ...x, subtitle: v } : x)))} />
-              <LField label={T('Կոճակ', 'Button')} value={s.ctaLabel} onChange={(v) => upd('hero', c.hero.map((x, j) => (j === i ? { ...x, ctaLabel: v } : x)))} />
               <Text label={T('Կոճակի հղում', 'Button link')} value={s.ctaLink} onChange={(v) => upd('hero', c.hero.map((x, j) => (j === i ? { ...x, ctaLink: v } : x)))} />
             </Row>
           ))}
@@ -155,8 +152,8 @@ export default function Content() {
 
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{T('ԿԱՏԵԳՈՐԻԱՅԻ ՔԱՐՏԵՐ', 'Category tiles')}</h2>
-          <button type="button" className="btn btn--sm" onClick={() => upd('tiles', [...c.tiles, { image: '', title: emptyL(), link: '/shop' }])}>+ ADD</button>
+          <h2 className="chart-card__title">{T('Կատեգորիայի քարտեր', 'Category tiles')}</h2>
+          <button type="button" className="btn btn--sm" onClick={() => upd('tiles', [...c.tiles, { image: '', title: emptyL(), link: '/shop' }])}>+ {T('Ավելացնել', 'Add')}</button>
         </div>
         <div className="chart-card__body grid gap-5">
           {c.tiles.map((t, i) => (
@@ -172,8 +169,8 @@ export default function Content() {
       {(['steps', 'benefits'] as const).map((key) => (
         <section className="chart-card" key={key}>
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{key === 'steps' ? T('ԻՆՉՊԵՍ ՊԱՏՎԻՐԵԼ', 'How to order') : T('ՄԵՐ ԱՌԱՎԵԼՈՒԹՅՈՒՆՆԵՐԸ', 'Why choose us')}</h2>
-            <button type="button" className="btn btn--sm" onClick={() => upd(key, [...c[key], { title: emptyL(), text: emptyL() }])}>+ ADD</button>
+            <h2 className="chart-card__title">{key === 'steps' ? T('Ինչպես պատվիրել', 'How to order') : T('Մեր առավելությունները', 'Why choose us')}</h2>
+            <button type="button" className="btn btn--sm" onClick={() => upd(key, [...c[key], { title: emptyL(), text: emptyL() }])}>+ {T('Ավելացնել', 'Add')}</button>
           </div>
           <div className="chart-card__body grid gap-5">
             {c[key].map((item, i) => (
@@ -187,9 +184,8 @@ export default function Content() {
       ))}
 
       <section className="chart-card">
-        <div className="chart-card__head"><h2 className="chart-card__title">{T('ՎԵՐՋՆԱԿԱՆ ԿՈՉ', 'Closing call to action')}</h2></div>
+        <div className="chart-card__head"><h2 className="chart-card__title">{T('Վերջնական կոչ', 'Closing call to action')}</h2></div>
         <div className="chart-card__body grid gap-4">
-          <ImageField label={T('Նկար', 'Image')} value={c.cta.image} onChange={(v) => upd('cta', { ...c.cta, image: v })} />
           <LField label={T('Վերնագիր', 'Title')} value={c.cta.title} onChange={(v) => upd('cta', { ...c.cta, title: v })} />
           <LField label={T('Տեքստ', 'Text')} value={c.cta.text} onChange={(v) => upd('cta', { ...c.cta, text: v })} />
           <LField label={T('Կոճակ', 'Button')} value={c.cta.label} onChange={(v) => upd('cta', { ...c.cta, label: v })} />
@@ -198,7 +194,7 @@ export default function Content() {
       </section>
 
       <section className="chart-card">
-        <div className="chart-card__head"><h2 className="chart-card__title">{T('ԿՈՆՏԱԿՏՆԵՐ', 'Contact')}</h2></div>
+        <div className="chart-card__head"><h2 className="chart-card__title">{T('Կոնտակտներ', 'Contact')}</h2></div>
         <div className="chart-card__body grid gap-4">
           <div className="field-grid field-grid--2">
             <Text label={T('Հեռախոս', 'Phone')} value={c.contact.phone} onChange={(v) => upd('contact', { ...c.contact, phone: v })} />
@@ -212,8 +208,8 @@ export default function Content() {
 
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{T('ԷՋԵՐ', 'Pages')}</h2>
-          <button type="button" className="btn btn--sm" data-testid="page-add" onClick={() => upd('pages', [...c.pages, { slug: 'new-page', title: emptyL(), body: emptyL(), published: false }])}>+ ADD</button>
+          <h2 className="chart-card__title">{T('Էջեր', 'Pages')}</h2>
+          <button type="button" className="btn btn--sm" data-testid="page-add" onClick={() => upd('pages', [...c.pages, { slug: 'new-page', title: emptyL(), body: emptyL(), published: false }])}>+ {T('Ավելացնել', 'Add')}</button>
         </div>
         <div className="chart-card__body grid gap-5">
           {c.pages.map((p, i) => (

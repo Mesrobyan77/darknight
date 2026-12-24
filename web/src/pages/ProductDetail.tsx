@@ -128,7 +128,7 @@ export default function ProductDetail() {
         <Link to="/shop" className="link">
           {t('shop.title')}
         </Link>
-        <span className="slash">//</span>
+        <span className="slash">·</span>
         <span className="text-ink">{name}</span>
       </nav>
 
@@ -332,7 +332,7 @@ export default function ProductDetail() {
           </div>
 
           <div>
-            <Accordion title={isHy ? 'ՆԿԱՐԱԳՐՈՒԹՅՈՒՆ' : 'DESCRIPTION'} open>
+            <Accordion title={isHy ? 'Նկարագրություն' : 'Description'} open>
               {pick(product, 'description')}
             </Accordion>
             {(product.materials || product.materialsHy) && (

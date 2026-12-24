@@ -35,7 +35,7 @@ export default function Inventory() {
   const page = Number(params.get('page') ?? 1)
   const lowOnly = params.get('lowOnly') === 'true'
 
-  useAdminPage({ title: 'INVENTORY', titleHy: 'ՊԱՀԵՍՏ', crumbs: ['DASHBOARD', 'INVENTORY'] }, [])
+  useAdminPage({ title: 'Inventory', titleHy: 'Պահեստ', crumbs: ['Dashboard', 'Inventory'] }, [])
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -86,7 +86,7 @@ export default function Inventory() {
       <Toolbar>
         <SearchInput value={search} onChange={setSearch} placeholder={isHy ? 'SKU կամ ապրանք...' : 'SKU or product...'} />
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setParam('search', search.trim())}>
-          {isHy ? 'ՈՐՈՆԵԼ' : 'SEARCH'}
+          {isHy ? 'Որոնել' : 'Search'}
         </button>
         <button
           type="button"
@@ -95,7 +95,7 @@ export default function Inventory() {
           onClick={() => setParam('lowOnly', lowOnly ? '' : 'true')}
         >
           <IconAlert size={13} />
-          {isHy ? 'ՄԻԱՅՆ ՔԻՉ ՊԱՇԱՐ' : 'LOW STOCK ONLY'}
+          {isHy ? 'Միայն քիչ պաշար' : 'Low stock only'}
         </button>
         <span className="meta numeric ml-auto">
           {data.total} {isHy ? 'տարբերակ' : 'variants'}
@@ -105,19 +105,19 @@ export default function Inventory() {
       <DataView
         empty={data.items.length === 0}
         headers={[
-          isHy ? 'ԱՊՐԱՆՔ' : 'PRODUCT',
+          isHy ? 'Ապրանք' : 'Product',
           'SKU',
-          isHy ? 'ԳՈՒՅՆ' : 'COLOR',
-          isHy ? 'ՉԱՓՍ' : 'SIZE',
-          isHy ? 'ՊԱՀԵՍՏ' : 'STOCK',
-          isHy ? 'ԱՄՐԱԳՐՎԱԾ' : 'RESERVED',
-          isHy ? 'ՀԱՍԱՆԵԼԻ' : 'AVAILABLE',
+          isHy ? 'Գույն' : 'Color',
+          isHy ? 'Չափս' : 'Size',
+          isHy ? 'Պահեստ' : 'Stock',
+          isHy ? 'Ամրագրված' : 'Reserved',
+          isHy ? 'Հասանելի' : 'Available',
         ]}
         rows={data.items.map((row) => (
           <tr key={row.id}>
             <td>
               {row.productName}
-              {row.low && <span className="badge badge--warn ml-2">{isHy ? 'ՔԻՉ' : 'LOW'}</span>}
+              {row.low && <span className="badge badge--warn ml-2">{isHy ? 'Քիչ' : 'Low'}</span>}
             </td>
             <td className="meta">{row.sku}</td>
             <td>
@@ -149,27 +149,27 @@ export default function Inventory() {
           <div key={row.id} className="row-card">
             <div className="row-card__head">
               <span className="row-card__id">{row.sku}</span>
-              {row.low && <span className="badge badge--warn">{isHy ? 'ՔԻՉ ՊԱՇԱՐ' : 'LOW STOCK'}</span>}
+              {row.low && <span className="badge badge--warn">{isHy ? 'Քիչ պաշար' : 'Low stock'}</span>}
             </div>
             <p className="text-step--1">{row.productName}</p>
             <p className="cart-line__spec">
               <span className="swatch pointer-events-none" style={{ background: row.colorHex }} aria-hidden="true" />
               {row.color}
-              <span className="slash">//</span>
+              <span className="slash">·</span>
               {row.size}
             </p>
             <dl className="row-card__meta">
               <div>
-                <dt>{isHy ? 'ԱՄՐԱԳՐՎԱԾ' : 'RESERVED'}</dt>
+                <dt>{isHy ? 'Ամրագրված' : 'Reserved'}</dt>
                 <dd>{row.reserved}</dd>
               </div>
               <div>
-                <dt>{isHy ? 'ՀԱՍԱՆԵԼԻ' : 'AVAILABLE'}</dt>
+                <dt>{isHy ? 'Հասանելի' : 'Available'}</dt>
                 <dd className="font-bold">{row.available}</dd>
               </div>
             </dl>
             <label className="field">
-              <span className="field__label">{isHy ? 'ՊԱՀԵՍՏ' : 'STOCK'}</span>
+              <span className="field__label">{isHy ? 'Պահեստ' : 'Stock'}</span>
               <input
                 type="number"
                 min={0}

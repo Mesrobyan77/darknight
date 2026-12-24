@@ -25,13 +25,12 @@
 .account__title {
   font-family: var(--font-display);
   font-size: var(--step-4);
-  text-transform: uppercase;
   letter-spacing: var(--tracking-display);
 }
 
 .account__title:lang(hy) {
   font-family: var(--font-body);
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: -0.025em;
 }
 
@@ -59,8 +58,7 @@
   border-radius: var(--radius-1);
   font-family: var(--font-mono);
   font-size: var(--step--2);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   color: var(--text-secondary);
   white-space: nowrap;
   transition: all var(--dur-fast) var(--ease-out);
@@ -97,8 +95,7 @@
 .stat__label {
   font-family: var(--font-mono);
   font-size: var(--step--2);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
+  
   color: var(--text-muted);
 }
 
@@ -141,7 +138,7 @@
 .order-row__number {
   font-family: var(--font-mono);
   font-size: var(--step-0);
-  letter-spacing: var(--tracking-wide);
+  
   font-weight: 700;
 }
 
@@ -178,8 +175,7 @@
   border: 1px solid var(--line-strong);
   font-family: var(--font-mono);
   font-size: var(--step--2);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   white-space: nowrap;
 }
 
@@ -251,7 +247,7 @@
   font-family: var(--font-mono);
   font-size: var(--step--2);
   color: var(--text-muted);
-  letter-spacing: var(--tracking-wide);
+  
 }
 
 .design-card__body {

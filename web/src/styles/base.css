@@ -98,7 +98,7 @@ h4,
 h5,
 h6 {
   font-weight: 700;
-  line-height: 1.08;
+  line-height: 1.18;
   letter-spacing: var(--tracking-tight);
   text-wrap: balance;
 }
@@ -136,10 +136,6 @@ table {
   color: var(--brand-ink);
 }
 
-[data-theme='light'] ::selection {
-  background: var(--brand-ink);
-  color: var(--brand-bone);
-}
 
 /* --- Scrollbars ----------------------------------------------------------- */
 
@@ -173,10 +169,9 @@ table {
 
 .display {
   font-family: var(--font-display);
-  font-weight: 400;
-  line-height: 0.86;
+  font-weight: 700;
+  line-height: 1.08;
   letter-spacing: var(--tracking-display);
-  text-transform: uppercase;
   text-wrap: balance;
 }
 
@@ -185,24 +180,19 @@ table {
 .display:lang(hy),
 .display[data-lang='hy'] {
   font-family: var(--font-body);
-  font-weight: 900;
+  font-weight: 700;
   line-height: 1.02;
   letter-spacing: -0.02em;
 }
 
 .eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
-  color: var(--text-muted);
-  font-weight: 500;
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--text);
 }
 
 .meta {
-  font-family: var(--font-mono);
-  font-size: var(--step--2);
-  letter-spacing: var(--tracking-wide);
+  font-size: var(--step--1);
   color: var(--text-muted);
 }
 

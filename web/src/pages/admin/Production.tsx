@@ -25,18 +25,18 @@ interface ProductionRow {
 }
 
 const STAGES: Array<{ id: Stage; en: string; hy: string }> = [
-  { id: 'NEW', en: 'NEW', hy: 'ՆՈՐ' },
-  { id: 'CONFIRMED', en: 'CONFIRMED', hy: 'ՀԱՍՏԱՏՎԱԾ' },
-  { id: 'PRINTING', en: 'PRINTING', hy: 'ՏՊԱԳՐՎՈՒՄ' },
-  { id: 'QUALITY_CHECK', en: 'QUALITY', hy: 'ՈՐԱԿ' },
-  { id: 'READY', en: 'READY', hy: 'ՊԱՏՐԱՍՏ' },
-  { id: 'SHIPPED', en: 'SHIPPED', hy: 'ՈՒՂԱՐԿՎԱԾ' },
+  { id: 'NEW', en: 'New', hy: 'Նոր' },
+  { id: 'CONFIRMED', en: 'Confirmed', hy: 'Հաստատված' },
+  { id: 'PRINTING', en: 'Printing', hy: 'Տպագրվում' },
+  { id: 'QUALITY_CHECK', en: 'Quality', hy: 'Որակ' },
+  { id: 'READY', en: 'Ready', hy: 'Պատրաստ' },
+  { id: 'SHIPPED', en: 'Shipped', hy: 'Ուղարկված' },
 ]
 
 export default function Production() {
   const { isHy } = useI18n()
 
-  useAdminPage({ title: 'PRODUCTION', titleHy: 'ԱՐՏԱԴՐՈՒԹՅՈՒՆ', crumbs: ['DASHBOARD', 'PRODUCTION'] }, [])
+  useAdminPage({ title: 'Production', titleHy: 'Արտադրություն', crumbs: ['Dashboard', 'Production'] }, [])
 
   const query = useQuery({
     queryKey: ['admin', 'production'],
@@ -82,7 +82,7 @@ export default function Production() {
                     <Link key={job.id} to={'/admin/production/' + job.id} className="job">
                       <span className="job__num">
                         {job.orderNumber}
-                        <span className="slash">//</span>× {job.quantity}
+                        <span className="slash">·</span>× {job.quantity}
                       </span>
 
                       <span className="job__garment">
@@ -92,7 +92,7 @@ export default function Production() {
                           aria-hidden="true"
                         />
                         {job.garment.size}
-                        <span className="slash">//</span>
+                        <span className="slash">·</span>
                         <span className="truncate">{job.garment.productName}</span>
                       </span>
 

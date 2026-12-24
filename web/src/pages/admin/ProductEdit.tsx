@@ -106,8 +106,8 @@ export default function ProductEdit() {
 
   useAdminPage(
     {
-      title: isNew ? 'NEW PRODUCT' : (query.data?.product.name ?? 'PRODUCT'),
-      crumbs: ['DASHBOARD', 'PRODUCTS', isNew ? 'NEW' : (query.data?.product.slug ?? '')],
+      title: isNew ? 'New product' : (query.data?.product.name ?? 'Product'),
+      crumbs: ['Dashboard', 'Products', isNew ? 'New' : (query.data?.product.slug ?? '')],
     },
     [isNew, query.data?.product.name],
   )
@@ -214,7 +214,7 @@ export default function ProductEdit() {
     <>
       <Link to="/admin/products" className="link meta inline-flex w-fit items-center gap-2">
         <IconArrowLeft size={14} />
-        {isHy ? 'ԱՊՐԱՆՔՆԵՐ' : 'PRODUCTS'}
+        {isHy ? 'Ապրանքներ' : 'Products'}
       </Link>
 
       <form
@@ -226,15 +226,15 @@ export default function ProductEdit() {
       >
         <section className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՀԻՄՆԱԿԱՆ' : 'Basics'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Հիմնական' : 'Basics'}</h2>
             <button type="submit" className="btn btn--primary btn--sm" data-busy={save.isPending} disabled={save.isPending}>
-              {isHy ? 'ՊԱՀՊԱՆԵԼ' : 'SAVE'}
+              {isHy ? 'Պահպանել' : 'Save'}
             </button>
           </div>
           <div className="chart-card__body grid gap-4">
             <div className="field-grid field-grid--2">
               <label className="field">
-                <span className="field__label">{isHy ? 'ԱՆՎԱՆՈՒՄ (EN)' : 'NAME (EN)'}</span>
+                <span className="field__label">{isHy ? 'Անվանում (EN)' : 'Name (EN)'}</span>
                 <input
                   className="input"
                   required
@@ -246,7 +246,7 @@ export default function ProductEdit() {
                 />
               </label>
               <label className="field">
-                <span className="field__label">{isHy ? 'ԱՆՎԱՆՈՒՄ (HY)' : 'NAME (HY)'}</span>
+                <span className="field__label">{isHy ? 'Անվանում (HY)' : 'Name (HY)'}</span>
                 <input className="input" lang="hy" value={form.nameHy} onChange={(e) => set('nameHy', e.target.value)} />
               </label>
             </div>
@@ -257,7 +257,7 @@ export default function ProductEdit() {
                 <input className="input" required value={form.slug} onChange={(e) => set('slug', slugify(e.target.value))} />
               </label>
               <label className="field">
-                <span className="field__label">{isHy ? 'ԿԱՏԵԳՈՐԻԱ' : 'CATEGORY'}</span>
+                <span className="field__label">{isHy ? 'Կատեգորիա' : 'Category'}</span>
                 <select className="select" value={form.categoryId} onChange={(e) => set('categoryId', e.target.value)}>
                   {(categories.data?.items ?? []).map((category) => (
                     <option key={String(category._id)} value={String(category._id)}>
@@ -270,7 +270,7 @@ export default function ProductEdit() {
 
             <div className="field-grid field-grid--2">
               <label className="field">
-                <span className="field__label">{isHy ? 'ՏԵՍԱԿ' : 'TYPE'}</span>
+                <span className="field__label">{isHy ? 'Տեսակ' : 'Type'}</span>
                 <select className="select" value={form.type} onChange={(e) => set('type', e.target.value as Product['type'])}>
                   {TYPES.map((type) => (
                     <option key={type} value={type}>
@@ -280,7 +280,7 @@ export default function ProductEdit() {
                 </select>
               </label>
               <label className="field">
-                <span className="field__label">{isHy ? 'ԳԻՆ (AMD)' : 'BASE PRICE (AMD)'}</span>
+                <span className="field__label">{isHy ? 'Գին (AMD)' : 'Base price (AMD)'}</span>
                 <input
                   type="number"
                   min={0}
@@ -293,12 +293,12 @@ export default function ProductEdit() {
             </div>
 
             <label className="field">
-              <span className="field__label">{isHy ? 'ՆԿԱՐԱԳՐՈՒԹՅՈՒՆ (EN)' : 'DESCRIPTION (EN)'}</span>
+              <span className="field__label">{isHy ? 'Նկարագրություն (EN)' : 'Description (EN)'}</span>
               <textarea className="textarea" rows={3} value={form.description} onChange={(e) => set('description', e.target.value)} />
             </label>
 
             <label className="field">
-              <span className="field__label">{isHy ? 'ՆԿԱՐԱԳՐՈՒԹՅՈՒՆ (HY)' : 'DESCRIPTION (HY)'}</span>
+              <span className="field__label">{isHy ? 'Նկարագրություն (HY)' : 'Description (HY)'}</span>
               <textarea
                 className="textarea"
                 rows={3}
@@ -309,13 +309,13 @@ export default function ProductEdit() {
             </label>
 
             <label className="field">
-              <span className="field__label">{isHy ? 'ՆՇԱՆՆԵՐ' : 'BADGES'}</span>
+              <span className="field__label">{isHy ? 'Նշաններ' : 'Badges'}</span>
               <input className="input" value={form.badges} onChange={(e) => set('badges', e.target.value)} />
               <span className="field__hint">{isHy ? 'Ստորակետով բաժանված' : 'Comma separated'}</span>
             </label>
 
             <label className="field">
-              <span className="field__label">{isHy ? 'ՈՒՄ ՀԱՄԱՐ' : 'AUDIENCE'}</span>
+              <span className="field__label">{isHy ? 'Ում համար' : 'Audience'}</span>
               <select className="input" value={form.audience} onChange={(e) => set('audience', e.target.value as ProductForm['audience'])}>
                 {(['UNISEX', 'WOMEN', 'MEN', 'KIDS'] as const).map((a) => (
                   <option key={a} value={a}>{a}</option>
@@ -324,7 +324,7 @@ export default function ProductEdit() {
             </label>
 
             <fieldset className="field" disabled={!form.customizationEnabled}>
-              <span className="field__label">{isHy ? 'ԹՈՒՅԼԱՏՐՎԱԾ ՏՊԱԳՐՈՒԹՅԱՆ ԿՈՂՄԵՐ' : 'PRINT ZONES CUSTOMERS MAY USE'}</span>
+              <span className="field__label">{isHy ? 'Թույլատրված տպագրության կողմեր' : 'Print zones customers may use'}</span>
               <div className="flex gap-4">
                 {(['FRONT', 'BACK'] as const).map((side) => (
                   <label key={side} className="check">
@@ -361,15 +361,15 @@ export default function ProductEdit() {
 
         <section className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՏՊԱԳՐՈՒԹՅԱՆ ԳՆԵՐ' : 'Print pricing'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Տպագրության գներ' : 'Print pricing'}</h2>
           </div>
           <div className="chart-card__body field-grid field-grid--2">
             {(
               [
-                ['frontPrint', isHy ? 'ԴԻՄԱՑ (AMD)' : 'FRONT (AMD)'],
-                ['backPrint', isHy ? 'ՀԵՏԵՎ (AMD)' : 'BACK (AMD)'],
-                ['premiumPrint', isHy ? 'ՊՐԵՄԻՈՒՄ (AMD)' : 'PREMIUM (AMD)'],
-                ['minimumDpi', isHy ? 'ՆՎԱԶԱԳՈՒՅՆ DPI' : 'MINIMUM DPI'],
+                ['frontPrint', isHy ? 'Դիմաց (AMD)' : 'Front (AMD)'],
+                ['backPrint', isHy ? 'Հետև (AMD)' : 'Back (AMD)'],
+                ['premiumPrint', isHy ? 'Պրեմիում (AMD)' : 'Premium (AMD)'],
+                ['minimumDpi', isHy ? 'Նվազագույն DPI' : 'Minimum DPI'],
               ] as const
             ).map(([key, label]) => (
               <label key={key} className="field">
@@ -394,7 +394,7 @@ export default function ProductEdit() {
       {!isNew && (query.data?.variants.length ?? 0) > 0 && (
         <section className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՏԱՐԲԵՐԱԿՆԵՐ' : 'Variants'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Տարբերակներ' : 'Variants'}</h2>
             <span className="meta numeric">{query.data!.variants.length}</span>
           </div>
           <div className="chart-card__body scroll-x">
@@ -402,10 +402,10 @@ export default function ProductEdit() {
               <thead>
                 <tr>
                   <th>SKU</th>
-                  <th>{isHy ? 'ԳՈՒՅՆ' : 'COLOR'}</th>
-                  <th>{isHy ? 'ՉԱՓՍ' : 'SIZE'}</th>
-                  <th>{isHy ? 'ԳԻՆ' : 'PRICE'}</th>
-                  <th>{isHy ? 'ՊԱՀԵՍՏ' : 'STOCK'}</th>
+                  <th>{isHy ? 'Գույն' : 'Color'}</th>
+                  <th>{isHy ? 'Չափս' : 'Size'}</th>
+                  <th>{isHy ? 'Գին' : 'Price'}</th>
+                  <th>{isHy ? 'Պահեստ' : 'Stock'}</th>
                 </tr>
               </thead>
               <tbody>

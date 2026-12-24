@@ -117,7 +117,7 @@ export default function Profile() {
       </form>
 
       <section className="grid gap-4 border-t border-line pt-6">
-        <h2 className="panel-title">{isHy ? 'ՆԱԽԱՊԱՏՎՈՒԹՅՈՒՆՆԵՐ' : 'PREFERENCES'}</h2>
+        <h2 className="panel-title">{isHy ? 'Նախապատվություններ' : 'Preferences'}</h2>
         <div className="flex flex-wrap items-center gap-4">
           <div className="grid gap-2">
             <span className="field__label">{t('nav.theme')}</span>
@@ -147,7 +147,7 @@ export default function Profile() {
           changePassword.mutate()
         }}
       >
-        <h2 className="panel-title">{isHy ? 'ԳԱՂՏՆԱԲԱՌ' : 'PASSWORD'}</h2>
+        <h2 className="panel-title">{isHy ? 'Գաղտնաբառ' : 'Password'}</h2>
 
         {error && (
           <p className="notice notice--error" role="alert">
@@ -188,7 +188,7 @@ export default function Profile() {
           data-busy={changePassword.isPending}
           disabled={changePassword.isPending || !passwords.currentPassword || !passwords.newPassword}
         >
-          {isHy ? 'ՓՈԽԵԼ ԳԱՂՏՆԱԲԱՌԸ' : 'CHANGE PASSWORD'}
+          {isHy ? 'Փոխել գաղտնաբառը' : 'Change password'}
         </button>
       </form>
     </div>

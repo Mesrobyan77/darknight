@@ -69,12 +69,12 @@ test('studio: a product without print zones refuses the editor', async ({ page }
   await expect(page.locator('.stage__area')).toHaveCount(0)
 })
 
-test('studio: a low resolution picture is placed small and sharp, with no jargon and no blocking error', async ({ page }) => {
+test('studio: a low resolution picture is placed small, with no jargon and no blocking error', async ({ page }) => {
   await page.goto('/studio/apex-t-shirt')
   await page.getByRole('tab', { name: 'UPLOAD' }).click()
   const png = await sharp({ create: { width: 300, height: 300, channels: 3, background: '#2a6fd7' } }).png().toBuffer()
   await page.locator('input[type=file]').first().setInputFiles({ name: 'small.png', mimeType: 'image/png', buffer: png })
-  await expect(page.getByText(/placed smaller to print sharp/i)).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText(/higher quality one would print sharper/i)).toBeVisible({ timeout: 15000 })
   // Nothing on screen mentions DPI to the customer as an instruction.
   await expect(page.locator('.studio__issues')).toHaveCount(0)
 })

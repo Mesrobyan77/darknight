@@ -46,20 +46,19 @@ export default function Collections() {
 
       <header className="shop__head mb-6">
         <div>
-          <p className="eyebrow mb-2">{isHy ? 'ԿՈԼԵԿՑԻԱՆԵՐ' : 'COLLECTIONS'}</p>
           <h1 className="shop__title" lang={locale}>
             {t('home.collectionsTitle')}
           </h1>
         </div>
         <Link to="/shop" className="link meta">
-          {isHy ? 'ԲՈԼՈՐ ԱՊՐԱՆՔՆԵՐԸ' : 'ALL PRODUCTS'}
+          {isHy ? 'Բոլոր ապրանքները' : 'All products'}
         </Link>
       </header>
 
       <div className="collections">
         {query.data!.items.map((category, index) => (
           <Reveal key={category.id} as="div" delay={index * 0.07}>
-            <Link to={'/shop/' + category.slug} className="collection h-full" data-cursor={isHy ? 'ԴԻՏԵԼ' : 'EXPLORE'}>
+            <Link to={'/shop/' + category.slug} className="collection h-full">
               <div className="collection__art">
                 <img
                   src={ART[category.slug] ?? ART['t-shirts']}
@@ -75,8 +74,6 @@ export default function Collections() {
                 {pick(category, 'name')}
               </h2>
               <p className="collection__meta">
-                <span className="numeric">{String(category.productCount).padStart(2, '0')}</span>
-                <span aria-hidden="true">—</span>
                 <span>{pick(category, 'description')}</span>
                 <IconArrowRight size={14} />
               </p>

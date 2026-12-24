@@ -1,5 +1,6 @@
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
+import { GarmentChoices } from './GarmentPicker'
 import { IconMinus, IconPlus } from '../ui/Icons'
 
 /**
@@ -42,10 +43,15 @@ export default function ProductOptions() {
 
   return (
     <div className="options">
+      <details className="options__change">
+        <summary>{isHy ? 'Փոխել հագուստը' : 'Change the garment'}</summary>
+        <GarmentChoices current={product.slug} />
+      </details>
+
       <div className="options__row">
         <span className="panel-title">
           {t('shop.color')}
-          <span className="slash">//</span>
+          <span className="slash">·</span>
           {pick(color, 'color')}
         </span>
         <div className="flex flex-wrap gap-2">

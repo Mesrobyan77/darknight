@@ -2,6 +2,7 @@ import * as fabric from 'fabric'
 
 import type { DesignObject } from '../../lib/design'
 import type { PrintAreaSpec } from '../../lib/types'
+import { maskUrl } from '../../lib/garments'
 import { buildFabricObject } from './fabricAdapter'
 
 /**
@@ -67,11 +68,25 @@ export async function renderPreview(options: PreviewOptions): Promise<string | u
     const areaWidth = (printArea.placement.widthPct / 100) * width
     const scale = areaWidth / printArea.widthPx
 
+    // Artwork is cut to the cloth, exactly as it is in the studio.
+    const mask = maskUrl(garmentUrl)
+    const clip = mask ? await fabric.FabricImage.fromURL(mask) : null
+    clip?.set({
+      originX: 'left',
+      originY: 'top',
+      left: 0,
+      top: 0,
+      scaleX: width / (clip.width || width),
+      scaleY: height / (clip.height || height),
+      absolutePositioned: true,
+    })
+
     for (const object of [...objects].filter((o) => !o.hidden).sort((a, b) => a.zIndex - b.zIndex)) {
       const built = await buildFabricObject(object, { scale })
       if (!built) continue
       // Shift from print-area space into garment space.
       built.set({ left: (built.left ?? 0) + areaLeft, top: (built.top ?? 0) + areaTop })
+      if (clip) built.clipPath = clip
       built.setCoords()
       canvas.add(built)
     }

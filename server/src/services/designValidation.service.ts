@@ -37,6 +37,17 @@ export function objectBounds(obj: DesignObject): { x: number; y: number; width: 
   return { x: obj.x + (w - rw) / 2, y: obj.y + (h - rh) / 2, width: rw, height: rh }
 }
 
+/**
+ * Artwork may run past the edge of the garment, like an all-over print does. It only has to
+ * be placed on it: its centre must lie inside the area.
+ */
+export function isOffGarment(obj: DesignObject, width: number, height: number): boolean {
+  const b = objectBounds(obj)
+  const cx = b.x + b.width / 2
+  const cy = b.y + b.height / 2
+  return cx < -0.5 || cy < -0.5 || cx > width + 0.5 || cy > height + 0.5
+}
+
 function flatten(objects: DesignObject[]): DesignObject[] {
   const out: DesignObject[] = []
   for (const o of objects) {
@@ -102,10 +113,21 @@ export async function validateDesign(
       continue
     }
 
+    // Coordinates only mean something on the area they were drawn for.
+    if (Math.abs(canvas.width - printArea.widthPx) > 1 || Math.abs(canvas.height - printArea.heightPx) > 1) {
+      issues.push({
+        severity: 'ERROR',
+        code: 'OUTDATED_AREA',
+        side,
+        message: 'The studio has changed since this design was made. Open it in the studio and save it again.',
+        messageHy: 'Ստուդիան փոխվել է այս դիզայնից հետո։ Բացիր այն ստուդիայում և նորից պահպանիր։',
+      })
+      continue
+    }
+
     for (const obj of objects) {
       const b = objectBounds(obj)
-      const outside =
-        b.x < -0.5 || b.y < -0.5 || b.x + b.width > canvas.width + 0.5 || b.y + b.height > canvas.height + 0.5
+      const outside = isOffGarment(obj, canvas.width, canvas.height)
 
       if (outside) {
         issues.push({
@@ -113,8 +135,8 @@ export async function validateDesign(
           code: 'OUTSIDE_PRINT_AREA',
           side,
           objectId: obj.id,
-          message: `"${obj.name ?? obj.type}" extends outside the printable area.`,
-          messageHy: 'Տարրը դուրս է տպագրական տարածքից.',
+          message: `"${obj.name ?? obj.type}" is off the garment. Move it back.`,
+          messageHy: 'Տարրը հագուստից դուրս է։ Տեղափոխիր այն հագուստի վրա։',
         })
       }
 
@@ -143,12 +165,13 @@ export async function validateDesign(
           const minDpi = product.customization?.pricingRules?.minimumDpi ?? 150
           if (report.effectiveDpi < minDpi) {
             issues.push({
-              severity: 'ERROR',
+              // The customer decides the size; they are told, not stopped.
+              severity: 'WARNING',
               code: 'LOW_RESOLUTION',
               side,
               objectId: obj.id,
-              message: `"${obj.name ?? 'Image'}" would look blurry when printed at this size (${report.effectiveDpi} DPI). Make it smaller or choose a sharper picture.`,
-              messageHy: 'Այս չափով նկարը տպագրության մեջ մշուշոտ կստացվի։ Փոքրացրու այն («Փոքրացնել՝ հստակ տպելու համար») կամ ընտրիր ավելի հստակ նկար։',
+              message: `"${obj.name ?? 'Image'}" may print a little blurry at this size (${report.effectiveDpi} DPI).`,
+              messageHy: 'Այս չափով նկարը կարող է մի փոքր մշուշոտ տպվել։',
             })
           }
         }

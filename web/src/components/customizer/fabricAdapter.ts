@@ -57,9 +57,9 @@ function place(target: FabricObject, object: DesignObject, ctx: SceneContext): v
 /** Handle styling, shared by every object so selection feels like one tool. */
 export function styleControls(target: fabric.FabricObject): void {
   target.set({
-    borderColor: '#e8e2d9',
-    cornerColor: '#e8e2d9',
-    cornerStrokeColor: '#0b0b0b',
+    borderColor: '#0b7a5f',
+    cornerColor: '#ffffff',
+    cornerStrokeColor: '#0b7a5f',
     cornerStyle: 'circle',
     // Generous handles so they remain usable with a fingertip.
     cornerSize: 14,

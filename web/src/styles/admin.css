@@ -47,7 +47,6 @@
   font-family: var(--font-display);
   font-size: var(--step-1);
   letter-spacing: 0.01em;
-  text-transform: uppercase;
 }
 
 .admin__brand span {
@@ -74,8 +73,7 @@
   color: var(--text-secondary);
   font-family: var(--font-mono);
   font-size: var(--step--2);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   transition: all var(--dur-fast) var(--ease-out);
 }
 
@@ -125,7 +123,6 @@
 .admin__heading h1 {
   font-family: var(--font-display);
   font-size: var(--step-3);
-  text-transform: uppercase;
   letter-spacing: var(--tracking-display);
   line-height: 1;
   white-space: nowrap;
@@ -140,8 +137,7 @@
   margin-top: var(--space-2);
   font-family: var(--font-mono);
   font-size: var(--step--2);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   color: var(--text-muted);
 }
 
@@ -204,8 +200,7 @@
 .kpi__label {
   font-family: var(--font-mono);
   font-size: var(--step--2);
-  letter-spacing: var(--tracking-widest);
-  text-transform: uppercase;
+  
   color: var(--text-muted);
 }
 
@@ -222,8 +217,7 @@
   border-top: 1px solid var(--line-faint);
   font-family: var(--font-mono);
   font-size: var(--step--2);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   color: var(--text-muted);
   display: flex;
   align-items: center;
@@ -375,7 +369,7 @@
   font-family: var(--font-mono);
   font-size: var(--step--1);
   font-weight: 700;
-  letter-spacing: var(--tracking-wide);
+  
 }
 
 .row-card__meta {
@@ -389,8 +383,7 @@
 .row-card__meta dt {
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   color: var(--text-muted);
 }
 
@@ -455,8 +448,7 @@
   border-bottom: 1px solid var(--line-faint);
   font-family: var(--font-mono);
   font-size: var(--step--2);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
+  
   color: var(--text-muted);
 }
 
@@ -490,7 +482,7 @@
   font-family: var(--font-mono);
   font-size: var(--step--2);
   font-weight: 700;
-  letter-spacing: var(--tracking-wide);
+  
 }
 
 .job__garment {
@@ -508,7 +500,7 @@
   gap: var(--space-2);
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: var(--tracking-wide);
+  
   color: var(--text-muted);
 }
 
@@ -548,7 +540,7 @@
   font-family: var(--font-mono);
   font-size: var(--step--2);
   font-weight: 700;
-  letter-spacing: var(--tracking-wide);
+  
   min-width: 46px;
 }
 
@@ -557,7 +549,7 @@
   min-width: 140px;
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: var(--tracking-wide);
+  
   color: var(--text-muted);
 }
 
@@ -650,8 +642,7 @@
     border-bottom: 1px solid var(--line);
     font-family: var(--font-mono);
     font-size: var(--step--2);
-    letter-spacing: var(--tracking-wide);
-    text-transform: uppercase;
+    
     color: var(--text-muted);
     font-weight: 500;
     white-space: nowrap;
@@ -720,7 +711,6 @@
   font-family: var(--font-display);
   font-size: var(--step-1);
   letter-spacing: 0.01em;
-  text-transform: uppercase;
   text-align: center;
   padding-bottom: var(--space-4);
   border-bottom: 1px solid var(--line-faint);
@@ -729,7 +719,6 @@
 .admin-login__title {
   font-family: var(--font-display);
   font-size: var(--step-2);
-  text-transform: uppercase;
   letter-spacing: var(--tracking-display);
   line-height: 1.15;
   text-align: center;
@@ -737,7 +726,7 @@
 
 .admin-login__title span[lang='hy'] {
   font-family: var(--font-body);
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: -0.02em;
 }
 
@@ -745,9 +734,8 @@
   text-align: center;
   font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: var(--tracking-wide);
+  
   color: var(--text-muted);
-  text-transform: uppercase;
   padding-top: var(--space-4);
   border-top: 1px solid var(--line-faint);
 }

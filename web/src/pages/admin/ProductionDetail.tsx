@@ -53,8 +53,8 @@ export default function ProductionDetail() {
 
   useAdminPage(
     {
-      title: query.data?.job.orderNumber ?? 'JOB',
-      crumbs: ['DASHBOARD', 'PRODUCTION', query.data?.job.orderNumber ?? ''],
+      title: query.data?.job.orderNumber ?? 'Job',
+      crumbs: ['Dashboard', 'Production', query.data?.job.orderNumber ?? ''],
     },
     [query.data?.job.orderNumber],
   )
@@ -118,12 +118,12 @@ export default function ProductionDetail() {
     <>
       <Link to="/admin/production" className="link meta inline-flex w-fit items-center gap-2">
         <IconArrowLeft size={14} />
-        {isHy ? 'ԱՐՏԱԴՐՈՒԹՅՈՒՆ' : 'PRODUCTION'}
+        {isHy ? 'Արտադրություն' : 'Production'}
       </Link>
 
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'ՓՈՒԼ' : 'Stage'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Փուլ' : 'Stage'}</h2>
           <Link to={'/admin/orders/' + job.orderId} className="link meta">
             {job.orderNumber}
           </Link>
@@ -147,7 +147,7 @@ export default function ProductionDetail() {
       <section className="admin__split grid gap-4">
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ՀԱԳՈՒՍՏ' : 'Garment'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Հագուստ' : 'Garment'}</h2>
             <span className="meta numeric">× {job.quantity}</span>
           </div>
           <div className="chart-card__body grid gap-3">
@@ -157,11 +157,11 @@ export default function ProductionDetail() {
             </p>
             <dl className="row-card__meta">
               <div>
-                <dt>{isHy ? 'ԳՈՒՅՆ' : 'COLOR'}</dt>
+                <dt>{isHy ? 'Գույն' : 'Color'}</dt>
                 <dd>{job.garment.color}</dd>
               </div>
               <div>
-                <dt>{isHy ? 'ՉԱՓՍ' : 'SIZE'}</dt>
+                <dt>{isHy ? 'Չափս' : 'Size'}</dt>
                 <dd>{job.garment.size}</dd>
               </div>
               <div>
@@ -173,13 +173,13 @@ export default function ProductionDetail() {
             {job.sides.map((side) => (
               <p key={side.side} className="notice notice--info">
                 <strong>{side.side}</strong>
-                <span className="slash">//</span>
+                <span className="slash">·</span>
                 {Math.round(side.widthMm)} × {Math.round(side.heightMm)} mm @ {side.dpi} DPI
-                <span className="slash">//</span>
+                <span className="slash">·</span>
                 {side.filesReady ? (
-                  <span className="text-ok">{isHy ? 'ՖԱՅԼԵՐԸ ՊԱՏՐԱՍՏ ԵՆ' : 'FILES READY'}</span>
+                  <span className="text-ok">{isHy ? 'Ֆայլերը պատրաստ են' : 'Files ready'}</span>
                 ) : (
-                  <span className="text-warn">{isHy ? 'ՍՊԱՍՈՒՄ Է' : 'PENDING'}</span>
+                  <span className="text-warn">{isHy ? 'Սպասում է' : 'Pending'}</span>
                 )}
               </p>
             ))}
@@ -188,7 +188,7 @@ export default function ProductionDetail() {
 
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ԴԻԶԱՅՆ' : 'Design'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Դիզայն' : 'Design'}</h2>
           </div>
           <div className="chart-card__body grid gap-3">
             {design ? (
@@ -208,7 +208,7 @@ export default function ProductionDetail() {
                 </div>
                 <dl className="row-card__meta">
                   <div>
-                    <dt>{isHy ? 'ԱՆՎԱՆՈՒՄ' : 'NAME'}</dt>
+                    <dt>{isHy ? 'Անվանում' : 'Name'}</dt>
                     <dd>{design.name}</dd>
                   </div>
                   <div>
@@ -216,13 +216,13 @@ export default function ProductionDetail() {
                     <dd>{design.dpi}</dd>
                   </div>
                   <div>
-                    <dt>{isHy ? 'ԴԻՄԱՑ' : 'FRONT'}</dt>
+                    <dt>{isHy ? 'Դիմաց' : 'Front'}</dt>
                     <dd>
                       {design.front.width}×{design.front.height} px
                     </dd>
                   </div>
                   <div>
-                    <dt>{isHy ? 'ՀԵՏԵՎ' : 'BACK'}</dt>
+                    <dt>{isHy ? 'Հետև' : 'Back'}</dt>
                     <dd>
                       {design.back.width}×{design.back.height} px
                     </dd>
@@ -230,14 +230,14 @@ export default function ProductionDetail() {
                 </dl>
                 {design.fonts.length > 0 && (
                   <p className="meta">
-                    {isHy ? 'ՏԱՌԱՏԵՍԱԿ' : 'FONTS'}
-                    <span className="slash">//</span>
+                    {isHy ? 'Տառատեսակ' : 'Fonts'}
+                    <span className="slash">·</span>
                     {design.fonts.map((font) => font.family + (font.embeddable ? '' : ' (no embed)')).join(', ')}
                   </p>
                 )}
               </>
             ) : (
-              <p className="meta">{isHy ? 'ԱՌԱՆՑ ԴԻԶԱՅՆԻ' : 'NO DESIGN'}</p>
+              <p className="meta">{isHy ? 'Առանց դիզայնի' : 'No design'}</p>
             )}
           </div>
         </div>
@@ -246,7 +246,7 @@ export default function ProductionDetail() {
       {/* --------------------------- Production files ------------------------- */}
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'ՏՊԱԳՐԱԿԱՆ ՖԱՅԼԵՐ' : 'Production files'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Տպագրական ֆայլեր' : 'Production files'}</h2>
           <span className="meta">
             {exports.filter((exportJob) => exportJob.status === 'COMPLETED').length} / {exports.length}
           </span>
@@ -269,7 +269,7 @@ export default function ProductionDetail() {
                       .join('  //  ')
                   : exportJob.status === 'FAILED'
                     ? (exportJob.error ?? 'Failed')
-                    : (isHy ? 'ԳԵՆԵՐԱՑՎՈՒՄ Է...' : 'GENERATING...')}
+                    : (isHy ? 'Գեներացվում է...' : 'Generating...')}
               </span>
 
               <span
@@ -288,7 +288,7 @@ export default function ProductionDetail() {
               {exportJob.status === 'COMPLETED' && (
                 <button type="button" className="btn btn--ghost btn--sm" onClick={() => void download(exportJob)}>
                   <IconDownload size={14} />
-                  {isHy ? 'ՆԵՐԲԵՌՆԵԼ' : 'DOWNLOAD'}
+                  {isHy ? 'Ներբեռնել' : 'Download'}
                 </button>
               )}
 
@@ -300,7 +300,7 @@ export default function ProductionDetail() {
                   disabled={retry.isPending}
                 >
                   <IconRotate size={14} />
-                  {isHy ? 'ԿՐԿԻՆ' : 'RETRY'}
+                  {isHy ? 'Կրկին' : 'Retry'}
                 </button>
               )}
 
@@ -326,7 +326,7 @@ export default function ProductionDetail() {
           ))}
 
           {exports.length === 0 && (
-            <p className="meta py-6 text-center">{isHy ? 'ՖԱՅԼԵՐ ՉԿԱՆ' : 'NO FILES FOR THIS JOB'}</p>
+            <p className="meta py-6 text-center">{isHy ? 'Ֆայլեր չկան' : 'No files for this job'}</p>
           )}
         </div>
       </section>
@@ -334,7 +334,7 @@ export default function ProductionDetail() {
       {/* --------------------------------- Notes ------------------------------- */}
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'ՆՇՈՒՄՆԵՐ' : 'Notes'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Նշումներ' : 'Notes'}</h2>
         </div>
         <div className="chart-card__body grid gap-3">
           <form
@@ -351,7 +351,7 @@ export default function ProductionDetail() {
               placeholder={isHy ? 'Ավելացնել նշում...' : 'Add a note...'}
             />
             <button type="submit" className="btn btn--ghost" disabled={!note.trim() || addNote.isPending}>
-              {isHy ? 'ԱՎԵԼԱՑՆԵԼ' : 'ADD'}
+              {isHy ? 'Ավելացնել' : 'Add'}
             </button>
           </form>
 
@@ -366,7 +366,7 @@ export default function ProductionDetail() {
                 </span>
               </li>
             ))}
-            {job.notes.length === 0 && <li className="meta py-3">{isHy ? 'ՆՇՈՒՄՆԵՐ ՉԿԱՆ' : 'NO NOTES YET'}</li>}
+            {job.notes.length === 0 && <li className="meta py-3">{isHy ? 'Նշումներ չկան' : 'No notes yet'}</li>}
           </ol>
         </div>
       </section>

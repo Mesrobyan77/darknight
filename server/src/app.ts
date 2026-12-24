@@ -133,6 +133,9 @@ export function createApp() {
   app.use('/api/admin', adminRouter)
 
   if (fs.existsSync(path.join(WEB_DIST, 'index.html'))) {
+    const shell = fs
+      .readFileSync(path.join(WEB_DIST, 'index.html'), 'utf8')
+      .replace('content="/share.jpg"', 'content="' + env.PUBLIC_BASE_URL + '/share.jpg"')
     app.use(
       express.static(WEB_DIST, {
         index: false,
@@ -148,7 +151,7 @@ export function createApp() {
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next()
       res.setHeader('Cache-Control', 'no-cache')
-      res.sendFile(path.join(WEB_DIST, 'index.html'))
+      res.type('html').send(shell)
     })
   }
 

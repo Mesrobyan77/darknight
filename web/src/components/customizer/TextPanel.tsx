@@ -1,3 +1,4 @@
+import { homeSpot } from '../../lib/garments'
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
@@ -12,10 +13,10 @@ import { IconAlert, IconType } from '../ui/Icons'
 const ARMENIAN = /[԰-֏ﬓ-ﬗ]/
 
 const PRESETS = [
-  { label: 'ԳԻՇԵՐԸ ՄԵՐՆ Է', lang: 'hy' },
-  { label: 'ԱՐԱՐԻՐ', lang: 'hy' },
-  { label: 'ԵՐԵՎԱՆ', lang: 'hy' },
-  { label: 'ԼԱՎԱԳՈՒՅՆ ՀԱՅՐԻԿ', lang: 'hy' },
+  { label: 'Գիշերը մերն է', lang: 'hy' },
+  { label: 'Արարիր', lang: 'hy' },
+  { label: 'Երևան', lang: 'hy' },
+  { label: 'Լավագույն հայրիկ', lang: 'hy' },
   { label: 'DARKNESS IS OURS', lang: 'en' },
 ]
 
@@ -48,8 +49,9 @@ export default function TextPanel() {
     // Short words start large and long lines small, so a name does not look lost on the chest.
     const longest = Math.max(...content.split('\n').map((line) => line.length))
     const share = Math.min(0.24, Math.max(0.08, 1 / longest))
-    const fontSize = Math.round(printArea.widthPx * share)
-    const width = printArea.widthPx * 0.8
+    const home = homeSpot(printArea, useEditorStore.getState().mockupUrl())
+    const fontSize = Math.round(home.widthPx * share)
+    const width = home.widthPx
     const height = fontSize * 1.3
 
     addObject({
@@ -65,8 +67,8 @@ export default function TextPanel() {
       letterSpacing: 0,
       lineHeight: 1.15,
       uppercase: false,
-      x: (printArea.widthPx - width) / 2,
-      y: (printArea.heightPx - height) / 2,
+      x: home.cx - width / 2,
+      y: home.cy - height / 2,
       width,
       height,
       scaleX: 1,
@@ -116,7 +118,7 @@ export default function TextPanel() {
       </button>
 
       <div className="mt-5">
-        <p className="eyebrow mb-3">{isHy ? 'ՊԱՏՐԱՍՏԻ ԳՐՈՒԹՅՈՒՆՆԵՐ' : 'QUICK'}</p>
+        <p className="eyebrow mb-3">{isHy ? 'Պատրաստի գրություններ' : 'Quick'}</p>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map((preset) => (
             <button
@@ -147,7 +149,7 @@ export default function TextPanel() {
                   {!font.supportedLanguages.includes('HY') && (
                     <span className="badge badge--warn ml-2">
                       <IconAlert size={11} />
-                      {isHy ? 'ՈՉ ՀԱՅԵՐԵՆ' : 'LATIN ONLY'}
+                      {isHy ? 'Ոչ հայերեն' : 'Latin only'}
                     </span>
                   )}
                 </span>

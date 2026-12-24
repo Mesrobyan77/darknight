@@ -44,11 +44,11 @@ export default function Orders() {
                 <span className="order-row__number">{order.orderNumber}</span>
                 <p className="meta mt-1">
                   {formatDate(order.createdAt, locale)}
-                  <span className="slash">//</span>
+                  <span className="slash">·</span>
                   {order.itemCount} {isHy ? 'ապրանք' : 'items'}
                   {order.hasCustomItems && (
                     <>
-                      <span className="slash">//</span>
+                      <span className="slash">·</span>
                       {t('cart.customized')}
                     </>
                   )}
@@ -66,7 +66,7 @@ export default function Orders() {
             </div>
 
             <div className="flex items-baseline justify-between gap-3">
-              <span className="meta">{isHy ? 'ԸՆԴԱՄԵՆԸ' : 'TOTAL'}</span>
+              <span className="meta">{isHy ? 'Ընդամենը' : 'Total'}</span>
               <span className="price">{formatPrice(order.totals.total, locale)}</span>
             </div>
           </Link>

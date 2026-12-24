@@ -23,7 +23,7 @@ interface ProductStats {
 export default function Analytics() {
   const { locale, isHy } = useI18n()
 
-  useAdminPage({ title: 'ANALYTICS', titleHy: 'ՎԵՐԼՈՒԾՈՒԹՅՈՒՆ', crumbs: ['DASHBOARD', 'ANALYTICS'] }, [])
+  useAdminPage({ title: 'Analytics', titleHy: 'Վերլուծություն', crumbs: ['Dashboard', 'Analytics'] }, [])
 
   const revenue = useQuery({
     queryKey: ['admin', 'revenue', 12],
@@ -52,7 +52,7 @@ export default function Analytics() {
     <>
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'ՀԱՍՈՒՅԹ ԸՍՏ ԱՄԻՍՆԵՐԻ' : 'Revenue by month'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Հասույթ ըստ ամիսների' : 'Revenue by month'}</h2>
           <span className="meta">AMD</span>
         </div>
         <div className="chart-card__body">
@@ -67,7 +67,7 @@ export default function Analytics() {
 
       <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'ՊԱՏՎԵՐՆԵՐ ԸՍՏ ԱՄԻՍՆԵՐԻ' : 'Orders by month'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Պատվերներ ըստ ամիսների' : 'Orders by month'}</h2>
         </div>
         <div className="chart-card__body">
           <BarChart
@@ -81,11 +81,11 @@ export default function Analytics() {
       <section className="admin__split grid gap-4">
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ԳՈՒՅՆԵՐ' : 'Colours sold'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Գույներ' : 'Colours sold'}</h2>
           </div>
           <div className="chart-card__body grid gap-3">
             {(stats?.colors.length ?? 0) === 0 ? (
-              <p className="meta py-6 text-center">{isHy ? 'ՏՎՅԱԼՆԵՐ ՉԿԱՆ' : 'NO DATA YET'}</p>
+              <p className="meta py-6 text-center">{isHy ? 'Տվյալներ չկան' : 'No data yet'}</p>
             ) : (
               stats!.colors.map((color) => (
                 <div key={color.color} className="grid gap-1">
@@ -116,11 +116,11 @@ export default function Analytics() {
 
         <div className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ԿԱՐԳԱՎԻՃԱԿՆԵՐ' : 'Order status'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Կարգավիճակներ' : 'Order status'}</h2>
           </div>
           <div className="chart-card__body grid gap-2">
             {(distribution.data?.items.length ?? 0) === 0 ? (
-              <p className="meta py-6 text-center">{isHy ? 'ՏՎՅԱԼՆԵՐ ՉԿԱՆ' : 'NO DATA YET'}</p>
+              <p className="meta py-6 text-center">{isHy ? 'Տվյալներ չկան' : 'No data yet'}</p>
             ) : (
               distribution.data!.items.map((entry) => (
                 <div key={entry.status} className="flex items-baseline justify-between gap-3 border-b border-line-faint py-2">
@@ -136,7 +136,7 @@ export default function Analytics() {
       {stats && totalCustom > 0 && (
         <section className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'ԱՆՀԱՏԱԿԱՆ ԸՆԴԴԵՄ ՊԱՏՐԱՍՏԻ' : 'Custom vs ready-made'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Անհատական ընդդեմ պատրաստի' : 'Custom vs ready-made'}</h2>
             <span className="meta numeric">{customShare}% custom</span>
           </div>
           <div className="chart-card__body grid gap-4">
@@ -145,12 +145,12 @@ export default function Analytics() {
             </div>
             <div className="kpis">
               <div className="kpi">
-                <span className="kpi__label">{isHy ? 'ԱՆՀԱՏԱԿԱՆ' : 'CUSTOM'}</span>
+                <span className="kpi__label">{isHy ? 'Անհատական' : 'Custom'}</span>
                 <span className="kpi__value">{stats.custom.custom.units}</span>
                 <span className="meta">{formatPrice(stats.custom.custom.revenue, locale)}</span>
               </div>
               <div className="kpi">
-                <span className="kpi__label">{isHy ? 'ՊԱՏՐԱՍՏԻ' : 'READY-MADE'}</span>
+                <span className="kpi__label">{isHy ? 'Պատրաստի' : 'Ready-made'}</span>
                 <span className="kpi__value">{stats.custom.readyMade.units}</span>
                 <span className="meta">{formatPrice(stats.custom.readyMade.revenue, locale)}</span>
               </div>

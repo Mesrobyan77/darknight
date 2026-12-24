@@ -3,6 +3,13 @@ import { messages, type Messages } from './messages'
 
 export type Locale = 'hy' | 'en'
 
+/** Names stored in capitals are shown in sentence case; ordinary text is left alone. */
+export function calm(text: string): string {
+  if (/\p{Ll}/u.test(text) || !/\p{Lu}{4}/u.test(text) || /DARKNIGHT/.test(text)) return text
+  const lower = text.toLocaleLowerCase('hy-AM').replace(/եւ|եվ/g, 'և')
+  return lower.charAt(0).toLocaleUpperCase('hy-AM') + lower.slice(1)
+}
+
 const STORAGE_KEY = 'dn.locale'
 
 function readStoredLocale(): Locale {
@@ -64,9 +71,9 @@ export function useI18n() {
     if (!source) return ''
     const record = source as Record<string, unknown>
     const hy = record[base + 'Hy']
-    if (locale === 'hy' && typeof hy === 'string' && hy) return hy
+    if (locale === 'hy' && typeof hy === 'string' && hy) return calm(hy)
     const fallback = record[base]
-    return typeof fallback === 'string' ? fallback : ''
+    return typeof fallback === 'string' ? calm(fallback) : ''
   }
 
   return { t, locale, setLocale, toggleLocale: toggle, pick, isHy: locale === 'hy' }

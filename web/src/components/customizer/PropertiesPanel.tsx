@@ -241,7 +241,7 @@ export default function PropertiesPanel() {
             label={t('studio.fontSize')}
             value={text.fontSize}
             min={20}
-            max={Math.round(printArea.widthPx * 0.5)}
+            max={Math.min(4000, Math.round(printArea.widthPx * 0.5))}
             step={2}
             format={(v) => ((v * printArea.widthMm) / printArea.widthPx / 10).toFixed(1) + (isHy ? ' սմ' : ' cm')}
             onChange={(v) => set({ fontSize: v } as Partial<DesignObject>)}
@@ -273,7 +273,7 @@ export default function PropertiesPanel() {
                   commit()
                   set({ uppercase: !text.uppercase } as Partial<DesignObject>)
                 }}
-                title={isHy ? 'ՄԵԾԱՏԱՌ' : 'Uppercase'}
+                title={isHy ? 'Մեծատառ' : 'Uppercase'}
               >
                 AA
               </button>
@@ -325,7 +325,7 @@ export default function PropertiesPanel() {
           label={t('studio.size')}
           value={Math.round((width / printArea.widthPx) * 100)}
           min={5}
-          max={100}
+          max={150}
           step={1}
           suffix="%"
           onChange={(v) => {

@@ -45,7 +45,7 @@ export default function Orders() {
   const page = Number(params.get('page') ?? 1)
   const status = params.get('status') ?? ''
 
-  useAdminPage({ title: 'ORDERS', titleHy: 'ՊԱՏՎԵՐՆԵՐ', crumbs: ['DASHBOARD', 'ORDERS'] }, [])
+  useAdminPage({ title: 'Orders', titleHy: 'Պատվերներ', crumbs: ['Dashboard', 'Orders'] }, [])
 
   const setParam = (key: string, value: string) => {
     const next = new URLSearchParams(params)
@@ -57,6 +57,8 @@ export default function Orders() {
 
   const query = useQuery({
     queryKey: ['admin', 'orders', page, status, params.get('search')],
+    // New orders appear on their own while the page is open.
+    refetchInterval: 30_000,
     queryFn: () =>
       api.get<{ items: AdminOrderRow[]; page: number; total: number; totalPages: number }>(
         '/admin/orders?' +
@@ -83,7 +85,7 @@ export default function Orders() {
           placeholder={isHy ? 'Համար, հեռախոս, էլ. փոստ...' : 'Order number, phone, email...'}
         />
         <button type="button" className="btn btn--ghost btn--sm" onClick={() => setParam('search', search.trim())}>
-          {isHy ? 'ՈՐՈՆԵԼ' : 'SEARCH'}
+          {isHy ? 'Որոնել' : 'Search'}
         </button>
 
         <label className="sr-only" htmlFor="order-status">
@@ -111,12 +113,12 @@ export default function Orders() {
       <DataView
         empty={data.items.length === 0}
         headers={[
-          isHy ? 'ՀԱՄԱՐ' : 'ORDER',
-          isHy ? 'ՀԱՃԱԽՈՐԴ' : 'CUSTOMER',
-          isHy ? 'ԱՄՍԱԹԻՎ' : 'DATE',
-          isHy ? 'ՎՃԱՐՈՒՄ' : 'PAYMENT',
-          isHy ? 'ԿԱՐԳԱՎԻՃԱԿ' : 'STATUS',
-          isHy ? 'ԳՈՒՄԱՐ' : 'TOTAL',
+          isHy ? 'Համար' : 'Order',
+          isHy ? 'Հաճախորդ' : 'Customer',
+          isHy ? 'Ամսաթիվ' : 'Date',
+          isHy ? 'Վճարում' : 'Payment',
+          isHy ? 'Կարգավիճակ' : 'Status',
+          isHy ? 'Գումար' : 'Total',
         ]}
         rows={data.items.map((order) => (
           <tr key={order.id}>
@@ -124,7 +126,7 @@ export default function Orders() {
               <Link to={'/admin/orders/' + order.id} className="link font-mono font-bold">
                 {order.orderNumber}
               </Link>
-              {order.hasCustomItems && <span className="badge ml-2">{isHy ? 'ԴԻԶԱՅՆ' : 'CUSTOM'}</span>}
+              {order.hasCustomItems && <span className="badge ml-2">{isHy ? 'Դիզայն' : 'Custom'}</span>}
             </td>
             <td>
               <span className="block">{order.customer}</span>
@@ -133,7 +135,7 @@ export default function Orders() {
             <td className="meta">{formatDateTime(order.createdAt, locale)}</td>
             <td className="meta">
               {order.paymentProvider}
-              <span className="slash">//</span>
+              <span className="slash">·</span>
               {order.paymentStatus}
             </td>
             <td>
@@ -151,15 +153,15 @@ export default function Orders() {
             <p className="text-step--1">{order.customer}</p>
             <dl className="row-card__meta">
               <div>
-                <dt>{isHy ? 'ԱՄՍԱԹԻՎ' : 'DATE'}</dt>
+                <dt>{isHy ? 'Ամսաթիվ' : 'Date'}</dt>
                 <dd>{formatDateTime(order.createdAt, locale)}</dd>
               </div>
               <div>
-                <dt>{isHy ? 'ՎՃԱՐՈՒՄ' : 'PAYMENT'}</dt>
+                <dt>{isHy ? 'Վճարում' : 'Payment'}</dt>
                 <dd>{order.paymentStatus}</dd>
               </div>
               <div>
-                <dt>{isHy ? 'ԳՈՒՄԱՐ' : 'TOTAL'}</dt>
+                <dt>{isHy ? 'Գումար' : 'Total'}</dt>
                 <dd className="font-bold">{formatPrice(order.total, locale)}</dd>
               </div>
             </dl>

@@ -36,6 +36,16 @@ function secret(key: string, devFallback: string): string {
   return str(key, devFallback)
 }
 
+/**
+ * The site's own public address. On Render's free domain the platform knows the real one, so
+ * a mistyped onrender.com address in the settings cannot end up in links and the sitemap.
+ */
+function publicBaseUrl(): string {
+  const configured = str('PUBLIC_BASE_URL', `http://localhost:${num('PORT', 4000)}`).replace(/\/+$/, '')
+  const render = process.env.RENDER_EXTERNAL_URL?.replace(/\/+$/, '')
+  return render && /(\.onrender\.com|\/\/localhost(:\d+)?)$/.test(configured) ? render : configured
+}
+
 export const env = {
   NODE_ENV,
   isProd,
@@ -58,7 +68,7 @@ export const env = {
   STORAGE_DRIVER: str('STORAGE_DRIVER', 'local') as 'local' | 's3' | 'cloudinary',
   CLOUDINARY_URL: process.env.CLOUDINARY_URL || '',
   STORAGE_LOCAL_DIR: str('STORAGE_LOCAL_DIR', 'storage'),
-  PUBLIC_BASE_URL: str('PUBLIC_BASE_URL', `http://localhost:${num('PORT', 4000)}`),
+  PUBLIC_BASE_URL: publicBaseUrl(),
   S3_ENDPOINT: process.env.S3_ENDPOINT || '',
   S3_REGION: process.env.S3_REGION || 'us-east-1',
   S3_BUCKET: process.env.S3_BUCKET || '',
@@ -77,6 +87,16 @@ export const env = {
 
   EXPORT_WORKER_ENABLED: bool('EXPORT_WORKER_ENABLED', true),
   EXPORT_WORKER_INTERVAL_MS: num('EXPORT_WORKER_INTERVAL_MS', 2000),
+
+  /** Set by the hosting platform; empty anywhere else. */
+  RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL || '',
+
+  // Optional: a Telegram message to the shop for every new order.
+  TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
+  TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
+
+  // Optional: sets the administrator's password at startup, for a lost password.
+  ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
 
   SEED_ADMIN_EMAIL: str('SEED_ADMIN_EMAIL', 'admin@darknight.am'),
   // Development default only. Production has none: the seed refuses to run without one.

@@ -50,7 +50,7 @@ export default function ImageField({
           />
           <div className="flex gap-2">
             <button type="button" className="btn btn--sm" disabled={busy} onClick={() => input.current?.click()}>
-              {busy ? '…' : 'UPLOAD'}
+              {busy ? '…' : 'Upload'}
             </button>
             {value && (
               <button type="button" className="btn btn--sm" onClick={() => onChange('')}>

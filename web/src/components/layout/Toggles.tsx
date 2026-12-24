@@ -43,7 +43,7 @@ export function LocaleToggle() {
   return (
     <div className="toggle-group" role="group" aria-label={t('nav.language')}>
       <button type="button" onClick={() => setLocale('hy')} aria-pressed={locale === 'hy'} lang="hy">
-        ՀԱՅ
+        Հայ
       </button>
       <button type="button" onClick={() => setLocale('en')} aria-pressed={locale === 'en'} lang="en">
         ENG

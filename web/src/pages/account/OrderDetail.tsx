@@ -95,7 +95,7 @@ export default function OrderDetail() {
       </header>
 
       <section>
-        <h3 className="panel-title mb-3">{isHy ? 'ԱՊՐԱՆՔՆԵՐ' : 'ITEMS'}</h3>
+        <h3 className="panel-title mb-3">{isHy ? 'Ապրանքներ' : 'Items'}</h3>
         <div className="cart-lines">
           {items.map((item) => (
             <article key={item.id} className="cart-line">
@@ -111,9 +111,9 @@ export default function OrderDetail() {
                 <p className="cart-line__spec">
                   <span className="swatch pointer-events-none" style={{ background: item.colorHex }} aria-hidden="true" />
                   {item.color}
-                  <span className="slash">//</span>
+                  <span className="slash">·</span>
                   {item.size}
-                  <span className="slash">//</span>× {item.quantity}
+                  <span className="slash">·</span>× {item.quantity}
                 </p>
                 {item.customized && (
                   <p className="flex flex-wrap gap-2">
@@ -179,9 +179,9 @@ export default function OrderDetail() {
             {payment && (
               <p className="meta mt-4">
                 {t('checkout.payment')}
-                <span className="slash">//</span>
+                <span className="slash">·</span>
                 {payment.provider}
-                <span className="slash">//</span>
+                <span className="slash">·</span>
                 {payment.status}
               </p>
             )}
@@ -191,7 +191,7 @@ export default function OrderDetail() {
 
       {history.length > 0 && (
         <section>
-          <h3 className="panel-title mb-3">{isHy ? 'ՊԱՏՄՈՒԹՅՈՒՆ' : 'HISTORY'}</h3>
+          <h3 className="panel-title mb-3">{isHy ? 'Պատմություն' : 'History'}</h3>
           <ol className="grid gap-2">
             {history.map((entry, index) => (
               <li key={index} className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line-faint py-2">
@@ -220,7 +220,7 @@ export default function OrderDetail() {
               if (ok) cancel.mutate()
             }}
           >
-            {isHy ? 'ՉԵՂԱՐԿԵԼ ՊԱՏՎԵՐԸ' : 'CANCEL ORDER'}
+            {isHy ? 'Չեղարկել պատվերը' : 'Cancel order'}
           </button>
         </div>
       )}

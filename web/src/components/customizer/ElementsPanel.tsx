@@ -1,5 +1,7 @@
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
+import { ART, artObject, pathRatio } from './artwork'
+import { homeSpot } from '../../lib/garments'
 import { createId, inkFor, type DesignObject, type ShapeType } from '../../lib/design'
 
 /**
@@ -150,10 +152,15 @@ export default function ElementsPanel() {
   const printArea = useEditorStore((s) => s.printArea())
   const garmentHex = useEditorStore((s) => s.activeColor()?.colorHex)
 
+  const home = printArea ? homeSpot(printArea, useEditorStore.getState().mockupUrl()) : null
+  // Ready shapes are sized for the chest, not for the whole garment.
+  const chest = { widthPx: home?.widthPx ?? 0, heightPx: home?.widthPx ?? 0 }
+
   const place = (partial: Partial<DesignObject> & { type: DesignObject['type'] }) => {
-    if (!printArea) return
-    const width = partial.width ?? printArea.widthPx * 0.4
-    const height = partial.height ?? width
+    if (!home) return
+    const width = partial.width ?? home.widthPx * 0.4
+    // Drawn shapes keep their own proportions.
+    const height = partial.type === 'path' ? width * pathRatio((partial as { d: string }).d) : (partial.height ?? width)
 
     // Drawn in whichever ink shows on this garment, so nothing lands invisible.
     const ink = inkFor(garmentHex)
@@ -161,8 +168,8 @@ export default function ElementsPanel() {
 
     addObject({
       id: createId(),
-      x: (printArea.widthPx - width) / 2,
-      y: (printArea.heightPx - height) / 2,
+      x: home.cx - width / 2,
+      y: home.cy - height / 2,
       scaleX: 1,
       scaleY: 1,
       rotation: 0,
@@ -176,7 +183,25 @@ export default function ElementsPanel() {
 
   return (
     <div className="tool-panel">
-      <p className="eyebrow mb-3">{isHy ? 'ՁԵՎԵՐ' : 'SHAPES'}</p>
+      <p className="eyebrow mb-3">{isHy ? 'Նկարներ' : 'Pictures'}</p>
+      <div className="element-grid" data-testid="art-grid">
+        {ART.map((art) => (
+          <button
+            key={art.id}
+            type="button"
+            className="element"
+            title={isHy ? art.hy : art.en}
+            aria-label={isHy ? art.hy : art.en}
+            onClick={() => home && addObject({ ...artObject(art, home, inkFor(garmentHex)), zIndex: undefined })}
+          >
+            <svg viewBox="-4 -4 108 110" width="38" height="38" fill="currentColor" aria-hidden="true">
+              <path d={art.d} />
+            </svg>
+          </button>
+        ))}
+      </div>
+
+      <p className="eyebrow mb-3 mt-6">{isHy ? 'Ձևեր' : 'Shapes'}</p>
       <div className="element-grid">
         {SHAPES.map((shape) => (
           <button
@@ -186,7 +211,7 @@ export default function ElementsPanel() {
             title={shape.label}
             aria-label={shape.label}
             onClick={() => {
-              const width = printArea ? printArea.widthPx * 0.45 : 400
+              const width = chest.widthPx * 0.45
               place({
                 type: 'shape',
                 shapeType: shape.type,
@@ -203,7 +228,7 @@ export default function ElementsPanel() {
         ))}
       </div>
 
-      <p className="eyebrow mb-3 mt-6">{isHy ? 'ԳՐԱՖԻԿԱ' : 'GRAPHICS'}</p>
+      <p className="eyebrow mb-3 mt-6">{isHy ? 'Գրաֆիկա' : 'Graphics'}</p>
       <div className="element-grid">
         {PATHS.map((element) => (
           <button
@@ -212,7 +237,7 @@ export default function ElementsPanel() {
             className="element"
             title={element.label}
             aria-label={element.label}
-            onClick={() => printArea && place(element.build(printArea))}
+            onClick={() => place(element.build(chest))}
           >
             <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">
               {element.preview}
