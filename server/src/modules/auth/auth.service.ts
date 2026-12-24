@@ -35,14 +35,11 @@ export async function issueSession(
   const accessToken = signAccessToken({ sub: String(user._id), role: user.role, email: user.email })
   const refresh = createRefreshToken()
 
-  // Keep the session list bounded so one account cannot accumulate unbounded sessions.
-  const kept = (user.sessions ?? []).filter((s) => s.expiresAt > new Date()).slice(-9)
-  user.sessions = [
-    ...kept,
-    { tokenHash: refresh.tokenHash, expiresAt: refresh.expiresAt, createdAt: new Date(), ...meta },
-  ]
+  // One update in the database, so two tabs signing in or refreshing at once cannot trip each
+  // other. The list is bounded so one account cannot gather sessions without end.
   user.lastLoginAt = new Date()
-  await user.save()
+  const session = { tokenHash: refresh.tokenHash, expiresAt: refresh.expiresAt, createdAt: new Date(), ...meta }
+  await User.updateOne({ _id: user._id }, { $set: { lastLoginAt: user.lastLoginAt }, $push: { sessions: { $each: [session], $slice: -10 } } })
 
   res.cookie(ACCESS_COOKIE, accessToken, cookieOptions(1000 * 60 * 15))
   res.cookie(REFRESH_COOKIE, refresh.token, cookieOptions(env.REFRESH_TOKEN_TTL_DAYS * 24 * 60 * 60 * 1000))
@@ -96,18 +93,15 @@ export async function authenticate(email: string, password: string): Promise<Use
 /** Rotates a refresh token: the presented token is consumed and replaced. */
 export async function rotateRefreshToken(rawToken: string): Promise<UserDoc> {
   const tokenHash = hashToken(rawToken)
-  const user = await User.findOne({ 'sessions.tokenHash': tokenHash }).select('+sessions')
-  if (!user) throw unauthorized('Your session has expired. Please sign in again.')
-
-  const session = user.sessions.find((s) => s.tokenHash === tokenHash)
-  if (!session || session.expiresAt < new Date()) {
-    user.sessions = user.sessions.filter((s) => s.tokenHash !== tokenHash)
-    await user.save()
-    throw unauthorized('Your session has expired. Please sign in again.')
-  }
+  // Taken out as it is read, so a token works once even when it is presented twice at once.
+  const user = await User.findOneAndUpdate(
+    { 'sessions.tokenHash': tokenHash },
+    { $pull: { sessions: { tokenHash } } },
+    { returnDocument: 'before' },
+  ).select('+sessions')
+  const session = user?.sessions.find((s) => s.tokenHash === tokenHash)
+  if (!user || !session || session.expiresAt < new Date()) throw unauthorized('Your session has expired. Please sign in again.')
   if (!user.isActive) throw unauthorized('This account has been deactivated.')
-
-  user.sessions = user.sessions.filter((s) => s.tokenHash !== tokenHash)
   return user
 }
 
