@@ -86,7 +86,8 @@ productsRouter.get(
       'price-asc': { basePrice: 1 },
       'price-desc': { basePrice: -1 },
       name: { name: 1 },
-      featured: { featured: -1, bestseller: -1, sortOrder: 1, createdAt: -1 },
+      // Printing is what the shop sells, so garments that can be printed come first.
+      featured: { 'customization.enabled': -1, featured: -1, bestseller: -1, sortOrder: 1, createdAt: -1 },
     }
 
     const skip = (q.page - 1) * q.limit

@@ -21,6 +21,33 @@ A photo studio with rolls of coloured backdrop paper. Pages are white; colour ar
 ## Type
 Google Sans (Armenian and Latin subsets, self-hosted, OFL), falling back to Noto Sans Armenian. Weights 400 to 700. Sentence case everywhere; stored capitals are softened by `calm()` in `lib/i18n.ts`. No small label above headings. It is an interface face only: it is not offered in the studio.
 
+| Role | Token | Weight | Line height |
+|---|---|---|---|
+| Hero | `--step-6` | 700 | 1.08 |
+| Page title | `--step-5` | 700 | 1.18 |
+| Section title | `--step-4` | 700 | 1.15 |
+| Lead, card title | `--step-1` | 400 / 600 | 1.45 / 1.3 |
+| Body, buttons | `--step-0` | 400 / 600 | 1.5 |
+| Notes | `--step--1` | 400 | 1.4 |
+
+One hero size per page. A section title is never as loud as the hero.
+
+## Space and grid
+Sections breathe by `--section-y` (48 to 80px); a heading sits closer to its own content than to the section above. Content is 1360px at most. Product grid: 2 columns on a phone, 3 on a laptop, 4 from 1280px, always even.
+
+## States
+| | Rest | Hover | Press | Selected | Disabled |
+|---|---|---|---|---|---|
+| Main button | `--action-bg` | `--action-bg-hover` | scale 0.98 | | 45% opacity |
+| Quiet button, tab | `--surface-inset` | `--line` | scale 0.98 | `--action-bg` | 45% opacity |
+| Field | `--line-strong` edge | | | `--action-bg` edge | |
+
+## Do and don't
+- Do let the photograph be the card: no box, border or shadow around a product.
+- Do keep one main action per screen.
+- Don't use apricot for text on white, or a paper colour for a control.
+- Don't borrow another brand's colours, type or pictures.
+
 ## Shape and depth
 Actions are pills, fields 10px, cards and photos 16px. One elevation per element. No side stripes, gradients or glass.
 

@@ -95,32 +95,6 @@ export default function Shop() {
         }}
       />
 
-      <nav className="sf-tabs" aria-label={isHy ? 'Ում համար' : 'Audience'} data-testid="audience-tabs">
-        {([['', isHy ? 'Բոլորը' : 'All'], ['WOMEN', isHy ? 'Կանանց' : 'Women'], ['MEN', isHy ? 'Տղամարդկանց' : 'Men'], ['KIDS', isHy ? 'Մանկական' : 'Kids']] as const).map(([value, label]) => (
-          <a
-            key={value}
-            href="#"
-            aria-current={(filters.filters.audience ?? '') === value}
-            onClick={(e) => {
-              e.preventDefault()
-              filters.setParam('audience', value || undefined)
-            }}
-          >
-            {label}
-          </a>
-        ))}
-        <a
-          href="#"
-          aria-current={Boolean(filters.filters.printable)}
-          onClick={(e) => {
-            e.preventDefault()
-            filters.setParam('printable', filters.filters.printable ? undefined : 'true')
-          }}
-        >
-          {isHy ? 'Տպագրվող' : 'Printable'}
-        </a>
-      </nav>
-
       <div className="shop">
         <header className="shop__head">
           <div>
@@ -162,6 +136,32 @@ export default function Shop() {
             </button>
           </div>
         </header>
+
+        <nav className="sf-tabs" aria-label={isHy ? 'Ում համար' : 'Audience'} data-testid="audience-tabs">
+          {([['', isHy ? 'Բոլորը' : 'All'], ['WOMEN', isHy ? 'Կանանց' : 'Women'], ['MEN', isHy ? 'Տղամարդկանց' : 'Men'], ['KIDS', isHy ? 'Մանկական' : 'Kids']] as const).map(([value, label]) => (
+            <a
+              key={value}
+              href="#"
+              aria-current={(filters.filters.audience ?? '') === value}
+              onClick={(e) => {
+                e.preventDefault()
+                filters.setParam('audience', value || undefined)
+              }}
+            >
+              {label}
+            </a>
+          ))}
+          <a
+            href="#"
+            aria-current={Boolean(filters.filters.printable)}
+            onClick={(e) => {
+              e.preventDefault()
+              filters.setParam('printable', filters.filters.printable ? undefined : 'true')
+            }}
+          >
+            {isHy ? 'Տպագրվող' : 'Printable'}
+          </a>
+        </nav>
 
         {/* Desktop rail. On mobile the same controls live in a bottom sheet. */}
         <aside className="hidden lg:block">

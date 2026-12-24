@@ -2,8 +2,8 @@
    STOREFRONT: sheets of backdrop paper with real garments standing on them.
    ============================================================================= */
 
-.sf-h2 { font-size: var(--step-5); line-height: 1.12; letter-spacing: var(--tracking-display); }
-.sf-lead { font-size: var(--step-1); color: var(--text-secondary); max-width: 46ch; margin-top: var(--space-3); }
+.sf-h2 { font-size: var(--step-4); line-height: 1.15; letter-spacing: var(--tracking-display); }
+.sf-lead { font-size: var(--step-1); line-height: 1.45; color: var(--text-secondary); max-width: 46ch; margin-top: var(--space-2); }
 .sf-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
 
 .sf-announce { background: var(--brand-ink); color: #fff; text-align: center; font-size: var(--step--1); padding: 0.6rem 1rem; }
@@ -21,7 +21,7 @@
 .tee { position: relative; display: block; filter: drop-shadow(0 22px 22px rgba(16, 48, 42, 0.22)); }
 .tee img { width: 100%; height: auto; }
 /* Same place and size as a chest print in the studio. */
-.template-art { fill: var(--brand-ink); }
+.template-art { fill: #0b0b0b; } /* the ink the studio starts with on white, see inkFor */
 .tee .template-art { position: absolute; left: 45.3%; top: 33.6%; width: 50%; transform: translate(-50%, -50%); overflow: visible; mix-blend-mode: multiply; }
 .hero__garment .tee { width: min(66vw, 300px); animation: tee-in 900ms var(--ease-out) both; }
 @keyframes tee-in { from { transform: translateY(26px) rotate(-3deg); } to { transform: none; } }
@@ -95,7 +95,7 @@
 .closing { padding-block: var(--section-y); }
 .closing__grid { display: grid; gap: var(--space-7); }
 .closing__copy { display: grid; gap: var(--space-4); justify-items: start; align-content: start; }
-.closing__title { font-size: var(--step-5); line-height: 1.12; max-width: 14ch; }
+.closing__title { font-size: var(--step-4); line-height: 1.12; max-width: 14ch; }
 .closing__copy p { font-size: var(--step-1); color: var(--text-secondary); max-width: 36ch; }
 .facts { display: grid; gap: var(--space-5); align-content: start; }
 .facts dt { font-size: var(--step-1); font-weight: 700; line-height: 1.3; }

@@ -597,11 +597,12 @@
 @media (min-width: 900px) {
   .shop {
     grid-template-columns: 220px 1fr;
-    gap: var(--space-7);
+    gap: var(--space-5) var(--space-6);
     align-items: start;
   }
 
-  .shop__head {
+  .shop__head,
+  .shop > .sf-tabs {
     grid-column: 1 / -1;
   }
 
@@ -753,5 +754,16 @@
     min-width: 0;
     padding-inline: var(--space-2);
     letter-spacing: 0.04em;
+  }
+}
+
+/* The title, the audience tabs and the grid read as one block. */
+.shop > .sf-tabs {
+  margin-bottom: 0;
+}
+
+@media (min-width: 1280px) {
+  .shop__grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }

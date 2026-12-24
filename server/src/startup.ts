@@ -52,12 +52,14 @@ export async function syncStudioBases(): Promise<number> {
   if (current?.value === version) return 0
 
   let updated = 0
+  let found = 0
   for (const spots of colourways) {
     if (!spots.FRONT) continue
     const base = await publishBase(spots)
-    const variants = { 'mockups.FRONT': { $regex: 'photos/base-' + escapeRegex(spots.FRONT.file) + '\\.jpg$' } }
+    const variants = { 'mockups.FRONT': { $regex: 'photos/base-' + escapeRegex(spots.FRONT.file) + '\\.jpg(\\?|$)' } }
     const productIds = await ProductVariant.distinct('productId', variants)
     if (productIds.length === 0) continue
+    found += productIds.length
 
     const set: Record<string, unknown> = { placements: base.placements }
     for (const [side, url] of Object.entries(base.mockups)) set['mockups.' + side] = url
@@ -67,6 +69,10 @@ export async function syncStudioBases(): Promise<number> {
       { $set: { 'customization.printAreas': base.areas, 'customization.dpi': 300 } },
     )
     updated += result.modifiedCount
+  }
+  if (found === 0) {
+    log.error('no studio products matched the shipped photographs; will look again at the next start')
+    return 0
   }
   // Recorded last: an interrupted update is simply repeated at the next start.
   await Setting.updateOne({ key: STUDIO_KEY }, { $set: { value: version } }, { upsert: true })

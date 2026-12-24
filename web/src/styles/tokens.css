@@ -90,7 +90,7 @@
   --space-10: 8rem;
 
   /* Section rhythm scales with the viewport rather than stacking fixed gaps. */
-  --section-y: clamp(3.25rem, 7vw, 6.5rem);
+  --section-y: clamp(3rem, 5vw, 5rem);
   --gutter: clamp(1rem, 4vw, 3.5rem);
   --max-width: 1360px;
   --measure: 62ch;
