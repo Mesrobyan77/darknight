@@ -1,10 +1,13 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 
 import { badgeLabel } from '../../lib/badges'
 import { useI18n } from '../../lib/i18n'
 import { priceParts } from '../../lib/format'
+import { api } from '../../lib/api'
+import { openWithPhoto } from '../../lib/motion'
 import type { Product } from '../../lib/types'
 import { IconPencil } from '../ui/Icons'
 
@@ -33,6 +36,19 @@ const SPEC = {
 export default function ProductCard({ product, variant = 'default', index = 0, priority = false }: Props) {
   const { t, locale, pick } = useI18n()
   const [activeColor, setActiveColor] = useState(0)
+  const navigate = useNavigate()
+  const client = useQueryClient()
+  const to = '/product/' + product.slug
+  /** Asked for as soon as the finger is down, so the page is ready when the photograph lands. */
+  const prepare = () => {
+    void import('../../pages/ProductDetail')
+    void client.prefetchQuery({ queryKey: ['product', product.slug], queryFn: () => api.get('/products/' + product.slug) })
+  }
+  const open = (e: React.MouseEvent<HTMLElement>) => {
+    if (e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return
+    const photo = e.currentTarget.closest('.card')!.querySelector<HTMLElement>('[data-role="front"]')
+    if (openWithPhoto(navigate, to, photo, '.pdp__stage img')) e.preventDefault()
+  }
 
   const color = product.colors[activeColor] ?? product.colors[0]
 
@@ -64,7 +80,7 @@ export default function ProductCard({ product, variant = 'default', index = 0, p
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.5, delay: Math.min(index, 5) * 0.05, ease: [0.16, 1, 0.3, 1] }}
     >
-      <Link to={'/product/' + product.slug} className="card__media" aria-label={name}>
+      <Link to={to} onPointerEnter={prepare} onPointerDown={prepare} onClick={open} className="card__media" aria-label={name}>
         {product.badges.length > 0 && (
           <div className="card__badges">
             {product.badges.slice(0, 2).map((badge) => (
@@ -104,7 +120,7 @@ export default function ProductCard({ product, variant = 'default', index = 0, p
       <div className="card__body">
         <div>
           <h3 className="card__name" lang={locale}>
-            <Link to={'/product/' + product.slug}>{name}</Link>
+            <Link to={to} onPointerEnter={prepare} onPointerDown={prepare} onClick={open}>{name}</Link>
           </h3>
           <p className="card__price price">
             {price.value}

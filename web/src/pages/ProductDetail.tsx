@@ -6,6 +6,7 @@ import { ApiError, api } from '../lib/api'
 import { DeliveryPrices } from '../components/customizer/ReviewDialog'
 import { badgeLabel, careLabel } from '../lib/badges'
 import { useI18n } from '../lib/i18n'
+import { flyToBag } from '../lib/motion'
 import { formatPrice, priceParts } from '../lib/format'
 import { toast } from '../store/toast'
 import type { Product, DeliveryOption, QuantityTier } from '../lib/types'
@@ -79,6 +80,7 @@ export default function ProductDetail() {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['cart'] })
+      flyToBag(document.querySelector<HTMLImageElement>('.pdp__stage img'))
       toast.success(isHy ? 'Ավելացվեց զամբյուղ' : 'Added to cart')
     },
     onError: (error) => toast.error(error instanceof ApiError ? error.message : t('common.somethingWrong')),

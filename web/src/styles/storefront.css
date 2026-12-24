@@ -10,20 +10,51 @@
 .sf-announce a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* --- Hero: a shirt that already wears what you type ----------------------- */
-.hero { overflow: hidden; }
+.hero { overflow: hidden; position: relative; isolation: isolate; }
+.hero[data-paper] { transition: none; }
 .hero__grid { display: grid; gap: var(--space-5); padding-block: var(--space-6) var(--space-7); align-items: center; }
 .hero__copy { display: grid; gap: var(--space-5); justify-items: start; min-width: 0; }
 .hero__title { font-size: var(--step-6); line-height: 1.08; letter-spacing: -0.03em; max-width: 13ch; }
 .hero__sub { font-size: var(--step-1); color: var(--text-secondary); max-width: 38ch; line-height: 1.45; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
-.hero__garment { display: grid; place-items: center; order: -1; }
+.hero__garment { display: grid; place-items: center; }
+/* On a phone the shirt sits right above the word being typed, so it is in sight while typing. */
+@media (max-width: 899px) {
+  .hero__copy { display: contents; }
+  .hero__grid { gap: var(--space-4); padding-top: var(--space-5); }
+  .hero__title { font-size: var(--step-5); max-width: none; }
+  .hero__garment { order: 1; }
+  .tryon { order: 2; width: 100%; }
+  .hero__actions { order: 3; }
+  .hero__actions .btn { width: 100%; }
+  .hero__price { order: 4; }
+  .hero__sub { order: 5; }
+  .hero__old { --spot: 50% 40%; }
+}
 
 .tee { position: relative; display: block; filter: drop-shadow(0 22px 22px rgba(16, 48, 42, 0.22)); }
 .tee img { width: 100%; height: auto; }
 /* Same place and size as a chest print in the studio. */
 .template-art { fill: #0b0b0b; } /* the ink the studio starts with on white, see inkFor */
 .tee .template-art { position: absolute; left: 45.3%; top: 33.6%; width: 50%; transform: translate(-50%, -50%); overflow: visible; mix-blend-mode: multiply; }
-.hero__garment .tee { width: min(66vw, 300px); animation: tee-in 900ms var(--ease-out) both; }
+.hero__garment .living { width: min(58vw, 300px); animation: tee-in 900ms var(--ease-out) both; }
+.hero__price { color: var(--text-secondary); }
+.hero__price strong { color: var(--text); font-size: var(--step-1); }
+.hero__upload { cursor: pointer; }
+.hero__upload:focus-within { outline: 3px solid var(--brand-ink); outline-offset: 3px; }
+
+/* The old sheet of paper, with a hole opening in it from the drawing that was chosen. */
+@property --open { syntax: '<length>'; inherits: false; initial-value: 0px; }
+.hero__old { position: absolute; inset: 0; z-index: -1; background: var(--sheet); -webkit-mask: radial-gradient(circle at var(--spot, 70% 45%), transparent var(--open), #000 calc(var(--open) + 1px)); mask: radial-gradient(circle at var(--spot, 70% 45%), transparent var(--open), #000 calc(var(--open) + 1px)); animation: paper-open 900ms var(--ease-in-out) forwards; pointer-events: none; }
+@keyframes paper-open { to { --open: 1900px; } }
+
+/* The shirt as cloth: a canvas a little larger than the cut-out, laid over it once it is ready. */
+.living { position: relative; display: block; }
+.tee__cloth { position: absolute; left: calc(-90 / 774 * 100%); top: calc(-90 / 914 * 100%); width: calc(954 / 774 * 100%); height: calc(1094 / 914 * 100%); touch-action: pan-y; cursor: grab; visibility: hidden; }
+.tee__cloth:active { cursor: grabbing; }
+.living[data-live] .tee__cloth { visibility: visible; }
+.living[data-live] .tee { opacity: 0; }
+.tee .tee__picture { position: absolute; left: 45.3%; top: 33.6%; width: 41.7%; height: 39.5%; object-fit: contain; transform: translate(-50%, -50%); mix-blend-mode: multiply; }
 @keyframes tee-in { from { transform: translateY(26px) rotate(-3deg); } to { transform: none; } }
 
 .tryon { display: grid; gap: var(--space-3); width: min(100%, 27rem); }
@@ -41,15 +72,22 @@
 @media (min-width: 900px) {
   .hero__grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: min(760px, calc(100svh - var(--header-h) - 44px)); padding-block: var(--space-6); }
   .hero__garment { order: 0; }
-  .hero__garment .tee { width: min(100%, 560px, calc((100svh - var(--header-h) - 110px) * 0.84)); }
+  .hero__garment .living { width: min(100%, 560px, calc((100svh - var(--header-h) - 110px) * 0.84)); }
 }
 
 /* --- Sheets of paper: what to print on ------------------------------------ */
 .papers { display: grid; gap: var(--space-4); margin-top: var(--space-6); }
-.paper { color: var(--brand-ink); position: relative; display: grid; grid-template-rows: 1fr auto; min-height: 380px; padding: var(--space-5); border-radius: var(--radius-2); overflow: hidden; }
+.paper { color: var(--brand-ink); position: relative; display: grid; grid-template-rows: 1fr auto; gap: var(--space-4); min-height: 380px; padding: var(--space-5); border-radius: var(--radius-2); overflow: hidden; }
 .paper img { justify-self: center; align-self: center; width: 100%; height: 300px; object-fit: contain; filter: drop-shadow(0 16px 16px rgba(16, 48, 42, 0.2)); transition: transform var(--dur-slow) var(--ease-out); }
 .paper img[data-photo] { position: absolute; inset: 0; height: 100%; object-fit: cover; filter: none; }
-.paper:hover img { transform: translateY(-6px) scale(1.02); }
+.paper:hover > img { transform: translateY(-6px) scale(1.02); }
+/* Turned over to show that the back can be printed too. */
+.paper { perspective: 1100px; }
+.turn { display: grid; align-self: center; transform-style: preserve-3d; transition: transform 850ms var(--ease-in-out); }
+.turn img { grid-area: 1 / 1; backface-visibility: hidden; }
+.turn__back { transform: rotateY(180deg); }
+.paper[data-turned] .turn { transform: rotateY(180deg); }
+@media (hover: hover) { .paper:hover .turn { transform: rotateY(180deg); } }
 .paper__info { display: grid; gap: 2px; padding-right: 7.5rem; font-size: var(--step-1); line-height: 1.3; }
 .paper__info .numeric { font-size: var(--step-0); color: var(--text-secondary); }
 .paper__go { position: absolute; right: var(--space-5); bottom: var(--space-5); display: inline-flex; align-items: center; gap: 0.4rem; min-height: 44px; padding: 0 1.1rem; border-radius: 999px; background: #0d4a3c; color: #fff; font-weight: 600; transition: background-color var(--dur-fast) var(--ease-out); }
@@ -62,11 +100,19 @@
 
 /* --- Ready designs --------------------------------------------------------- */
 .ready { background: var(--bg-deep); overflow: hidden; }
-.ready__row { display: flex; gap: var(--space-5); margin-top: var(--space-6); padding: 0 max(var(--gutter), calc((100vw - var(--max-width)) / 2 + var(--gutter))) var(--space-4); overflow-x: auto; scroll-snap-type: x proximity; scroll-padding-inline: var(--gutter); }
+/* The rail stays put while the shirts slide along it. */
+.ready { position: relative; }
+.hanger { position: absolute; left: 45.3%; top: 0; width: 46%; transform: translate(-50%, -62%); color: #6d827b; z-index: -1; overflow: visible; }
+.ready__row::-webkit-scrollbar { height: 0; }
+.ready__row[data-held] { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.ready__row { display: flex; gap: var(--space-5); margin-top: var(--space-6); padding: 0 max(var(--gutter), calc((100vw - var(--max-width)) / 2 + var(--gutter))) var(--space-4); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; background: linear-gradient(#6d827b, #6d827b) 0 17px / 100% 3px no-repeat local; scroll-padding-inline: var(--gutter); }
 .ready__row li { flex: 0 0 clamp(170px, 46vw, 250px); scroll-snap-align: start; }
-.ready__item { display: grid; gap: var(--space-4); text-align: center; font-weight: 600; }
-.ready__item .tee { transition: transform var(--dur-normal) var(--ease-out); }
-.ready__item:hover .tee { transform: translateY(-6px); }
+.ready__item { position: relative; isolation: isolate; padding-top: 58px; -webkit-user-drag: none; display: grid; gap: var(--space-4); text-align: center; font-weight: 600; }
+.ready__item .tee, .ready__item .hanger { rotate: calc(var(--swing, 0) * var(--loose, 1) * 1deg); }
+.ready__item .tee { transform-origin: 45.3% -40px; }
+.ready__item .hanger { top: 58px; transform-origin: 50% 0; }
+.ready__row li:nth-child(3n + 1) { --loose: 0.8; }
+.ready__row li:nth-child(3n + 2) { --loose: 1.15; }
 .ready__item:hover > span:last-child { text-decoration: underline; text-underline-offset: 4px; }
 
 /* --- How to order: a real sequence, so it is numbered ---------------------- */
@@ -130,7 +176,8 @@
 .sf-tabs a[aria-current='true'] { background: var(--action-bg); color: var(--action-fg); }
 
 @media (prefers-reduced-motion: reduce) {
-  .tee, .paper img { transition: none; }
+  .tee, .paper img, .turn { transition: none; }
+  .hero__old, .burst { display: none; }
 }
 
 /* Confirmation modal (replaces the browser's native confirm) */
@@ -142,3 +189,18 @@
 @keyframes sf-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes sf-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .modal-backdrop, .modal { animation: none; } }
+
+/* A garment's photograph travelling between pages, and into the bag. */
+::view-transition { pointer-events: none; }
+::view-transition-group(garment) { animation-duration: 520ms; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); z-index: 2; }
+::view-transition-old(garment), ::view-transition-new(garment) { height: 100%; width: 100%; object-fit: cover; border-radius: var(--radius-2); overflow: clip; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
+.flyer { position: fixed; left: 0; top: 0; z-index: var(--z-toast, 100); aspect-ratio: 1000 / 1150; object-fit: cover; box-shadow: 0 18px 40px rgba(16, 48, 42, 0.28); pointer-events: none; }
+
+.burst { position: absolute; left: 50%; top: 50%; }
+.burst i { position: absolute; width: 11px; height: 15px; margin: -7px; border-radius: 2px; opacity: 0; animation: burst 1300ms cubic-bezier(0.12, 0.8, 0.3, 1) both; }
+@keyframes burst {
+  0% { opacity: 1; transform: scale(0.3); }
+  55% { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)); }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 130px)) rotate(calc(var(--r) * 1.7)); }
+}

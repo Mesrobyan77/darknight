@@ -6,7 +6,9 @@ import { api } from '../lib/api'
 import { useContent, useTemplates } from '../lib/content'
 import { priceParts } from '../lib/format'
 import { useI18n } from '../lib/i18n'
+import { calm } from '../lib/motion'
 import type { Paged, Product } from '../lib/types'
+import Rail from '../components/home/Rail'
 import PrintedTee from '../components/home/PrintedTee'
 import TryOn from '../components/home/TryOn'
 import { Seo } from '../components/ui/Feedback'
@@ -48,6 +50,26 @@ function byGarment(products: Product[]): Product[] {
   return [...cheapest.values()].sort((a, b) => price(a) - price(b))
 }
 
+/** The wire the shirt hangs from; the rail itself is the line above the row. */
+const Hanger = () => (
+  <svg className="hanger" viewBox="0 0 100 46" aria-hidden="true">
+    <path d="M50 26 V19 C50 14 57 14 57 8 C57 3 52 1 49 2 C46 3 45 5 45 8 M50 26 L22 44 M50 26 L78 44" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
+  </svg>
+)
+
+/** Where there is no mouse to turn a garment over, it turns once by itself as it comes into view. */
+function showBack(card: HTMLElement | null) {
+  if (!card || calm() || matchMedia('(hover: hover)').matches || card.dataset.watched) return
+  card.dataset.watched = 'true'
+  const watcher = new IntersectionObserver(([entry]) => {
+    if (!entry.isIntersecting) return
+    watcher.disconnect()
+    setTimeout(() => (card.dataset.turned = 'true'), 350)
+    setTimeout(() => delete card.dataset.turned, 1900)
+  }, { threshold: 0.75 })
+  watcher.observe(card)
+}
+
 export default function Home() {
   const { isHy, locale, pick } = useI18n()
   const { content, tx } = useContent()
@@ -77,8 +99,15 @@ export default function Home() {
             const cut = cutout(photo)
             const price = priceParts(p.colors[0]?.fromPrice || p.basePrice, locale)
             return (
-              <Link key={p.id} to={'/studio/' + p.slug} className="paper" data-paper={PAPERS[i % PAPERS.length]} data-testid="design-card">
-                <img src={cut ?? photo ?? p.images[0]?.url} alt="" loading="lazy" data-photo={!cut || undefined} />
+              <Link key={p.id} to={'/studio/' + p.slug} className="paper" ref={showBack} data-paper={PAPERS[i % PAPERS.length]} data-testid="design-card">
+                {cut ? (
+                  <span className="turn">
+                    <img src={cut} alt="" loading="lazy" />
+                    <img src={cut.replace('-front', '-back')} alt="" loading="lazy" className="turn__back" />
+                  </span>
+                ) : (
+                  <img src={photo ?? p.images[0]?.url} alt="" loading="lazy" data-photo />
+                )}
                 <span className="paper__info">
                   <strong>{pick(p, 'name')}</strong>
                   <span className="numeric">{price.value} {price.currency} {isHy ? '+ տպագրություն' : '+ printing'}</span>
@@ -97,16 +126,17 @@ export default function Home() {
           <h2 id="ready-title" className="sf-h2">{title}</h2>
           {text && <p className="sf-lead">{text}</p>}
         </div>
-        <ul className="ready__row">
+        <Rail>
           {templates.map((template) => (
             <li key={template.id}>
               <Link to={studio + '?template=' + template.id} className="ready__item" data-testid="ready-design">
+                <Hanger />
                 <PrintedTee template={template} />
                 <span>{isHy ? template.hy : template.en}</span>
               </Link>
             </li>
           ))}
-        </ul>
+        </Rail>
       </section>
       ),
     steps: (title, text) =>
@@ -192,7 +222,11 @@ export default function Home() {
         path="/"
       />
 
-      <TryOn intro={content?.heroIntro} studio={studio} />
+      <TryOn
+        intro={content?.heroIntro}
+        studio={studio}
+        price={start && (start.colors[0]?.fromPrice || start.basePrice) + (start.customization.pricingRules?.frontPrint ?? 0)}
+      />
 
       {(content?.sections ?? FIRST_SECTIONS).filter((section) => section.show).map((section) => (
         <Fragment key={section.id}>{parts[section.id]?.(tx(section.title), tx(section.text))}</Fragment>

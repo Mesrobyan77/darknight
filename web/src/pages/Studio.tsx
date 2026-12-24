@@ -14,6 +14,7 @@ import type { DesignSummary, DesignValidation, PriceBreakdownLine, Product } fro
 import { inkFor, type DesignObject } from '../lib/design'
 
 import DesignCanvas from '../components/customizer/DesignCanvas'
+import { givePicture, hasPicture } from '../lib/handoff'
 import UploadPanel from '../components/customizer/UploadPanel'
 import TextPanel from '../components/customizer/TextPanel'
 import ElementsPanel from '../components/customizer/ElementsPanel'
@@ -74,6 +75,8 @@ export default function Studio() {
   const [reviewing, setReviewing] = useState(false)
   const [validation, setValidation] = useState<DesignValidation | null>(null)
 
+  // A picture brought from the home page belongs on a fresh garment, never on a saved or ready design.
+  useState(() => (designId || searchParams.has('template')) && givePicture(null))
   const store = useEditorStore()
   const objectsBySide = store.objects
   const {
@@ -208,6 +211,12 @@ export default function Studio() {
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product, productSlug, designId, searchParams, navigate, ready.isLoading])
+
+  useEffect(() => {
+    if (!product || !hasPicture()) return
+    setTool('upload')
+    setSheetOpen(true)
+  }, [product])
 
   // Something was just added: get the phone sheet out of the way so it can be seen.
   const objectCount = objects.FRONT.length + objects.BACK.length

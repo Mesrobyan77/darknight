@@ -2,6 +2,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 
 import { useI18n } from '../lib/i18n'
+import Burst from '../components/ui/Burst'
 import { Seo } from '../components/ui/Feedback'
 import { IconArrowRight, IconCheck } from '../components/ui/Icons'
 
@@ -18,11 +19,12 @@ export default function OrderComplete() {
 
       <div className="confirm">
         <motion.div
-          className="justify-self-center"
+          className="justify-self-center relative"
           initial={{ scale: 0.6, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           transition={{ type: 'spring', damping: 14, stiffness: 220 }}
         >
+          <Burst />
           <span className="confirm__mark">
             <IconCheck size={28} />
           </span>

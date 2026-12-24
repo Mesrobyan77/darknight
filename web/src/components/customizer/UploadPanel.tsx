@@ -1,5 +1,6 @@
 import { homeSpot } from '../../lib/garments'
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 
 import { ApiError, api, uploadFile } from '../../lib/api'
@@ -7,6 +8,7 @@ import { useI18n } from '../../lib/i18n'
 import { formatBytes } from '../../lib/format'
 import { useEditorStore, type SideKey } from '../../store/editor'
 import { createId, type DesignObject } from '../../lib/design'
+import { takePicture } from '../../lib/handoff'
 import { toast } from '../../store/toast'
 import { IconAlert, IconUpload } from '../ui/Icons'
 
@@ -165,6 +167,14 @@ export default function UploadPanel() {
     },
     [isHy, library, placeAsset, t],
   )
+
+  // A picture already chosen on the home page goes straight onto the garment.
+  const { productSlug } = useParams()
+  const loaded = useEditorStore((s) => s.product?.slug)
+  useEffect(() => {
+    const file = loaded && loaded === productSlug && takePicture()
+    if (file) void upload(file)
+  }, [loaded, productSlug, upload])
 
   const onDrop = useCallback(
     (event: React.DragEvent) => {
