@@ -23,7 +23,8 @@ export const checkoutSchema = z
       firstName: z.string().trim().min(1, 'First name is required').max(80),
       lastName: z.string().trim().min(1, 'Last name is required').max(80),
       phone: armenianPhone,
-      email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+      // The shop confirms by phone, so an email is welcome but not needed to order.
+      email: z.string().trim().toLowerCase().email('Enter a valid email address').optional(),
     }),
     delivery: z.object({
       method: z.enum(DELIVERY_METHODS),

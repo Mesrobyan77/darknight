@@ -3,11 +3,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../lib/api'
+import { DeliveryPrices } from '../components/customizer/ReviewDialog'
 import { badgeLabel, careLabel } from '../lib/badges'
 import { useI18n } from '../lib/i18n'
 import { formatPrice, priceParts } from '../lib/format'
 import { toast } from '../store/toast'
-import type { Product } from '../lib/types'
+import type { Product, DeliveryOption } from '../lib/types'
 import ProductCard from '../components/product/ProductCard'
 import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
 import { Reveal } from '../components/ui/Reveal'
@@ -45,6 +46,27 @@ export default function ProductDetail() {
     const mockups = [color.mockups.FRONT, color.mockups.BACK].filter(Boolean) as string[]
     return [...new Set([...color.images, ...mockups])]
   }, [color])
+
+  // The price with a print on it, from the same engine that charges for it.
+  const printVariant = size ?? color?.sizes.find((s) => s.inStock) ?? color?.sizes[0]
+  const printQuote = useQuery({
+    queryKey: ['quote', product?.id, printVariant?.variantId, 'one-side'],
+    enabled: Boolean(product?.customization.enabled && printVariant),
+    queryFn: () =>
+      api.post<{ quote: { lineTotal: number; unitGarmentPrice: number; unitPrintPrice: number } }>('/cart/quote', {
+        productId: product!.id,
+        variantId: printVariant!.variantId,
+        quantity: 1,
+        printConfiguration: { front: true, back: false },
+        premiumPrint: false,
+      }),
+  })
+  const delivery = useQuery({
+    queryKey: ['delivery-options'],
+    queryFn: () => api.get<{ methods: DeliveryOption[] }>('/settings/delivery'),
+    enabled: Boolean(product?.customization.enabled),
+  })
+  const printed = printQuote.data?.quote
 
   const addToCart = useMutation({
     mutationFn: () =>
@@ -184,6 +206,21 @@ export default function ProductDetail() {
               )}
             </p>
           </div>
+
+          {printed && (
+            <div className="pdp__printed" data-testid="printed-price">
+              <p className="pdp__printed-total">
+                <span>{isHy ? 'Քո նկարով կամ տեքստով' : 'With your print'}</span>
+                <strong>{formatPrice(printed.lineTotal, locale)}</strong>
+              </p>
+              <p className="field__hint">
+                {isHy ? 'հագուստ ' : 'garment '}
+                {formatPrice(printed.unitGarmentPrice, locale)} + {isHy ? 'տպագրություն ' : 'print '}
+                {formatPrice(printed.unitPrintPrice, locale)}
+              </p>
+              <DeliveryPrices methods={delivery.data?.methods} total={printed.lineTotal} />
+            </div>
+          )}
 
           {/* The customiser is the point of the brand, so it leads. */}
           {product.customization.enabled && (

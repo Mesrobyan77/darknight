@@ -345,7 +345,7 @@ export default function PropertiesPanel() {
 
       {/* Rarely needed, so it stays out of the way until asked for. */}
       <details className="prop-more">
-        <summary>{isHy ? 'Ավելի մանրամասն' : 'More options'}</summary>
+        <summary>{isHy ? 'Լրացուցիչ (պարտադիր չէ)' : 'More options'}</summary>
         <div className="prop-more__body">
           {text && (
             <>

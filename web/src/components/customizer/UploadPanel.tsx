@@ -195,6 +195,11 @@ export default function UploadPanel() {
               {t('studio.orBrowse')}
             </label>
             <p className="meta">{t('studio.accepted')}</p>
+            <p className="field__hint">
+              {isHy
+                ? 'Հեռախոսով արված սովորական լուսանկարը բավական է։ Եթե նկարը փոքր է, չափը կհարմարեցնենք, որ հստակ տպվի։ Տպված գույնը կարող է մի փոքր տարբերվել էկրանից։'
+                : 'An ordinary phone photo is enough. A small picture is resized so it prints sharp. Printed colours can differ slightly from your screen.'}
+            </p>
           </>
         ) : (
           <div className="w-full">

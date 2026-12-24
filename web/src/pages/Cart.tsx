@@ -189,8 +189,11 @@ export default function Cart() {
         </div>
 
         <div>
-          <p className="review__label">{isHy ? 'Առաքումը գումարվում է հաջորդ քայլում' : 'Delivery is added in the next step'}</p>
-          <DeliveryPrices methods={delivery.data?.methods} />
+          <DeliveryPrices
+            methods={delivery.data?.methods}
+            total={data.totals.total}
+            merchandise={data.totals.subtotal + data.totals.printTotal}
+          />
         </div>
 
         <button

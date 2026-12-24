@@ -957,7 +957,7 @@
 }
 
 .review__photo {
-  height: min(38svh, 340px);
+  height: min(30svh, 320px);
   display: grid;
   place-items: center;
   background: var(--surface-inset);
@@ -967,6 +967,13 @@
   height: 100%;
   min-height: 0;
   object-fit: contain;
+}
+
+.review [data-testid='review-confirm'] {
+  position: sticky;
+  bottom: -1.5rem;
+  margin-bottom: -1.5rem;
+  min-height: 60px;
 }
 
 .review__label {
@@ -985,6 +992,16 @@
   display: flex;
   justify-content: space-between;
   gap: var(--space-3);
+}
+
+.delivery-prices__head {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.delivery-prices strong {
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .delivery-prices small {

@@ -32,17 +32,17 @@ export const DEFAULT_CONTENT: SiteContent = {
   },
   hero: [
     { image: '/uploads/photos/base-tee-white-front.jpg', eyebrow: l('Շապիկ', 'T-shirt'), title: l('Սպիտակ շապիկ', 'White tee'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/t-shirts' },
-    { image: '/uploads/photos/base-oversized-rose-front.jpg', eyebrow: l('Օվերսայզ', 'Oversized'), title: l('Վարդագույն օվերսայզ', 'Rose oversized tee'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/oversized' },
+    { image: '/uploads/photos/base-oversized-rose-front.jpg', eyebrow: l('Լայն շապիկ', 'Oversized'), title: l('Վարդագույն լայն շապիկ', 'Rose oversized tee'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/oversized' },
     { image: '/uploads/photos/base-hoodie-mocha-front.jpg', eyebrow: l('Հուդի', 'Hoodie'), title: l('Մոկա հուդի', 'Mocha hoodie'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/hoodies' },
   ],
   tiles: [
     { image: '/uploads/photos/base-tee-white-front.jpg', title: l('Շապիկներ', 'T-shirts'), link: '/shop/t-shirts' },
-    { image: '/uploads/photos/base-oversized-rose-front.jpg', title: l('Օվերսայզ', 'Oversized'), link: '/shop/oversized' },
+    { image: '/uploads/photos/base-oversized-rose-front.jpg', title: l('Լայն շապիկ', 'Oversized'), link: '/shop/oversized' },
     { image: '/uploads/photos/base-hoodie-mocha-front.jpg', title: l('Հուդիներ', 'Hoodies'), link: '/shop/hoodies' },
   ],
   steps: [
-    { title: l('Ընտրիր հագուստը', 'Pick a garment'), text: l('Շապիկ, օվերսայզ կամ հուդի՝ քո չափսով։', 'A tee, oversized tee or hoodie in your size.') },
-    { title: l('Ստեղծիր դիզայնը', 'Design it'), text: l('Վերբեռնիր նկար, ավելացրու տեքստ, դիր ցանկալի տեղում։', 'Upload artwork, add text and place it where you want.') },
+    { title: l('Ընտրիր հագուստը', 'Pick a garment'), text: l('Շապիկ, լայն շապիկ կամ գլխարկով հուդի՝ քո չափսով։', 'A tee, oversized tee or hoodie in your size.') },
+    { title: l('Ստեղծիր դիզայնը', 'Design it'), text: l('Ավելացրու քո նկարը կամ տեքստը և դիր ուզածդ տեղում։', 'Upload artwork, add text and place it where you want.') },
     { title: l('Պատվիրիր', 'Order'), text: l('Վճարիր կանխիկ, երբ ստանաս պատվերը։', 'Pay in cash when it arrives.') },
     { title: l('Ստացիր տպագրված հագուստը', 'Get it printed'), text: l('Տպագրում ենք 1-3 օրում և առաքում ենք ամբողջ Հայաստանով։', 'We print in 1-3 days and deliver across Armenia.') },
   ],

@@ -45,7 +45,10 @@ export default function TextPanel() {
       available.find((f) => (needsArmenian ? f.supportedLanguages.includes('HY') : true)) ??
       available[0]
 
-    const fontSize = Math.round(printArea.widthPx * 0.12)
+    // Short words start large and long lines small, so a name does not look lost on the chest.
+    const longest = Math.max(...content.split('\n').map((line) => line.length))
+    const share = Math.min(0.24, Math.max(0.08, 1 / longest))
+    const fontSize = Math.round(printArea.widthPx * share)
     const width = printArea.widthPx * 0.8
     const height = fontSize * 1.3
 
@@ -97,7 +100,7 @@ export default function TextPanel() {
         />
         <p className="field__hint">
           {isHy
-            ? 'Կարող ես գրել հայերեն կամ անգլերեն։ Գույնն ու չափը կփոխես հետո։'
+            ? 'Հայերեն կամ անգլերեն։ Գույնն ու չափը կարող ես փոխել «Փոխել» կոճակով։'
             : 'Armenian or English. You can change colour and size afterwards.'}
         </p>
       </div>

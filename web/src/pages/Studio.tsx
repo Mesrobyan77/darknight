@@ -556,8 +556,8 @@ export default function Studio() {
           return (
             <p className="studio__hint" data-testid="studio-howto">
               {isHy
-                ? 'Սեղմիր «Վերբեռնել» կամ «Տեքստ», ապա դիր նկարը կետագծի ներսում։'
-                : 'Tap “Upload” or “Text”, then place it inside the dotted box.'}
+                ? 'Սեղմիր «Իմ նկարը» կամ «Տեքստ»։ Սխալվելուց մի վախեցիր, ամեն ինչ կարելի է հետ բերել։'
+                : 'Tap “Upload” or “Text”. Do not worry about mistakes, everything can be undone.'}
             </p>
           )
         }
@@ -608,10 +608,9 @@ function PurchaseBar({
         <strong>{total !== undefined ? formatPrice(total, locale) : '—'}</strong>
         <span>
           {quantity > 1 ? quantity + ' × ' : ''}
-          {onOpenOptions
-            ? isHy
-              ? 'Չափս, քանակ ›'
-              : 'Size, quantity ›'
+          {breakdown && breakdown.length > 1
+            ? breakdown.map((line) => formatPrice(line.amount, locale).replace(' AMD', '')).join(' + ') +
+              (isHy ? ' տպագրություն' : ' incl. printing')
             : isHy
               ? 'ներառյալ տպագրությունը'
               : 'incl. printing'}

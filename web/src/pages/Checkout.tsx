@@ -117,7 +117,7 @@ export default function Checkout() {
     if (!isValidArmenianPhone(form.phone)) {
       next.phone = isHy ? 'Օրինակ՝ 077 12 34 56' : 'For example 077 12 34 56'
     }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
+    if (form.email.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
       next.email = isHy ? 'Անվավեր էլ. փոստ' : 'Enter a valid email address'
     }
     if (needsAddress) {
@@ -136,7 +136,7 @@ export default function Checkout() {
           firstName: form.firstName.trim(),
           lastName: form.lastName.trim(),
           phone: form.phone,
-          email: form.email.trim(),
+          email: form.email.trim() || undefined,
         },
         delivery: {
           method: form.method,
@@ -266,7 +266,10 @@ export default function Checkout() {
                 {...field('phone')}
               />
             </Field>
-            <Field label={t('checkout.email')} error={touched.email ? errors.email : undefined} required>
+            <Field
+              label={t('checkout.email') + (isHy ? ' (պարտադիր չէ)' : ' (optional)')}
+              error={touched.email ? errors.email : undefined}
+            >
               <input className="input" type="email" inputMode="email" autoComplete="email" {...field('email')} />
             </Field>
           </div>
@@ -353,22 +356,18 @@ export default function Checkout() {
           </legend>
 
           <div className="grid gap-2">
-            {[...(payments.data?.methods ?? [])].sort((a, b) => Number(b.available) - Number(a.available)).map((method) => (
+            {(payments.data?.methods ?? []).filter((m) => m.available).map((method) => (
               <button
                 key={method.provider}
                 type="button"
                 className="option-card"
                 aria-pressed={form.provider === method.provider}
-                data-disabled={!method.available}
-                disabled={!method.available}
                 onClick={() => set('provider', method.provider)}
               >
                 <span className="option-card__mark" aria-hidden="true" />
                 <span className="option-card__body">
                   <span className="option-card__title">{pick(method, 'label')}</span>
-                  {/* Unconnected providers say so rather than failing at the last step. */}
-                  {!method.available && <span className="option-card__meta">{t('checkout.unavailable')}</span>}
-                  {method.offline && method.available && (
+                  {method.offline && (
                     <span className="option-card__meta">
                       {isHy ? 'Վճարում առաքման պահին' : 'Pay when it arrives'}
                     </span>

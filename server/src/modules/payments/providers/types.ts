@@ -5,7 +5,7 @@ export interface PaymentIntent {
   orderNumber: string
   amount: number
   currency: 'AMD'
-  customer: { firstName: string; lastName: string; email: string; phone: string }
+  customer: { firstName: string; lastName: string; email?: string; phone: string }
   returnUrl: string
   cancelUrl: string
 }

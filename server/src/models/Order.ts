@@ -14,7 +14,7 @@ export interface OrderCustomer {
   firstName: string
   lastName: string
   phone: string
-  email: string
+  email?: string
 }
 
 export interface OrderDelivery {
@@ -73,7 +73,7 @@ const orderSchema = new Schema<IOrder>(
       firstName: { type: String, required: true, trim: true, maxlength: 80 },
       lastName: { type: String, required: true, trim: true, maxlength: 80 },
       phone: { type: String, required: true, trim: true },
-      email: { type: String, required: true, lowercase: true, trim: true },
+      email: { type: String, lowercase: true, trim: true },
     },
     delivery: {
       method: { type: String, enum: DELIVERY_METHODS, required: true },

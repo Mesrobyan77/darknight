@@ -386,9 +386,11 @@ export default function OrderDetail() {
             <a href={'tel:' + order.customer.phone} className="link w-fit">
               {formatPhone(order.customer.phone)}
             </a>
-            <a href={'mailto:' + order.customer.email} className="link w-fit">
-              {order.customer.email}
-            </a>
+            {order.customer.email && (
+              <a href={'mailto:' + order.customer.email} className="link w-fit">
+                {order.customer.email}
+              </a>
+            )}
             {address && <p className="text-ink-secondary">{address}</p>}
             <p className="meta">
               {String(order.delivery.method)}

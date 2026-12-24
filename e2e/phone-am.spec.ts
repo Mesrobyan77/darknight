@@ -40,7 +40,7 @@ test('phone, Armenian: text to cart, then edit without a duplicate', async ({ pa
   await page.locator('.studio__purchase-mobile .btn--primary').tap()
   const review = page.getByTestId('review-dialog')
   await expect(review.getByTestId('review-preview')).toBeVisible()
-  await expect(review.getByTestId('delivery-prices')).toContainText('1,000')
+  await expect(review.getByTestId('delivery-prices')).toContainText('14,500') // 13,500 + 1,000, already added up
   await expect(review.getByTestId('review-confirm')).toBeDisabled()
   await review.getByRole('button', { name: 'M', exact: true }).tap()
   await review.getByTestId('review-confirm').tap()
@@ -77,6 +77,9 @@ test('phone: product photo stays inside its frame and the size carries into the 
   )
   expect(img.x).toBeGreaterThanOrEqual(stage.x - 1)
   expect(img.x + img.width).toBeLessThanOrEqual(stage.x + stage.width + 1)
+  // The full price is known before the studio opens: print and delivery included.
+  await expect(page.getByTestId('printed-price')).toContainText('13,500')
+  await expect(page.getByTestId('printed-price')).toContainText('15,500')
   await page.locator('.pdp__size', { hasText: /^L$/ }).tap()
   await page.locator('a[href*="/studio/apex-t-shirt"]').first().tap()
   await expect(page.locator('.studio__title span').first()).toContainText('L')
@@ -98,6 +101,8 @@ test('phone, Armenian: own picture to a placed cash order', async ({ page }) => 
   await page.locator('.summary .btn--primary').tap()
   await expect(page).toHaveURL(/\/checkout$/)
 
+  await expect(page.locator('main')).not.toContainText('անհասանելի')
+
   // Ordering too early points at the first missing field instead of a dead grey button.
   const place = page.getByRole('button', { name: 'ՀԱՍՏԱՏԵԼ ՊԱՏՎԵՐԸ' })
   await place.tap()
@@ -109,7 +114,7 @@ test('phone, Armenian: own picture to a placed cash order', async ({ page }) => 
   await firstName.fill('Թեստ')
   await page.locator('input[autocomplete="family-name"]').fill('Թեստյան')
   await page.locator('input[type=tel]').fill('077123456')
-  await page.locator('input[type=email]').fill('phone-test@example.com')
+  // No email: the shop calls to confirm.
   await page.locator('.field', { hasText: /^Փողոց/ }).locator('input').fill('Աբովյան')
   await page.locator('.field', { hasText: /^Շենք/ }).locator('input').fill('1')
   await place.tap()
