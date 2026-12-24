@@ -80,7 +80,7 @@ export default function ProductCard({ product, variant = 'default', index = 0, p
       viewport={{ once: true, margin: '-60px' }}
       transition={{ duration: 0.5, delay: Math.min(index, 5) * 0.05, ease: [0.16, 1, 0.3, 1] }}
     >
-      <Link to={to} onPointerEnter={prepare} onPointerDown={prepare} onClick={open} className="card__media" aria-label={name}>
+      <Link to={to} onPointerDown={prepare} onClick={open} className="card__media" aria-label={name}>
         {product.badges.length > 0 && (
           <div className="card__badges">
             {product.badges.slice(0, 2).map((badge) => (
@@ -120,7 +120,7 @@ export default function ProductCard({ product, variant = 'default', index = 0, p
       <div className="card__body">
         <div>
           <h3 className="card__name" lang={locale}>
-            <Link to={to} onPointerEnter={prepare} onPointerDown={prepare} onClick={open}>{name}</Link>
+            <Link to={to} onPointerDown={prepare} onClick={open}>{name}</Link>
           </h3>
           <p className="card__price price">
             {price.value}

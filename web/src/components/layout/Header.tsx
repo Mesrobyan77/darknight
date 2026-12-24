@@ -60,6 +60,12 @@ export default function Header() {
     return () => window.removeEventListener('scroll', onScroll)
   }, [menuOpen])
 
+  useEffect(() => {
+    const show = () => setHidden(false)
+    window.addEventListener('bag', show)
+    return () => window.removeEventListener('bag', show)
+  }, [])
+
   // Close the menu on navigation and lock the page behind it while it is open.
   useEffect(() => setMenuOpen(false), [location.pathname])
   useEffect(() => {

@@ -270,6 +270,7 @@
 /* --- Order confirmation --------------------------------------------------- */
 
 .confirm {
+  overflow-x: clip;
   max-width: 640px;
   margin-inline: auto;
   text-align: center;

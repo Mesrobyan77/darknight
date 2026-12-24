@@ -31,6 +31,8 @@ export function openWithPhoto(navigate: NavigateFunction, to: string, photo: HTM
 /** What was just bought flies into the bag. */
 export function flyToBag(photo: HTMLImageElement | null) {
   const bag = document.querySelector('.header a[href="/cart"]')
+  // On a phone the bar with the bag may be tucked away: it comes back to receive the garment.
+  dispatchEvent(new Event('bag'))
   if (!photo || !bag || calm()) return
   const from = photo.getBoundingClientRect()
   const to = bag.getBoundingClientRect()

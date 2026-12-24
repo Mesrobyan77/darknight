@@ -46,7 +46,7 @@
 /* The old sheet of paper, with a hole opening in it from the drawing that was chosen. */
 @property --open { syntax: '<length>'; inherits: false; initial-value: 0px; }
 .hero__old { position: absolute; inset: 0; z-index: -1; background: var(--sheet); -webkit-mask: radial-gradient(circle at var(--spot, 70% 45%), transparent var(--open), #000 calc(var(--open) + 1px)); mask: radial-gradient(circle at var(--spot, 70% 45%), transparent var(--open), #000 calc(var(--open) + 1px)); animation: paper-open 900ms var(--ease-in-out) forwards; pointer-events: none; }
-@keyframes paper-open { to { --open: 1900px; } }
+@keyframes paper-open { to { --open: 150vmax; } }
 
 /* The shirt as cloth: a canvas a little larger than the cut-out, laid over it once it is ready. */
 .living { position: relative; display: block; }
@@ -104,8 +104,8 @@
 .ready { position: relative; }
 .hanger { position: absolute; left: 45.3%; top: 0; width: 46%; transform: translate(-50%, -62%); color: #6d827b; z-index: -1; overflow: visible; }
 .ready__row::-webkit-scrollbar { height: 0; }
-.ready__row[data-held] { scroll-snap-type: none; cursor: grabbing; user-select: none; }
-.ready__row { display: flex; gap: var(--space-5); margin-top: var(--space-6); padding: 0 max(var(--gutter), calc((100vw - var(--max-width)) / 2 + var(--gutter))) var(--space-4); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; background: linear-gradient(#6d827b, #6d827b) 0 17px / 100% 3px no-repeat local; scroll-padding-inline: var(--gutter); }
+.ready__row[data-held] { scroll-snap-type: none; cursor: grabbing; }
+.ready__row { -webkit-user-select: none; user-select: none; display: flex; gap: var(--space-5); margin-top: var(--space-6); padding: 0 max(var(--gutter), calc((100vw - var(--max-width)) / 2 + var(--gutter))) var(--space-4); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; background: linear-gradient(#6d827b, #6d827b) 0 17px / 100% 3px no-repeat local; scroll-padding-inline: var(--gutter); }
 .ready__row li { flex: 0 0 clamp(170px, 46vw, 250px); scroll-snap-align: start; }
 .ready__item { position: relative; isolation: isolate; padding-top: 58px; -webkit-user-drag: none; display: grid; gap: var(--space-4); text-align: center; font-weight: 600; }
 .ready__item .tee, .ready__item .hanger { rotate: calc(var(--swing, 0) * var(--loose, 1) * 1deg); }

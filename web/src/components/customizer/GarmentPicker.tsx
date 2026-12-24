@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 
 import { api } from '../../lib/api'
 import { formatPrice } from '../../lib/format'
@@ -20,6 +20,8 @@ export function usePrintable() {
 export function GarmentChoices({ current }: { current?: string }) {
   const { locale, pick, isHy } = useI18n()
   const printable = usePrintable()
+  // A word and drawing begun on the home page go with whichever garment is picked.
+  const { search } = useLocation()
 
   if (printable.isLoading) return <LoadingState />
   if (printable.isError) return <ErrorState error={printable.error} onRetry={() => printable.refetch()} />
@@ -29,7 +31,7 @@ export function GarmentChoices({ current }: { current?: string }) {
       {(printable.data ?? []).map((product) => (
         <Link
           key={product.id}
-          to={'/studio/' + product.slug}
+          to={'/studio/' + product.slug + (current ? '' : search)}
           className="garment"
           aria-current={product.slug === current || undefined}
           data-testid="garment-choice"

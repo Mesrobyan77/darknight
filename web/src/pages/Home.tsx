@@ -83,6 +83,8 @@ export default function Home() {
   const all = printable.data?.items ?? []
   const start = all.find((p) => p.slug === 'apex-t-shirt') ?? all.find((p) => p.colors.some((c) => c.mockups?.FRONT?.includes('base-tee-white-front'))) ?? all[0]
   const studio = start ? '/studio/' + start.slug : '/studio'
+  /** Said only when the garment itself carries the price: the shop's own default is not known here. */
+  const print = start?.customization.pricingRules?.frontPrint
   const garments = byGarment(all).slice(0, 4)
 
   /** One entry per section the shop can show, hide and reorder under Admin → Content. */
@@ -225,7 +227,7 @@ export default function Home() {
       <TryOn
         intro={content?.heroIntro}
         studio={studio}
-        price={start && (start.colors[0]?.fromPrice || start.basePrice) + (start.customization.pricingRules?.frontPrint ?? 0)}
+        price={print === undefined ? undefined : (start!.colors[0]?.fromPrice || start!.basePrice) + print}
       />
 
       {(content?.sections ?? FIRST_SECTIONS).filter((section) => section.show).map((section) => (

@@ -8,6 +8,7 @@ const PICTURE = 'web/public/cutouts/hoodie-mocha-front.webp'
 
 test('a picture chosen on the home page is on the garment in the studio', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByTestId('design-card').first()).toBeVisible()
   await page.getByTestId('hero-picture').setInputFiles(PICTURE)
   await expect(page.getByTestId('tee-picture')).toHaveCount(1)
   await page.getByTestId('tryon-continue').click()
@@ -17,8 +18,17 @@ test('a picture chosen on the home page is on the garment in the studio', async 
   await expect(page.locator('.studio__left').getByText('hoodie-mocha-front').first()).toBeVisible()
 })
 
+test('going on before the garments have loaded keeps the word and the drawing', async ({ page }) => {
+  await page.goto('/studio?art=heart&text=Ani')
+  await page.getByTestId('garment-choice').first().click()
+  await expect(page.locator('.stage__area')).toHaveAttribute('data-empty', 'false')
+  await page.getByRole('tab', { name: 'Layers' }).click()
+  await expect(page.locator('.studio__left').getByText('Ani').first()).toBeVisible()
+})
+
 test('a picture left behind does not land on a ready design', async ({ page }) => {
   await page.goto('/')
+  await expect(page.getByTestId('design-card').first()).toBeVisible()
   await page.getByTestId('hero-picture').setInputFiles(PICTURE)
   await expect(page.getByTestId('tee-picture')).toHaveCount(1)
   await page.getByTestId('ready-design').first().click()
@@ -51,7 +61,7 @@ test('the shirt stops trying designs on once the visitor types', async ({ page }
 })
 
 test('pulling the rail moves it without opening a design; a click opens one', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/', { waitUntil: 'networkidle' })
   const card = page.getByTestId('ready-design').nth(1)
   await card.scrollIntoViewIfNeeded()
   await page.waitForTimeout(600)
@@ -62,6 +72,7 @@ test('pulling the rail moves it without opening a design; a click opens one', as
   await page.mouse.up()
   await expect(page).toHaveURL(/\/$/)
   expect(await page.locator('.ready__row').evaluate((row) => row.scrollLeft)).toBeGreaterThan(50)
+  expect(await page.evaluate(() => String(getSelection()))).toBe('')
   await page.waitForTimeout(400)
   await page.getByTestId('ready-design').nth(2).click()
   await expect(page).toHaveURL(/\/studio\//)
