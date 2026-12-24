@@ -14,7 +14,7 @@ test.afterAll(async () => admin.close())
 test('every admin page loads without errors', async () => {
   const page = admin
   const problems = watchErrors(page)
-  for (const route of ['', '/orders', '/products', '/inventory', '/production', '/designs', '/customers', '/analytics', '/content', '/settings', '/users']) {
+  for (const route of ['', '/orders', '/products', '/categories', '/inventory', '/production', '/designs', '/customers', '/analytics', '/content', '/settings', '/users']) {
     await page.goto('/admin' + route)
     await expect(page.locator('main, .admin__main').first()).toBeVisible()
     await page.waitForLoadState('networkidle')

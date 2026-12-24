@@ -6,7 +6,7 @@ import { useEditorStore } from '../../store/editor'
 import { formatPrice } from '../../lib/format'
 import { constrainToPrintArea, type DesignObject } from '../../lib/design'
 import { maskUrl } from '../../lib/garments'
-import { buildFabricObject, normalizeTextScale, readGeometry, type FabricObject } from './fabricAdapter'
+import { buildFabricObject, faceReady, normalizeTextScale, readGeometry, type FabricObject } from './fabricAdapter'
 
 /**
  * The design surface.
@@ -191,6 +191,8 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
       })
 
       if (object.type === 'text') {
+        await faceReady(object)
+        if (fabricRef.current !== canvas) return
         const textbox = existing as fabric.Textbox
         const content = object.uppercase ? object.text.toLocaleUpperCase('hy-AM') : object.text
         textbox.set({

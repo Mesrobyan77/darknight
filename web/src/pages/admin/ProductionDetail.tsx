@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { ApiError, api, getAccessToken } from '../../lib/api'
+import { ApiError, api } from '../../lib/api'
+import { exportStatus, formatLabel, formatNotice, saveExport, sideLabel } from '../../lib/exportFile'
 import { useI18n } from '../../lib/i18n'
 import { formatBytes, formatDateTime } from '../../lib/format'
 import { toast } from '../../store/toast'
@@ -91,24 +92,7 @@ export default function ProductionDetail() {
 
   const download = async (exportJob: ExportJobView) => {
     try {
-      const response = await fetch('/api/admin/production/exports/' + exportJob.id + '/download', {
-        credentials: 'include',
-        headers: getAccessToken() ? { Authorization: 'Bearer ' + getAccessToken() } : {},
-      })
-      if (!response.ok) throw new Error('failed')
-
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download =
-        job.orderNumber +
-        '-' +
-        exportJob.side.toLowerCase() +
-        '.' +
-        (exportJob.actualFormat ?? exportJob.requestedFormat).toLowerCase()
-      anchor.click()
-      requestAnimationFrame(() => URL.revokeObjectURL(url))
+      await saveExport('/admin/production/exports/' + exportJob.id + '/download', job.orderNumber, exportJob.side, exportJob.requestedFormat)
     } catch {
       toast.error(isHy ? 'Ներբեռնումը ձախողվեց' : 'The download failed.')
     }
@@ -254,8 +238,8 @@ export default function ProductionDetail() {
         <div className="chart-card__body exports">
           {exports.map((exportJob) => (
             <div key={exportJob.id} className="export-row">
-              <span className="export-row__format">{exportJob.requestedFormat}</span>
-              <span className="export-row__format text-ink-muted">{exportJob.side}</span>
+              <span className="export-row__format">{formatLabel(exportJob.requestedFormat)}</span>
+              <span className="export-row__format text-ink-muted">{sideLabel(exportJob.side, isHy)}</span>
 
               <span className="export-row__meta">
                 {exportJob.status === 'COMPLETED'
@@ -282,7 +266,7 @@ export default function ProductionDetail() {
                       : 'badge--warn')
                 }
               >
-                {exportJob.status}
+                {exportStatus(exportJob.status, isHy)}
               </span>
 
               {exportJob.status === 'COMPLETED' && (
@@ -307,7 +291,7 @@ export default function ProductionDetail() {
               {exportJob.formatNotice && (
                 <span className="export-row__notice">
                   <IconAlert size={13} />
-                  {exportJob.formatNotice}
+                  {formatNotice(exportJob, isHy)}
                 </span>
               )}
 

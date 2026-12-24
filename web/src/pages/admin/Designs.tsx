@@ -2,6 +2,10 @@ import { useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
+import Originals, { type OriginalFile } from '../../components/admin/Originals'
+import { saveExport, sideLabel } from '../../lib/exportFile'
+import { toast } from '../../store/toast'
+import { IconDownload } from '../../components/ui/Icons'
 import { useI18n } from '../../lib/i18n'
 import { formatRelative } from '../../lib/format'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
@@ -15,6 +19,8 @@ interface AdminDesign {
   preview: { front?: string; back?: string }
   printConfiguration: { front: boolean; back: boolean }
   objectCount: number
+  originals: OriginalFile[]
+  sides: Array<'FRONT' | 'BACK'>
   product: string
   owner: string
   updatedAt: string
@@ -40,6 +46,13 @@ export default function Designs() {
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
 
   const data = query.data!
+  const download = async (design: AdminDesign, side: string) => {
+    try {
+      await saveExport('/admin/designs/' + design.id + '/export?format=AI&side=' + side, design.name.trim() || 'design', side, 'AI')
+    } catch {
+      toast.error(isHy ? 'Ֆայլը պատրաստել չստացվեց' : 'The file could not be made')
+    }
+  }
 
   return (
     <>
@@ -82,6 +95,13 @@ export default function Designs() {
                   <span className={'badge ' + (design.status === 'ORDERED' ? 'badge--ok' : '')}>{design.status}</span>
                 </p>
                 <p className="meta">{formatRelative(design.updatedAt, locale)}</p>
+                <Originals files={design.originals} base={design.name.trim() || 'design'} />
+                {design.sides.map((side) => (
+                  <button key={side} type="button" className="btn btn--sm" onClick={() => void download(design, side)}>
+                    <IconDownload size={14} />
+                    Illustrator{design.sides.length > 1 && ' · ' + sideLabel(side, isHy)}
+                  </button>
+                ))}
               </div>
             </article>
           ))}

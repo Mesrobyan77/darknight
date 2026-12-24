@@ -739,3 +739,146 @@
   padding-top: var(--space-4);
   border-top: 1px solid var(--line-faint);
 }
+
+/* --- Site management ------------------------------------------------------ */
+
+.save-bar {
+  position: sticky;
+  bottom: var(--space-3);
+  order: 99;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+}
+
+.color-input {
+  padding: 4px;
+  min-height: 46px;
+}
+
+.photo-row {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.photo-row > .field {
+  width: 100%;
+}
+
+.size-prices {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--space-3);
+}
+
+.size-price {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: 40px repeat(3, minmax(0, 120px));
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.template-edit {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.template-edit > .template-art {
+  width: 140px;
+  height: 140px;
+  background: #fff;
+  border: 1px solid var(--line-faint);
+  border-radius: var(--radius-2);
+}
+
+.template-part {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: end;
+  gap: var(--space-2) var(--space-3);
+}
+
+.template-part > .field:first-child {
+  grid-column: 1 / -1;
+}
+
+.template-part > .btn {
+  justify-self: start;
+}
+
+@media (min-width: 900px) {
+  .template-edit {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+
+  .template-part {
+    grid-template-columns: 1.4fr 1fr 1fr auto;
+  }
+
+  .template-part > .field:first-child {
+    grid-column: auto;
+  }
+}
+
+/* Long fields and rows must shrink to the phone, never widen the page. */
+.admin__main {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.admin__main .grid > *,
+.admin__main .field,
+.admin__main .field > * {
+  min-width: 0;
+}
+
+.admin__main .field-grid--2,
+.admin__main .field-grid--3 {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 700px) {
+  .admin__main .field-grid--2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .admin__main .field-grid--3 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* The utility class of the same name would otherwise show the wide table on a phone too. */
+@media (max-width: 1023px) {
+  .table-wrap .table {
+    display: none !important;
+  }
+}
+
+@media (max-width: 1023px) {
+  .admin {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.admin__heading {
+  min-width: 0;
+}
+
+.admin__heading h1 {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}

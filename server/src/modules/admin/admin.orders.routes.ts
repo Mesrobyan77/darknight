@@ -112,6 +112,7 @@ adminOrdersRouter.get(
         design: i.designSnapshot
           ? {
               name: i.designSnapshot.name,
+              originals: i.designSnapshot.assets.map((a) => ({ id: String(a.assetId), mime: a.mime, width: a.width, height: a.height })),
               dpi: i.designSnapshot.dpi,
               preview: i.designSnapshot.preview,
               printAreas: i.designSnapshot.printAreas,

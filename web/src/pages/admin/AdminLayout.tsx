@@ -26,15 +26,18 @@ const NAV = [
   { to: '/admin', end: true, en: 'Dashboard', hy: 'Գլխավոր', Icon: IconHome, permission: 'analytics:read' },
   { to: '/admin/orders', end: false, en: 'Orders', hy: 'Պատվերներ', Icon: IconBox, permission: 'orders:read' },
   { to: '/admin/products', end: false, en: 'Products', hy: 'Ապրանքներ', Icon: IconTag, permission: 'products:read' },
+  { to: '/admin/categories', end: false, en: 'Categories', hy: 'Կատեգորիաներ', Icon: IconLayers, permission: 'products:write' },
   { to: '/admin/inventory', end: false, en: 'Inventory', hy: 'Պահեստ', Icon: IconGrid, permission: 'inventory:read' },
   { to: '/admin/production', end: false, en: 'Production', hy: 'Արտադրություն', Icon: IconScissors, permission: 'production:read' },
   { to: '/admin/designs', end: false, en: 'Designs', hy: 'Դիզայններ', Icon: IconPencil, permission: 'designs:read' },
   { to: '/admin/customers', end: false, en: 'Customers', hy: 'Հաճախորդներ', Icon: IconUser, permission: 'customers:read' },
   { to: '/admin/analytics', end: false, en: 'Analytics', hy: 'Վերլուծություն', Icon: IconChart, permission: 'analytics:read' },
   { to: '/admin/users', end: false, en: 'Users', hy: 'Օգտատերեր', Icon: IconLayers, permission: 'users:write' },
-  { to: '/admin/content', end: false, en: 'Content', hy: 'Բովանդակություն', Icon: IconPencil, permission: 'settings:write' },
+  { to: '/admin/content', end: false, en: 'Content', hy: 'Կայքի տեսքը', Icon: IconPencil, permission: 'settings:write' },
   { to: '/admin/settings', end: false, en: 'Settings', hy: 'Կարգավորումներ', Icon: IconSettings, permission: 'settings:write' },
 ]
+
+const CRUMB_HY: Record<string, string> = { New: 'Նոր', 'New product': 'Նոր ապրանք', ...Object.fromEntries(NAV.map((item) => [item.en, item.hy])) }
 
 /** Lets each page publish its own heading into the sticky admin header. */
 interface PageMeta {
@@ -144,20 +147,14 @@ export default function AdminLayout() {
 
           <div className="admin__heading">
             <h1>
-              {meta.title}
-              {meta.titleHy && (
-                <>
-                  <span className="slash">·</span>
-                  <span lang="hy">{meta.titleHy}</span>
-                </>
-              )}
+              {isHy ? (meta.titleHy ?? CRUMB_HY[meta.title] ?? meta.title) : meta.title}
             </h1>
             {meta.crumbs && meta.crumbs.length > 0 && (
               <nav className="admin__crumbs" aria-label="Breadcrumb">
                 {meta.crumbs.map((crumb, index) => (
                   <span key={crumb + index}>
                     {index > 0 && <span className="slash">·</span>}
-                    {crumb}
+                    {isHy ? (CRUMB_HY[crumb] ?? crumb) : crumb}
                   </span>
                 ))}
               </nav>

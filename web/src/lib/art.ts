@@ -65,6 +65,8 @@ export interface Template {
   id: string
   hy: string
   en: string
+  /** Switched off under Admin → Content. */
+  show?: boolean
   parts: Part[]
 }
 

@@ -1,9 +1,9 @@
+import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../lib/api'
-import { TEMPLATES } from '../lib/art'
-import { useContent } from '../lib/content'
+import { useContent, useTemplates } from '../lib/content'
 import { priceParts } from '../lib/format'
 import { useI18n } from '../lib/i18n'
 import type { Paged, Product } from '../lib/types'
@@ -11,6 +11,22 @@ import PrintedTee from '../components/home/PrintedTee'
 import TryOn from '../components/home/TryOn'
 import { Seo } from '../components/ui/Feedback'
 import { IconArrowRight } from '../components/ui/Icons'
+
+/** What the page shows before the shop's own arrangement arrives. */
+const FIRST_SECTIONS = [
+  {
+    id: 'garments',
+    show: true,
+    title: { hy: 'Ընտրիր, թե ինչի վրա տպել', en: 'Pick what to print on' },
+    text: { hy: 'Տպիր ամբողջ հագուստի վրա՝ դիմացից և հետևից, ցանկացած չափով։', en: 'Print across the whole garment, front and back, at any size.' },
+  },
+  {
+    id: 'ready',
+    show: true,
+    title: { hy: 'Չգիտե՞ս ինչից սկսել', en: 'Not sure where to start?' },
+    text: { hy: 'Վերցրու պատրաստին և գրիր քո բառերը։', en: 'Take a ready design and type your own words.' },
+  },
+]
 
 const PAPERS = ['butter', 'pistachio', 'sky', 'rose'] as const
 
@@ -40,27 +56,20 @@ export default function Home() {
     queryKey: ['products', 'printable-home'],
     queryFn: () => api.get<Paged<Product>>('/products?printable=true&limit=24'),
   })
-  const garments = byGarment(printable.data?.items ?? []).slice(0, 4)
+  const { templates } = useTemplates()
+  // The white tee is the one the page draws on; if the shop hides it, any printable garment will do.
+  const all = printable.data?.items ?? []
+  const start = all.find((p) => p.slug === 'apex-t-shirt') ?? all.find((p) => p.colors.some((c) => c.mockups?.FRONT?.includes('base-tee-white-front'))) ?? all[0]
+  const studio = start ? '/studio/' + start.slug : '/studio'
+  const garments = byGarment(all).slice(0, 4)
 
-  return (
-    <>
-      <Seo
-        title={isHy ? 'DARKNIGHT.AM — տպիր քո գաղափարը հագուստի վրա' : 'DARKNIGHT.AM — print your idea on clothes'}
-        description={
-          isHy
-            ? 'Ընտրիր հագուստը, դիր քո նկարը կամ տեքստը ցանկացած տեղում և տես արդյունքը մինչև պատվիրելը։'
-            : 'Pick a garment, put your picture or words anywhere on it and see the result before you order.'
-        }
-        path="/"
-      />
-
-      <TryOn intro={content?.heroIntro} />
-
-      <section className="section shell" aria-labelledby="design-title">
-        <h2 id="design-title" className="sf-h2">{isHy ? 'Ընտրիր, թե ինչի վրա տպել' : 'Pick what to print on'}</h2>
-        <p className="sf-lead">
-          {isHy ? 'Տպիր ամբողջ հագուստի վրա՝ դիմացից և հետևից, ցանկացած չափով։' : 'Print across the whole garment, front and back, at any size.'}
-        </p>
+  /** One entry per section the shop can show, hide and reorder under Admin → Content. */
+  const parts: Record<string, (title: string, text: string) => ReactNode> = {
+    garments: (title, text) =>
+      printable.isLoading || garments.length > 0 && (
+        <section className="section shell" aria-labelledby="design-title">
+        <h2 id="design-title" className="sf-h2">{title}</h2>
+        {text && <p className="sf-lead">{text}</p>}
         <div className="papers" data-count={garments.length}>
           {printable.isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="paper skeleton" />)}
           {garments.map((p, i) => {
@@ -80,16 +89,18 @@ export default function Home() {
           })}
         </div>
       </section>
-
-      <section className="section ready" aria-labelledby="ready-title">
+      ),
+    ready: (title, text) =>
+      templates.length > 0 && (
+        <section className="section ready" aria-labelledby="ready-title">
         <div className="shell">
-          <h2 id="ready-title" className="sf-h2">{isHy ? 'Չգիտե՞ս ինչից սկսել' : 'Not sure where to start?'}</h2>
-          <p className="sf-lead">{isHy ? 'Վերցրու պատրաստին և գրիր քո բառերը։' : 'Take a ready design and type your own words.'}</p>
+          <h2 id="ready-title" className="sf-h2">{title}</h2>
+          {text && <p className="sf-lead">{text}</p>}
         </div>
         <ul className="ready__row">
-          {TEMPLATES.map((template) => (
+          {templates.map((template) => (
             <li key={template.id}>
-              <Link to={'/studio/apex-t-shirt?template=' + template.id} className="ready__item" data-testid="ready-design">
+              <Link to={studio + '?template=' + template.id} className="ready__item" data-testid="ready-design">
                 <PrintedTee template={template} />
                 <span>{isHy ? template.hy : template.en}</span>
               </Link>
@@ -97,10 +108,12 @@ export default function Home() {
           ))}
         </ul>
       </section>
-
-      {content && content.steps.length > 0 && (
+      ),
+    steps: (title, text) =>
+      content && content.steps.length > 0 && (
         <section className="section shell how" aria-labelledby="steps-title">
-          <h2 id="steps-title" className="sf-h2">{isHy ? 'Ինչպես պատվիրել' : 'How to order'}</h2>
+          <h2 id="steps-title" className="sf-h2">{title}</h2>
+          {text && <p className="sf-lead">{text}</p>}
           <ol className="how__steps">
             {content.steps.map((s, i) => (
               <li key={i}>
@@ -113,14 +126,15 @@ export default function Home() {
             ))}
           </ol>
         </section>
-      )}
-
-      {content && content.hero.length + content.tiles.length > 0 && (
+      ),
+    shop: (title, text) =>
+      content && content.hero.length + content.tiles.length > 0 && (
         <section className="section shell" aria-labelledby="best-title">
           <header className="sf-head">
-            <h2 id="best-title" className="sf-h2">{isHy ? 'Պատրաստի հագուստ' : 'Ready to wear'}</h2>
+            <h2 id="best-title" className="sf-h2">{title}</h2>
             <Link to="/shop" className="btn btn--ghost">{isHy ? 'Ամբողջ խանութը' : 'The whole shop'}</Link>
           </header>
+          {text && <p className="sf-lead">{text}</p>}
           {content.tiles.length > 0 && (
             <nav className="kinds" aria-label={isHy ? 'Տեսակներ' : 'Kinds'}>
               {content.tiles.map((tile, i) => (
@@ -141,9 +155,9 @@ export default function Home() {
             ))}
           </div>
         </section>
-      )}
-
-      {content && (
+      ),
+    closing: () =>
+      content && (
         <section className="closing" data-paper="sky">
           <div className="shell closing__grid">
             <div className="closing__copy">
@@ -163,7 +177,26 @@ export default function Home() {
             )}
           </div>
         </section>
-      )}
+      ),
+  }
+
+  return (
+    <>
+      <Seo
+        title={isHy ? 'DARKNIGHT.AM — տպիր քո գաղափարը հագուստի վրա' : 'DARKNIGHT.AM — print your idea on clothes'}
+        description={
+          isHy
+            ? 'Ընտրիր հագուստը, դիր քո նկարը կամ տեքստը ցանկացած տեղում և տես արդյունքը մինչև պատվիրելը։'
+            : 'Pick a garment, put your picture or words anywhere on it and see the result before you order.'
+        }
+        path="/"
+      />
+
+      <TryOn intro={content?.heroIntro} studio={studio} />
+
+      {(content?.sections ?? FIRST_SECTIONS).filter((section) => section.show).map((section) => (
+        <Fragment key={section.id}>{parts[section.id]?.(tx(section.title), tx(section.text))}</Fragment>
+      ))}
     </>
   )
 }

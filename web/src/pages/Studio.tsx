@@ -24,7 +24,9 @@ import TemplatesPanel from '../components/customizer/TemplatesPanel'
 import { GarmentChoices } from '../components/customizer/GarmentPicker'
 import ReviewDialog, { type OrderSize } from '../components/customizer/ReviewDialog'
 import { homeSpot, moveArtwork } from '../lib/garments'
-import { TEMPLATES, tryOnTemplate } from '../lib/art'
+import WrapNotice from '../components/customizer/WrapNotice'
+import { tryOnTemplate } from '../lib/art'
+import { useTemplates } from '../lib/content'
 import { templateObjects } from '../components/customizer/artwork'
 import { renderPreview } from '../components/customizer/previewRenderer'
 import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
@@ -187,9 +189,12 @@ export default function Studio() {
 
   // Started on the home page: the word and drawing chosen there are already on the garment.
   const handedOver = useRef(false)
+  const ready = useTemplates()
   useEffect(() => {
+    // A design the shop made itself is only known once the site content has arrived.
+    if (searchParams.has('template') && ready.isLoading) return
     const template =
-      TEMPLATES.find((item) => item.id === searchParams.get('template')) ??
+      ready.templates.find((item) => item.id === searchParams.get('template')) ??
       (searchParams.has('art') || searchParams.has('text')
         ? tryOnTemplate(searchParams.get('art') ?? '', (searchParams.get('text') ?? '').slice(0, 40))
         : null)
@@ -201,7 +206,8 @@ export default function Studio() {
       for (const object of list) useEditorStore.getState().addObject({ ...object, zIndex: undefined })
       navigate('/studio/' + productSlug, { replace: true })
     })
-  }, [product, productSlug, designId, searchParams, navigate])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product, productSlug, designId, searchParams, navigate, ready.isLoading])
 
   // Something was just added: get the phone sheet out of the way so it can be seen.
   const objectCount = objects.FRONT.length + objects.BACK.length
@@ -516,6 +522,8 @@ export default function Studio() {
             <IconMinus size={15} />
           </button>
         </div>
+
+        <WrapNotice />
 
         {errors.length > 0 && (
           <div className="studio__issues" role="alert">

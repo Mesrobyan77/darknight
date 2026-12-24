@@ -1,6 +1,8 @@
+import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../../lib/api'
+import { adminError } from '../../lib/adminError'
 import { useI18n } from '../../lib/i18n'
 import { formatDateTime } from '../../lib/format'
 import { useAuthStore } from '../../store/auth'
@@ -37,7 +39,7 @@ export default function Users() {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
       toast.success(isHy ? 'Թարմացվեց' : 'Updated')
     },
-    onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not update the user.'),
+    onError: (error) => toast.error(adminError(error, isHy)),
   })
 
   if (query.isLoading) return <LoadingState />
@@ -52,6 +54,8 @@ export default function Users() {
           ? 'Թույլտվությունները ստուգվում են սերվերում ամեն հարցման ժամանակ։ Հղումների թաքցնելը անվտանգություն չէ։'
           : 'Permissions are enforced by the server on every request. Hiding links is not security.'}
       </p>
+
+      <AddStaff />
 
       <div className="grid gap-3">
         {items.map((user) => {
@@ -152,5 +156,78 @@ export default function Users() {
         })}
       </div>
     </>
+  )
+}
+
+const NEW = { email: '', firstName: '', lastName: '', password: '', role: 'ADMIN' }
+
+function AddStaff() {
+  const { isHy } = useI18n()
+  const queryClient = useQueryClient()
+  const [open, setOpen] = useState(false)
+  const [form, setForm] = useState(NEW)
+  const add = useMutation({
+    mutationFn: () => api.post<{ existed: boolean }>('/admin/users', { ...form, password: form.password || undefined }),
+    onSuccess: ({ existed }) => {
+      void queryClient.invalidateQueries({ queryKey: ['admin', 'users'] })
+      setForm(NEW)
+      setOpen(false)
+      toast.success(
+        existed
+          ? isHy ? 'Ավելացվեց։ Մուտքը՝ իր հին գաղտնաբառով։' : 'Added. They sign in with their existing password.'
+          : isHy ? 'Ավելացվեց' : 'Added',
+      )
+    },
+    onError: (error) => toast.error(isHy && error instanceof ApiError && error.code === 'CONFLICT' ? 'Այս մարդն արդեն մուտք ունի։' : adminError(error, isHy)),
+  })
+
+  if (!open) {
+    return (
+      <button type="button" className="btn btn--primary btn--sm w-fit" onClick={() => setOpen(true)} data-testid="staff-add">
+        + {isHy ? 'Ավելացնել ադմին' : 'Add admin'}
+      </button>
+    )
+  }
+  const field = (key: 'firstName' | 'lastName' | 'email' | 'password', label: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) => (
+    <label className="field">
+      <span className="field__label">{label}</span>
+      <input className="input" value={form[key]} onChange={(e) => setForm({ ...form, [key]: e.target.value })} {...extra} />
+    </label>
+  )
+  return (
+    <form
+      className="chart-card"
+      data-testid="staff-form"
+      onSubmit={(e) => {
+        e.preventDefault()
+        add.mutate()
+      }}
+    >
+      <div className="chart-card__head">
+        <h2 className="chart-card__title">{isHy ? 'Նոր ադմին' : 'New admin'}</h2>
+      </div>
+      <div className="chart-card__body grid gap-4">
+        <div className="field-grid field-grid--2">
+          {field('firstName', isHy ? 'Անուն' : 'First name', { required: true })}
+          {field('lastName', isHy ? 'Ազգանուն' : 'Last name')}
+          {field('email', isHy ? 'Էլ. հասցե' : 'Email', { type: 'email', required: true, autoComplete: 'off' })}
+          {field('password', isHy ? 'Գաղտնաբառ (առնվազն 8 նիշ, տառ և թիվ)' : 'Password', { type: 'password', autoComplete: 'new-password' })}
+        </div>
+        <p className="field__hint">
+          {isHy ? 'Եթե այս հասցեով արդեն գրանցված է, կմտնի իր հին գաղտնաբառով։' : 'Someone already registered keeps their own password.'}
+        </p>
+        <label className="field">
+          <span className="field__label">{isHy ? 'Դեր' : 'Role'}</span>
+          <select className="select w-auto" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+            <option value="ADMIN">{isHy ? 'Ադմին՝ ամեն ինչ' : 'Admin: everything'}</option>
+            <option value="MANAGER">{isHy ? 'Մենեջեր՝ առանց կարգավորումների' : 'Manager: no settings'}</option>
+          </select>
+        </label>
+        <div className="flex gap-2">
+          <button type="submit" className="btn btn--primary btn--sm" disabled={add.isPending}>{isHy ? 'Ավելացնել' : 'Add'}</button>
+          <button type="button" className="btn btn--sm" onClick={() => setOpen(false)}>{isHy ? 'Չեղարկել' : 'Cancel'}</button>
+        </div>
+      </div>
+    </form>
   )
 }

@@ -1,5 +1,5 @@
 import type { RequestHandler } from 'express'
-import type { ZodSchema } from 'zod'
+import type { ZodObject, ZodSchema } from 'zod'
 
 /** Validates and replaces req.body with the parsed, typed result. */
 export function validateBody(schema: ZodSchema): RequestHandler {
@@ -7,6 +7,21 @@ export function validateBody(schema: ZodSchema): RequestHandler {
     const result = schema.safeParse(req.body)
     if (!result.success) return next(result.error)
     req.body = result.data
+    next()
+  }
+}
+
+/**
+ * For edits: keeps only the fields the caller actually sent. `schema.partial()` on its own
+ * fills every missing field with its default, which would wipe whatever was not mentioned.
+ */
+export function validatePatch(schema: ZodObject): RequestHandler {
+  const partial = schema.partial()
+  return (req, _res, next) => {
+    const sent = (req.body ?? {}) as Record<string, unknown>
+    const result = partial.safeParse(sent)
+    if (!result.success) return next(result.error)
+    req.body = Object.fromEntries(Object.entries(result.data).filter(([key]) => sent[key] !== undefined))
     next()
   }
 }

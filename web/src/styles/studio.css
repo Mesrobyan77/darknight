@@ -1023,3 +1023,32 @@
 .template { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-2); background: var(--surface-inset); font-size: var(--step--1); font-weight: 600; line-height: 1.25; transition: background-color var(--dur-fast) var(--ease-out); }
 .template:hover { background: var(--line); }
 .template .template-art { width: 100%; fill: currentColor; }
+
+/* --- Artwork that runs off the edge --------------------------------------- */
+
+.wrap-notice {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-3);
+  transform: translateX(-50%);
+  z-index: 5;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+  width: max-content;
+  max-width: min(calc(100% - 2 * var(--space-3)), 440px);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--step--1);
+  text-align: center;
+}
+
+.wrap-notice > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}

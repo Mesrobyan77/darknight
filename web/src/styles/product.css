@@ -767,3 +767,27 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 }
+
+.size-chart {
+  margin-top: var(--space-3);
+}
+
+.size-chart summary {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.size-chart table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.size-chart :is(th, td) {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--line-faint);
+  text-align: left;
+}

@@ -61,7 +61,7 @@ export default function Collections() {
             <Link to={'/shop/' + category.slug} className="collection h-full">
               <div className="collection__art">
                 <img
-                  src={ART[category.slug] ?? ART['t-shirts']}
+                  src={category.image || (ART[category.slug] ?? ART['t-shirts'])}
                   alt=""
                   aria-hidden="true"
                   loading="lazy"

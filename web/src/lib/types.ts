@@ -60,6 +60,14 @@ export interface ColorGroup {
   fromPrice: number
 }
 
+/** Garment measurements in centimetres. */
+export interface SizeChartRow {
+  size: string
+  width?: number
+  length?: number
+  sleeve?: number
+}
+
 export interface Product {
   id: string
   name: string
@@ -80,6 +88,7 @@ export interface Product {
   materials?: string
   materialsHy?: string
   care?: string
+  sizeChart?: SizeChartRow[]
   customization: {
     enabled: boolean
     sides: GarmentSide[]
@@ -99,6 +108,7 @@ export interface Category {
   slug: string
   description?: string
   descriptionHy?: string
+  image?: string
   productCount: number
 }
 
@@ -267,4 +277,9 @@ export interface ExportJobView {
   error?: string
   attempts: number
   completedAt?: string
+}
+
+export interface QuantityTier {
+  minQuantity: number
+  discountPercent: number
 }

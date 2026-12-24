@@ -43,6 +43,8 @@ export function objectBounds(obj: DesignObject): { x: number; y: number; width: 
  */
 export function isOffGarment(obj: DesignObject, width: number, height: number): boolean {
   const b = objectBounds(obj)
+  // What carries on over a fold from the other side lies mostly off this one; some of it must be on.
+  if (obj.id.endsWith('-wrap')) return b.x >= width || b.y >= height || b.x + b.width <= 0 || b.y + b.height <= 0
   const cx = b.x + b.width / 2
   const cy = b.y + b.height / 2
   return cx < -0.5 || cy < -0.5 || cx > width + 0.5 || cy > height + 0.5

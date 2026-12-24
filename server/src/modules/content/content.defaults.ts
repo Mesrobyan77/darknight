@@ -14,7 +14,22 @@ export interface SiteContent {
   cta: { image: string; title: L; text: L; label: L; link: string }
   contact: { phone: string; email: string; instagram: string; address: L; hours: L }
   pages: Array<{ slug: string; title: L; body: L; published: boolean }>
+  /** Home page sections in display order. */
+  sections: Array<{ id: SectionId; show: boolean; title: L; text: L }>
+  menu: Array<{ label: L; link: string; show: boolean }>
+  story: { title: L; text: L; chapters: Array<{ title: L; text: L; image: string }> }
+  social: Array<{ label: string; link: string }>
+  /** Left out until the shop edits them; the site then uses the designs it ships with. */
+  templates?: Array<{ id: string; hy: string; en: string; show: boolean; parts: TemplatePart[] }>
+  phrases?: string[]
 }
+
+export const SECTION_IDS = ['garments', 'ready', 'steps', 'shop', 'closing'] as const
+export type SectionId = (typeof SECTION_IDS)[number]
+
+export type TemplatePart =
+  | { text: string; fit: number; max?: number; y: number; font?: string }
+  | { art: string; width: number; x?: number; y: number }
 
 const l = (hy: string, en: string): L => ({ hy, en })
 
@@ -67,6 +82,46 @@ export const DEFAULT_CONTENT: SiteContent = {
     address: l('Երևան, Հայաստան', 'Yerevan, Armenia'),
     hours: l('Երկ-Ուրբ 10:00-19:00', 'Mon-Fri 10:00-19:00'),
   },
+  sections: [
+    { id: 'garments', show: true, title: l('Ընտրիր, թե ինչի վրա տպել', 'Pick what to print on'), text: l('Տպիր ամբողջ հագուստի վրա՝ դիմացից և հետևից, ցանկացած չափով։', 'Print across the whole garment, front and back, at any size.') },
+    { id: 'ready', show: true, title: l('Չգիտե՞ս ինչից սկսել', 'Not sure where to start?'), text: l('Վերցրու պատրաստին և գրիր քո բառերը։', 'Take a ready design and type your own words.') },
+    { id: 'steps', show: true, title: l('Ինչպես պատվիրել', 'How to order'), text: l('', '') },
+    { id: 'shop', show: true, title: l('Պատրաստի հագուստ', 'Ready to wear'), text: l('', '') },
+    { id: 'closing', show: true, title: l('', ''), text: l('', '') },
+  ],
+  menu: [
+    { label: l('Խանութ', 'Shop'), link: '/shop', show: true },
+    { label: l('Պատմություն', 'Story'), link: '/story', show: true },
+    { label: l('Ինչպես պատվիրել', 'How to order'), link: '/p/how-to-order', show: true },
+    { label: l('Իմ պատվերը', 'Track an order'), link: '/track', show: true },
+  ],
+  story: {
+    title: l('Գիշերը մերն է', 'The night is ours'),
+    text: l('Բեռնիր պատկեր, գրիր հայերեն, տեղափոխիր, պտտիր, տպիր։ Քո ձևով։', 'Upload artwork, set Armenian type, move it, rotate it, print it. Your way.'),
+    chapters: [
+      {
+        title: l('Երևան, գիշերը', 'Yerevan, at night'),
+        text: l('Darknight-ը սկսվեց մի պարզ բանից՝ քաղաքում վաճառվող հագուստը մերը չէր։ Ուրիշի գաղափարը, ուրիշի տառատեսակը, ուրիշի լեզուն։', 'Darknight started from something simple: the clothing sold in this city was not ours. Someone else idea, someone else typeface, someone else language.'),
+        image: '/uploads/photos/editorial-yerevan.jpg',
+      },
+      {
+        title: l('Հայերեն տառատեսակ', 'Armenian type'),
+        text: l('Հայերենը ոչ թե դեկորացիա է, այլ հիմք։ Ստուդիան աշխատում է հայերեն Unicode-ով ամբողջությամբ՝ էկրանից մինչև 300 DPI տպագրական ֆայլ։', 'Armenian is the foundation, not decoration. The studio handles Armenian Unicode end to end, from the screen to the 300 DPI production file.'),
+        image: '/uploads/photos/editorial-fabric.jpg',
+      },
+      {
+        title: l('Վեկտորը մնում է վեկտոր', 'Vectors stay vectors'),
+        text: l('Եթե բեռնում ես SVG, այն մնում է վեկտոր։ Եթե գրում ես տեքստ, այն մնում է տեքստ։ Ոչինչ չի վերածվում սքրինշոթի ճանապարհին։', 'Upload an SVG and it stays an SVG. Set text and it stays text. Nothing is flattened into a screenshot along the way.'),
+        image: '/uploads/photos/editorial-screen.jpg',
+      },
+      {
+        title: l('Տպագրություն, ոչ խոստում', 'Printing, not promises'),
+        text: l('Յուրաքանչյուր պատվեր անցնում է իրական ստուգում՝ լուծաչափ, տպագրական տարածք, տառատեսակների առկայություն։ Եթե ինչ-որ բան կարգին չէ, մենք ասում ենք։', 'Every order is really validated: resolution, print area, font availability. If something will not print well, we say so before it is made.'),
+        image: '/uploads/photos/editorial-press.jpg',
+      },
+    ],
+  },
+  social: [],
   pages: [
     {
       slug: 'how-to-order',

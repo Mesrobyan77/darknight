@@ -95,7 +95,8 @@ export const env = {
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',
 
-  // Optional: sets the administrator's password at startup, for a lost password.
+  // Optional: lets the owner in at startup. The address is made an administrator if it is not one.
+  ADMIN_EMAIL: process.env.ADMIN_EMAIL || '',
   ADMIN_PASSWORD: process.env.ADMIN_PASSWORD || '',
 
   SEED_ADMIN_EMAIL: str('SEED_ADMIN_EMAIL', 'admin@darknight.am'),

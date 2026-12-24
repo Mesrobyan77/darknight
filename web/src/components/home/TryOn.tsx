@@ -20,7 +20,7 @@ const CHOICES = [
 const MAX = 14
 
 /** The hero is the product: type a word, pick a drawing, and the shirt already wears it. */
-export default function TryOn({ intro }: { intro?: SiteContent['heroIntro'] }) {
+export default function TryOn({ intro, studio }: { intro?: SiteContent['heroIntro']; studio: string }) {
   const { isHy, locale } = useI18n()
   const { tx } = useContent()
   const [art, setArt] = useState<string>(CHOICES[0].id)
@@ -75,7 +75,7 @@ export default function TryOn({ intro }: { intro?: SiteContent['heroIntro'] }) {
           </div>
 
           <div className="hero__actions">
-            <Link to={'/studio/apex-t-shirt?' + query} className="btn btn--primary btn--lg" data-testid="tryon-continue">
+            <Link to={studio + '?' + query} className="btn btn--primary btn--lg" data-testid="tryon-continue">
               {isHy ? 'Շարունակել ստուդիայում' : 'Continue in the studio'} <IconArrowRight size={18} />
             </Link>
             <Link to={intro?.ctaLink || '/studio'} className="btn btn--ghost btn--lg">

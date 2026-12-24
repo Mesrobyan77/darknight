@@ -7,7 +7,7 @@ import { query, validateBody, validateQuery } from '../../middleware/validate.js
 import { ExportJob } from '../../models/ExportJob.js'
 import { OrderItem } from '../../models/OrderItem.js'
 import { ProductionJob } from '../../models/ProductionJob.js'
-import { storage } from '../../lib/storage/index.js'
+import { exportEngine } from '../../exports/ExportEngine.js'
 import { PRODUCTION_STAGES } from '../../types/enums.js'
 import { drainExportQueue } from '../../jobs/exportWorker.js'
 import { serializeExportJob } from './admin.orders.routes.js'
@@ -168,7 +168,11 @@ adminProductionRouter.post(
   }),
 )
 
-/** Streams a finished production file to the operator. */
+/**
+ * Streams a production file to the operator, made anew from the frozen design each time. The
+ * stored copy may be from before a fix to the exporter, and some storage plans refuse to hand
+ * PDF files back.
+ */
 adminProductionRouter.get(
   '/exports/:id/download',
   requirePermission('production:read'),
@@ -179,20 +183,18 @@ adminProductionRouter.get(
       throw badRequest('This file is not ready yet. Current status: ' + job.status + '.')
     }
 
-    const buffer = await storage().get(job.fileKey)
-    const ext = job.fileKey.split('.').pop() ?? 'bin'
-    const types: Record<string, string> = {
-      png: 'image/png',
-      svg: 'image/svg+xml',
-      pdf: 'application/pdf',
-    }
+    const item = await OrderItem.findById(job.orderItemId).select('designSnapshot').lean()
+    if (!item?.designSnapshot) throw notFound('The design of this order was not found.')
+    const file = await exportEngine().export(item.designSnapshot, job.requestedFormat, job.side, { dpi: job.dpi })
+    if (!file.validation.passed) throw badRequest('This file did not pass its checks: ' + file.validation.checks.filter((c) => !c.passed).map((c) => c.label).join(', '))
+    await ExportJob.updateOne({ _id: job._id }, { $set: { validation: file.validation, formatNotice: file.formatNotice, fileSize: file.buffer.length } })
 
-    res.setHeader('Content-Type', types[ext] ?? 'application/octet-stream')
+    res.setHeader('Content-Type', file.contentType)
     res.setHeader(
       'Content-Disposition',
-      'attachment; filename="' + job.side.toLowerCase() + '-' + job.requestedFormat.toLowerCase() + '.' + ext + '"',
+      'attachment; filename="' + job.side.toLowerCase() + '-' + job.requestedFormat.toLowerCase() + '.' + file.extension + '"',
     )
-    if (job.formatNotice) res.setHeader('X-Export-Format-Notice', encodeURIComponent(job.formatNotice))
-    res.send(buffer)
+    if (file.formatNotice) res.setHeader('X-Export-Format-Notice', encodeURIComponent(file.formatNotice))
+    res.send(file.buffer)
   }),
 )

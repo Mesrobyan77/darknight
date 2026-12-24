@@ -1,17 +1,23 @@
 import { Router } from 'express'
+import { isValidObjectId } from 'mongoose'
 import { z } from 'zod'
 import { ah } from '../../lib/asyncHandler.js'
-import { badRequest, notFound } from '../../lib/errors.js'
+import { badRequest, conflict, forbidden, notFound } from '../../lib/errors.js'
 import { requirePermission } from '../../middleware/auth.js'
 import { query, validateBody, validateQuery } from '../../middleware/validate.js'
-import { AdminUser, ADMIN_PERMISSIONS } from '../../models/AdminUser.js'
+import { ADMIN_PERMISSIONS, ALL_PERMISSIONS, AdminUser, MANAGER_PERMISSIONS } from '../../models/AdminUser.js'
 import { Design } from '../../models/Design.js'
+import { DesignAsset } from '../../models/DesignAsset.js'
 import { Order } from '../../models/Order.js'
 import { Product } from '../../models/Product.js'
 import { Setting, SETTING_KEYS } from '../../models/Setting.js'
-import { User } from '../../models/User.js'
-import { USER_ROLES } from '../../types/enums.js'
+import { User, hashPassword } from '../../models/User.js'
+import { exportEngine } from '../../exports/ExportEngine.js'
+import { GARMENT_SIDES, USER_ROLES } from '../../types/enums.js'
+import { freezeDesign } from '../orders/snapshot.service.js'
+import { passwordSchema } from '../auth/auth.schema.js'
 import { getSetting, invalidateSettingsCache, setSetting } from '../settings/settings.service.js'
+import { storage } from '../../lib/storage/index.js'
 import { containsRegex } from '../../lib/regex.js'
 
 export const adminMiscRouter = Router()
@@ -80,6 +86,8 @@ adminMiscRouter.get(
       User.find({ _id: { $in: rows.flatMap((r) => (r.userId ? [r.userId] : [])) } }).select('firstName lastName email').lean(),
       Product.find({ _id: { $in: rows.map((r) => r.productId) } }).select('name slug').lean(),
     ])
+    const assets = await DesignAsset.find({ _id: { $in: rows.flatMap((r) => r.assets ?? []) } }).select('filename mime width height').lean()
+    const assetMap = new Map(assets.map((a) => [String(a._id), { id: String(a._id), name: a.filename, mime: a.mime, width: a.width, height: a.height }]))
     const userMap = new Map(users.map((u) => [String(u._id), u]))
     const productMap = new Map(products.map((p) => [String(p._id), p]))
 
@@ -90,6 +98,8 @@ adminMiscRouter.get(
         status: d.status,
         preview: d.preview,
         printConfiguration: d.printConfiguration,
+        sides: (['front', 'back'] as const).filter((s) => d.canvas[s].objects.length > 0).map((s) => s.toUpperCase()),
+        originals: (d.assets ?? []).flatMap((id) => assetMap.get(String(id)) ?? []),
         objectCount: d.canvas.front.objects.length + d.canvas.back.objects.length,
         product: productMap.get(String(d.productId))?.name ?? 'Unknown',
         owner: d.userId
@@ -104,7 +114,73 @@ adminMiscRouter.get(
   }),
 )
 
+/** A picture exactly as the customer sent it, at its full size. */
+adminMiscRouter.get(
+  '/design-assets/:id/original',
+  requirePermission('designs:read'),
+  ah(async (req, res) => {
+    const asset = isValidObjectId(req.params.id) ? await DesignAsset.findById(req.params.id).lean() : null
+    if (!asset) throw notFound('This picture no longer exists.')
+    res.setHeader('Content-Type', asset.mime)
+    res.setHeader('Content-Disposition', 'attachment')
+    res.send(await storage().get(asset.originalKey ?? asset.storageKey))
+  }),
+)
+
+/** The artwork of any design, ordered or not, as a file for the print shop's own programs. */
+adminMiscRouter.get(
+  '/designs/:id/export',
+  requirePermission('designs:read'),
+  validateQuery(z.object({ format: z.enum(['AI', 'SVG', 'PNG']).default('AI'), side: z.enum(GARMENT_SIDES).default('FRONT') })),
+  ah(async (req, res) => {
+    const { format, side } = query<{ format: 'AI' | 'SVG' | 'PNG'; side: 'FRONT' | 'BACK' }>(req)
+    const design = isValidObjectId(req.params.id) ? await Design.findById(req.params.id).lean() : null
+    if (!design) throw notFound('Design not found.')
+    const product = await Product.findById(design.productId).lean()
+    if (!product) throw notFound('This product is no longer available.')
+    if (!(side === 'FRONT' ? design.canvas.front : design.canvas.back).objects.length) throw badRequest('This side is empty.')
+
+    const result = await exportEngine().export(await freezeDesign(design, product), format, side, { textMode: 'VECTOR_OUTLINES' })
+    res.setHeader('Content-Type', result.contentType)
+    res.setHeader('Content-Disposition', 'attachment')
+    res.send(result.buffer)
+  }),
+)
+
 /* ----------------------------------- Settings --------------------------------- */
+
+const amount = z.number().int().min(0).max(10_000_000)
+const label = z.string().trim().min(1).max(80)
+
+/** The settings the admin screens edit, checked so a typo cannot stop the checkout. */
+const SETTING_SCHEMAS: Record<string, z.ZodType> = {
+  [SETTING_KEYS.DELIVERY]: z.object({
+    methods: z
+      .array(
+        z.object({
+          method: z.enum(['YEREVAN', 'REGIONS', 'PICKUP']),
+          label,
+          labelHy: label,
+          price: amount,
+          freeAbove: amount,
+          estimatedDays: z.string().trim().max(80),
+          estimatedDaysHy: z.string().trim().max(80),
+          active: z.boolean(),
+        }),
+      )
+      .min(1)
+      .refine((m) => m.some((x) => x.active), 'At least one delivery method must stay on.'),
+  }),
+  [SETTING_KEYS.PRINT_PRICING]: z.object({
+    frontPrint: amount,
+    backPrint: amount,
+    premiumPrint: amount,
+    quantityTiers: z
+      .array(z.object({ minQuantity: z.number().int().min(2).max(999), discountPercent: z.number().min(0).max(90) }))
+      .max(10)
+      .refine((t) => new Set(t.map((x) => x.minQuantity)).size === t.length, 'Each quantity can appear once.'),
+  }),
+}
 
 const SETTING_KEY_VALUES = Object.values(SETTING_KEYS) as [string, ...string[]]
 
@@ -127,7 +203,17 @@ adminMiscRouter.put(
     if (!SETTING_KEY_VALUES.includes(req.params.key)) throw badRequest('Unknown settings key.')
     if (req.body.value === undefined || req.body.value === null) throw badRequest('A settings value is required.')
 
-    await setSetting(req.params.key, req.body.value, req.auth!.id)
+    const value = SETTING_SCHEMAS[req.params.key]?.parse(req.body.value) ?? req.body.value
+    if (req.params.key === SETTING_KEYS.PRINT_PRICING) {
+      // Every product carries its own print prices, so a new general price is written to them.
+      const before = await getSetting<Record<string, unknown>>(req.params.key)
+      const next = value as Record<string, unknown>
+      const changed = ['frontPrint', 'backPrint', 'premiumPrint'].filter((k) => before[k] !== next[k])
+      if (changed.length) {
+        await Product.updateMany({}, { $set: Object.fromEntries(changed.map((k) => ['customization.pricingRules.' + k, next[k]])) })
+      }
+    }
+    await setSetting(req.params.key, value, req.auth!.id)
     invalidateSettingsCache()
     res.json({ ok: true, value: await getSetting(req.params.key) })
   }),
@@ -155,6 +241,41 @@ adminMiscRouter.get(
       })),
       availablePermissions: ADMIN_PERMISSIONS,
     })
+  }),
+)
+
+/** Gives someone access to the admin. An existing customer keeps their own password. */
+adminMiscRouter.post(
+  '/users',
+  requirePermission('users:write'),
+  validateBody(
+    z.object({
+      email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+      firstName: z.string().trim().min(1).max(60),
+      lastName: z.string().trim().max(60).default(''),
+      password: passwordSchema.optional(),
+      role: z.enum(['ADMIN', 'MANAGER']),
+    }),
+  ),
+  ah(async (req, res) => {
+    const { email, firstName, lastName, password, role } = req.body
+    if (role === 'ADMIN' && req.auth!.role !== 'ADMIN') throw forbidden('Only an administrator can add another one.')
+
+    let user = await User.findOne({ email })
+    if (user && user.role !== 'CUSTOMER') throw conflict('This person already has access.')
+    const existed = Boolean(user)
+    if (user) {
+      user.role = role
+      user.isActive = true
+      // Whatever is signed in now was signed in as a customer.
+      user.sessions = []
+      await user.save()
+    } else {
+      if (!password) throw badRequest('Choose a password for the new account.')
+      user = await User.create({ email, firstName, lastName: lastName || '-', role, passwordHash: await hashPassword(password) })
+    }
+    await AdminUser.updateOne({ userId: user._id }, { $set: { permissions: role === 'ADMIN' ? ALL_PERMISSIONS : MANAGER_PERMISSIONS } }, { upsert: true })
+    res.status(201).json({ id: String(user._id), existed })
   }),
 )
 

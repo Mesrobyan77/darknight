@@ -102,6 +102,7 @@ export function serializeProduct(product: IProduct & { _id: Types.ObjectId }) {
     materials: product.materials,
     materialsHy: product.materialsHy,
     care: product.care,
+    sizeChart: product.sizeChart ?? [],
     customization: {
       enabled: product.customization?.enabled ?? false,
       sides: product.customization?.sides ?? [],

@@ -1,7 +1,10 @@
 import type { DesignObject } from '../types/design.js'
 import type { DesignSnapshot } from '../models/OrderItem.js'
-import { loadFont, measureText, outlineText } from './fontLoader.js'
+import { faceFile, loadFont, measureText, outlineText, wrapLine } from './fontLoader.js'
 import { storage } from '../lib/storage/index.js'
+import { AppError } from '../lib/errors.js'
+import { toPrintable } from '../lib/image.js'
+import { inlineSvg } from '../lib/svg.js'
 import { pathBounds } from './pathBounds.js'
 import { escapeRegex } from '../lib/regex.js'
 
@@ -168,10 +171,11 @@ async function renderObject(
       let href = storage().url(asset.storageKey, 'private')
       if (ctx.options.embedAssets) {
         try {
-          const buffer = await storage().get(asset.storageKey)
-          href = 'data:' + asset.mime + ';base64,' + buffer.toString('base64')
-        } catch {
-          ctx.notes.push('Could not embed image ' + asset.storageKey + '; linked by reference instead.')
+          const image = await toPrintable(await storage().get(asset.storageKey), false)
+          href = 'data:' + image.mime + ';base64,' + image.buffer.toString('base64')
+        } catch (err) {
+          // A print file with a hole in it is worse than none: the job fails and can be retried.
+          throw new AppError(500, 'ASSET_UNREADABLE', 'A picture in this design could not be read: ' + (err as Error).message)
         }
       }
       return {
@@ -189,12 +193,10 @@ async function renderObject(
         return null
       }
       // Vectors are re-nested rather than rasterized, so they stay editable downstream.
-      const inner = extractSvgInner(asset.svgMarkup)
-      const sx = asset.width ? w / asset.width : 1
-      const sy = asset.height ? h / asset.height : 1
-      const recolored = applyColorOverrides(inner, (obj as { colorOverrides?: Record<string, string> }).colorOverrides)
+      const source = applyColorOverrides(asset.svgMarkup, (obj as { colorOverrides?: Record<string, string> }).colorOverrides)
+      const inlined = inlineSvg(source, obj.id.replace(/[^\w-]/g, '') + '-', w, h)
       return {
-        markup: '<g ' + attrs + '><g transform="scale(' + num(sx) + ' ' + num(sy) + ')">' + recolored + '</g></g>',
+        markup: '<g ' + attrs + '>' + inlined + '</g>',
         outlined: false,
       }
     }
@@ -272,38 +274,42 @@ function renderText(
   ctx.usedFonts.add(obj.fontFamily)
 
   const content = obj.uppercase ? obj.text.toLocaleUpperCase('hy-AM') : obj.text
-  const lines = content.split('\n')
   const registry = ctx.fontMap.get(obj.fontFamily)
-  const scaleY = obj.scaleY ?? 1
-  const fontSize = obj.fontSize * scaleY
-  const lineHeight = fontSize * (obj.lineHeight ?? 1.2)
-  const letterSpacing = (obj.letterSpacing ?? 0) * scaleY
+  // The same measurements the studio's text box uses (Fabric): size comes from fontSize alone,
+  // spacing is in thousandths of it, and the block of lines is centred on the object.
+  const fontSize = obj.fontSize
+  const letterSpacing = ((obj.letterSpacing ?? 0) / 1000) * fontSize
+  const line = fontSize * 1.13
+  const lineHeight = line * (obj.lineHeight ?? 1.16)
 
-  const font = ctx.options.textMode === 'VECTOR_OUTLINES' ? loadFont(registry?.serverFile) : null
+  const face = loadFont(faceFile(obj.fontFamily, obj.fontWeight, registry?.serverFile))
+  const raw = content.split('\n')
+  // A word wider than the box widens the box, about its centre.
+  const box = face ? Math.max(w, ...raw.flatMap((l) => l.split(/[ \t\r]/)).map((word) => measureText(face, word, fontSize, letterSpacing))) : w
+  const lines = face ? raw.flatMap((l) => wrapLine(face, l, box, fontSize, letterSpacing)) : raw
+  const left = (w - box) / 2
+  const firstBaseline = h / 2 - ((lines.length - 1) * lineHeight + line) / 2 + line * (1 - 0.222)
+
+  const font = ctx.options.textMode === 'VECTOR_OUTLINES' ? face : null
 
   if (font) {
     const paths: string[] = []
     const missing = new Set<string>()
 
-    lines.forEach((line, index) => {
-      if (!line) return
-      const width = measureText(font, line, fontSize, letterSpacing)
-      const offsetX = obj.textAlign === 'center' ? (w - width) / 2 : obj.textAlign === 'right' ? w - width : 0
-      const baseline = (font.ascender / font.unitsPerEm) * fontSize + index * lineHeight
-
-      const outline = outlineText(font, line, fontSize, letterSpacing)
+    lines.forEach((text, index) => {
+      if (!text) return
+      const outline = outlineText(font, text, fontSize, letterSpacing)
+      const offsetX = left + (obj.textAlign === 'center' ? (box - outline.width) / 2 : obj.textAlign === 'right' ? box - outline.width : 0)
       outline.missingGlyphs.forEach((c) => missing.add(c))
       paths.push(
-        '<path transform="translate(' + num(offsetX) + ' ' + num(baseline) + ')" d="' + outline.d + '" fill="' + obj.fill + '"' +
+        '<path transform="translate(' + num(offsetX) + ' ' + num(firstBaseline + index * lineHeight) + ')" d="' + outline.d + '" fill="' + obj.fill + '"' +
           (obj.stroke ? ' stroke="' + obj.stroke + '" stroke-width="' + num(obj.strokeWidth ?? 0) + '"' : '') +
           '/>',
       )
     })
 
     if (missing.size) {
-      ctx.notes.push(
-        'The font "' + obj.fontFamily + '" has no glyphs for: ' + [...missing].join(' ') + '. Those characters will not print.',
-      )
+      ctx.notes.push('No font here can draw: ' + [...missing].join(' ') + '. Those characters are left out of the print.')
     }
     return { markup: '<g ' + attrs + ' data-text="' + escapeXml(content) + '">' + paths.join('') + '</g>', outlined: true }
   }
@@ -315,11 +321,11 @@ function renderText(
   }
 
   const anchor = obj.textAlign === 'center' ? 'middle' : obj.textAlign === 'right' ? 'end' : 'start'
-  const anchorX = obj.textAlign === 'center' ? w / 2 : obj.textAlign === 'right' ? w : 0
+  const anchorX = left + (obj.textAlign === 'center' ? box / 2 : obj.textAlign === 'right' ? box : 0)
   const tspans = lines
     .map(
       (line, i) =>
-        '<tspan x="' + num(anchorX) + '" dy="' + (i === 0 ? num(fontSize) : num(lineHeight)) + '">' + escapeXml(line) + '</tspan>',
+        '<tspan x="' + num(anchorX) + '" dy="' + (i === 0 ? num(firstBaseline) : num(lineHeight)) + '">' + escapeXml(line) + '</tspan>',
     )
     .join('')
 
@@ -333,14 +339,6 @@ function renderText(
 }
 
 /** Strips the outer <svg> wrapper so stored vector markup can be nested into the scene. */
-function extractSvgInner(markup: string): string {
-  const open = markup.search(/<svg[\s>]/i)
-  if (open === -1) return markup
-  const bodyStart = markup.indexOf('>', open) + 1
-  const bodyEnd = markup.lastIndexOf('</svg>')
-  return bodyEnd > bodyStart ? markup.slice(bodyStart, bodyEnd) : markup.slice(bodyStart)
-}
-
 /** Applies the editor's per-instance recolouring without mutating the stored asset. */
 function applyColorOverrides(markup: string, overrides?: Record<string, string>): string {
   if (!overrides || Object.keys(overrides).length === 0) return markup

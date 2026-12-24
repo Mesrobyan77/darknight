@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { ApiError, api, getAccessToken } from '../../lib/api'
+import { ApiError, api } from '../../lib/api'
+import Originals, { type OriginalFile } from '../../components/admin/Originals'
+import { exportStatus, formatLabel, formatNotice, saveExport, sideLabel } from '../../lib/exportFile'
 import { useI18n } from '../../lib/i18n'
 import { formatBytes, formatDateTime, formatPhone, formatPrice } from '../../lib/format'
 import { toast } from '../../store/toast'
@@ -39,6 +41,7 @@ interface AdminOrderDetail {
     design: {
       name: string
       dpi: number
+      originals: OriginalFile[]
       preview?: { front?: string; back?: string }
       printAreas: Record<string, { widthMm: number; heightMm: number; widthPx: number; heightPx: number }>
       printConfiguration: { front: boolean; back: boolean }
@@ -127,20 +130,7 @@ export default function OrderDetail() {
   /** Streams a finished production file through the authorized admin endpoint. */
   const download = async (job: ExportJobView) => {
     try {
-      const response = await fetch('/api/admin/production/exports/' + job.id + '/download', {
-        credentials: 'include',
-        headers: getAccessToken() ? { Authorization: 'Bearer ' + getAccessToken() } : {},
-      })
-      if (!response.ok) throw new Error('Download failed')
-
-      const blob = await response.blob()
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download =
-        order.orderNumber + '-' + job.side.toLowerCase() + '.' + (job.actualFormat ?? job.requestedFormat).toLowerCase()
-      anchor.click()
-      requestAnimationFrame(() => URL.revokeObjectURL(url))
+      await saveExport('/admin/production/exports/' + job.id + '/download', order.orderNumber, job.side, job.requestedFormat)
     } catch {
       toast.error(isHy ? 'Ներբեռնումը ձախողվեց' : 'The download failed. Please try again.')
     }
@@ -263,6 +253,8 @@ export default function OrderDetail() {
                   <p className="meta">{isHy ? 'Առանց դիզայնի' : 'Ready-made, no design'}</p>
                 )}
 
+                {item.design && <Originals files={item.design.originals} base={order.orderNumber} />}
+
                 <p className="price">{formatPrice(item.lineTotal, locale)}</p>
               </div>
             </article>
@@ -286,11 +278,11 @@ export default function OrderDetail() {
 
               return (
                 <div key={side} className="mb-5 last:mb-0">
-                  <p className="kpi__label mb-2">{side}</p>
+                  <p className="kpi__label mb-2">{sideLabel(side, isHy)}</p>
                   <div className="exports">
                     {sideJobs.map((job) => (
                       <div key={job.id} className="export-row">
-                        <span className="export-row__format">{job.requestedFormat}</span>
+                        <span className="export-row__format">{formatLabel(job.requestedFormat)}</span>
 
                         <span className="export-row__meta">
                           {job.status === 'COMPLETED' ? (
@@ -322,7 +314,7 @@ export default function OrderDetail() {
                                 : 'badge--warn')
                           }
                         >
-                          {job.status}
+                          {exportStatus(job.status, isHy)}
                         </span>
 
                         {job.status === 'COMPLETED' && (
@@ -348,7 +340,7 @@ export default function OrderDetail() {
                         {job.formatNotice && (
                           <span className="export-row__notice">
                             <IconAlert size={13} />
-                            {job.formatNotice}
+                            {formatNotice(job, isHy)}
                           </span>
                         )}
 

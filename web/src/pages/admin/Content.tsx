@@ -1,11 +1,15 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { ApiError, api } from '../../lib/api'
+import { api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
+import { adminError } from '../../lib/adminError'
 import { toast } from '../../store/toast'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import ImageField from '../../components/admin/ImageField'
+import ContentExtras from '../../components/admin/ContentExtras'
+import { LField, Row, Text, emptyL, move } from '../../components/admin/ContentFields'
+import type { Template } from '../../lib/art'
 import { useAdminPage } from './AdminLayout'
 
 export interface L { hy: string; en: string }
@@ -19,64 +23,19 @@ export interface SiteContent {
   cta: { image: string; title: L; text: L; label: L; link: string }
   contact: { phone: string; email: string; instagram: string; address: L; hours: L }
   pages: Array<{ slug: string; title: L; body: L; published: boolean }>
-}
-
-const emptyL = (): L => ({ hy: '', en: '' })
-
-/** One text field in both languages. */
-function LField({ label, value, onChange, rows }: { label: string; value: L; onChange: (v: L) => void; rows?: number }) {
-  const Tag = rows ? 'textarea' : 'input'
-  return (
-    <div className="field-grid field-grid--2">
-      {(['hy', 'en'] as const).map((lang) => (
-        <label key={lang} className="field">
-          <span className="field__label">{label} ({lang.toUpperCase()})</span>
-          <Tag
-            className={rows ? 'textarea' : 'input'}
-            rows={rows}
-            lang={lang}
-            value={value[lang]}
-            onChange={(e) => onChange({ ...value, [lang]: e.target.value })}
-          />
-        </label>
-      ))}
-    </div>
-  )
-}
-
-function Text({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  return (
-    <label className="field">
-      <span className="field__label">{label}</span>
-      <input className="input" value={value} onChange={(e) => onChange(e.target.value)} />
-    </label>
-  )
-}
-
-function move<T>(list: T[], index: number, to: number): T[] {
-  const next = [...list]
-  const [item] = next.splice(index, 1)
-  next.splice(to, 0, item)
-  return next
-}
-
-function Row({ children, onRemove, onUp, onDown, name }: { children: React.ReactNode; onRemove: () => void; onUp: () => void; onDown: () => void; name: string }) {
-  return (
-    <div className="grid gap-3 border-b border-line-faint pb-4 last:border-0" data-testid={name}>
-      <div className="flex gap-2 justify-end">
-        <button type="button" className="btn btn--sm" onClick={onUp} aria-label="Move up">↑</button>
-        <button type="button" className="btn btn--sm" onClick={onDown} aria-label="Move down">↓</button>
-        <button type="button" className="btn btn--sm" onClick={onRemove}>REMOVE</button>
-      </div>
-      {children}
-    </div>
-  )
+  sections: Array<{ id: string; show: boolean; title: L; text: L }>
+  menu: Array<{ label: L; link: string; show: boolean }>
+  story: { title: L; text: L; chapters: Array<{ title: L; text: L; image: string }> }
+  social: Array<{ label: string; link: string }>
+  /** Absent until edited: the site then uses the designs and phrases it ships with. */
+  templates?: Template[]
+  phrases?: string[]
 }
 
 export default function Content() {
   const { isHy } = useI18n()
   const queryClient = useQueryClient()
-  useAdminPage({ title: 'Content', titleHy: 'Բովանդակություն', crumbs: ['Dashboard', 'Content'] }, [])
+  useAdminPage({ title: 'Content', titleHy: 'Կայքի տեսքը', crumbs: ['Dashboard', 'Content'] }, [])
 
   const query = useQuery({
     queryKey: ['admin', 'content'],
@@ -88,13 +47,19 @@ export default function Content() {
   }, [query.data])
 
   const save = useMutation({
-    mutationFn: () => api.put<{ content: SiteContent }>('/admin/content', c),
+    mutationFn: () => api.put<{ content: SiteContent }>('/admin/content', {
+        ...c,
+        // Half-filled lines are dropped rather than refused.
+        phrases: c?.phrases?.map((p) => p.trim()).filter(Boolean),
+        social: c?.social.filter((s) => s.label.trim() && s.link.trim() !== 'https://'),
+        menu: c?.menu.filter((m) => m.label.hy.trim() || m.label.en.trim()),
+      }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'content'] })
       void queryClient.invalidateQueries({ queryKey: ['content'] })
       toast.success(isHy ? 'Պահպանված է' : 'Saved')
     },
-    onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not save.'),
+    onError: (error) => toast.error(adminError(error, isHy)),
   })
 
   if (query.isLoading || !c) return <LoadingState />
@@ -105,15 +70,15 @@ export default function Content() {
 
   return (
     <>
-      <div className="flex items-center justify-between gap-3">
-        <p className="meta">{T('Խանութի էջերի տեքստերն ու նկարները։ Փոփոխությունները հայտնվում են անմիջապես։', 'Storefront text and imagery. Changes go live immediately.')}</p>
+      <div className="save-bar">
+        <p className="meta">{T('Խանութի էջերի տեքստերն ու նկարները։ Կայքում երևում են, երբ սեղմես «Պահպանել ամեն ինչ»։', 'Storefront text and imagery. They appear on the site as soon as you save.')}</p>
         <button type="button" className="btn btn--primary" onClick={() => save.mutate()} disabled={save.isPending} data-testid="content-save">
           {T('Պահպանել ամեն ինչ', 'Save all')}
         </button>
       </div>
 
       <section className="chart-card">
-        <div className="chart-card__head"><h2 className="chart-card__title">{T('Գարուն հղում', 'Announcement bar')}</h2></div>
+        <div className="chart-card__head"><h2 className="chart-card__title">{T('Հայտարարության տող (կայքի վերևում)', 'Announcement bar')}</h2></div>
         <div className="chart-card__body grid gap-4">
           <label className="check">
             <input type="checkbox" checked={c.announcement.enabled} onChange={(e) => upd('announcement', { ...c.announcement, enabled: e.target.checked })} />
@@ -132,6 +97,8 @@ export default function Content() {
           <Text label={T('Կոճակի հղում', 'Button link')} value={c.heroIntro.ctaLink} onChange={(v) => upd('heroIntro', { ...c.heroIntro, ctaLink: v })} />
         </div>
       </section>
+
+      <ContentExtras c={c} upd={upd} />
 
       <section className="chart-card">
         <div className="chart-card__head">

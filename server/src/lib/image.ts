@@ -57,6 +57,29 @@ export async function analyzeRaster(buffer: Buffer): Promise<RasterAnalysis> {
   }
 }
 
+/**
+ * Print files can only carry upright sRGB PNG and JPG. WebP comes out blank there, and a phone
+ * photo that is merely tagged as turned comes out squashed, so both are written out plainly.
+ * Anything already plain is returned untouched, without losing quality.
+ *
+ * `upright` turns a tagged photo the way the phone shows it. It is on for new uploads, and off
+ * when printing, where the pixels must match what the customer already placed.
+ */
+export async function toPrintable(buffer: Buffer, upright: boolean): Promise<{ buffer: Buffer; mime: string }> {
+  const meta = await sharp(buffer, { limitInputPixels: 400_000_000 }).metadata()
+  const turned = (meta.orientation ?? 1) > 1
+  const plain = !turned && meta.space !== 'cmyk'
+  // An upload keeps its WebP: it is lossless to store, and is only unpacked for the print file.
+  if (plain && (meta.format === 'png' || meta.format === 'jpeg' || upright)) return { buffer, mime: 'image/' + meta.format }
+
+  const image = sharp(buffer, { limitInputPixels: 400_000_000 })
+  if (upright) image.rotate()
+  image.toColourspace('srgb')
+  return meta.hasAlpha
+    ? { buffer: await image.png().toBuffer(), mime: 'image/png' }
+    : { buffer: await image.jpeg({ quality: 95, chromaSubsampling: '4:4:4' }).toBuffer(), mime: 'image/jpeg' }
+}
+
 /** Small square image used in asset lists and layer rows. */
 export async function makeThumbnail(buffer: Buffer): Promise<Buffer> {
   return sharp(buffer)

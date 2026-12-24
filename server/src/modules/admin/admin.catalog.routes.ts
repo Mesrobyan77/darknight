@@ -1,15 +1,19 @@
 import { Router } from 'express'
+import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { ah } from '../../lib/asyncHandler.js'
-import { badRequest, notFound } from '../../lib/errors.js'
+import { badRequest, conflict, notFound } from '../../lib/errors.js'
 import { requirePermission } from '../../middleware/auth.js'
-import { query, validateBody, validateQuery } from '../../middleware/validate.js'
+import { query, validateBody, validatePatch, validateQuery } from '../../middleware/validate.js'
 import { Category } from '../../models/Category.js'
 import { Inventory } from '../../models/Inventory.js'
 import { Product, type IProduct } from '../../models/Product.js'
 import { ProductVariant } from '../../models/ProductVariant.js'
+import { OrderItem } from '../../models/OrderItem.js'
+import { Cart } from '../../models/Cart.js'
 import { AUDIENCES, PRODUCT_TYPES, SIZES } from '../../types/enums.js'
 import { adjustStock } from '../../services/inventory.service.js'
+import { isPhotoUrl } from '../../lib/photoUrl.js'
 import { containsRegex } from '../../lib/regex.js'
 import { groupVariants, serializeProduct } from '../products/products.service.js'
 import type { Types } from 'mongoose'
@@ -46,7 +50,7 @@ const productSchema = z.object({
   type: z.enum(PRODUCT_TYPES),
   audience: z.enum(AUDIENCES).default('UNISEX'),
   basePrice: z.number().int().min(0),
-  compareAtPrice: z.number().int().min(0).optional(),
+  compareAtPrice: z.number().int().min(0).nullable().optional(),
   images: z
     .array(z.object({ url: z.string().min(1), alt: z.string().optional(), primary: z.boolean().optional() }))
     .default([]),
@@ -54,6 +58,18 @@ const productSchema = z.object({
   materials: z.string().max(500).optional(),
   materialsHy: z.string().max(500).optional(),
   care: z.string().max(500).optional(),
+  mediaStyle: z.enum(['MOCKUP', 'STUDIO', 'LIFESTYLE']).default('LIFESTYLE'),
+  sizeChart: z
+    .array(
+      z.object({
+        size: z.string().trim().min(1).max(12),
+        width: z.number().min(0).max(300).optional(),
+        length: z.number().min(0).max(300).optional(),
+        sleeve: z.number().min(0).max(300).optional(),
+      }),
+    )
+    .max(12)
+    .default([]),
   customization: z
     .object({
       enabled: z.boolean().default(true),
@@ -98,7 +114,7 @@ adminCatalogRouter.get(
   ah(async (req, res) => {
     const q = query<{ search?: string; page: number }>(req)
     const filter: Record<string, unknown> = {}
-    if (q.search) filter.name = containsRegex(q.search)
+    if (q.search) filter.$or = [{ name: containsRegex(q.search) }, { nameHy: containsRegex(q.search) }, { slug: containsRegex(q.search) }]
 
     const limit = 25
     const [rows, total] = await Promise.all([
@@ -153,6 +169,7 @@ adminCatalogRouter.get(
         sku: v.sku,
         price: v.price,
         priceModifier: v.priceModifier,
+        sortOrder: v.sortOrder,
         mockups: v.mockups instanceof Map ? Object.fromEntries(v.mockups) : v.mockups,
         images: v.images,
         active: v.active,
@@ -177,15 +194,148 @@ adminCatalogRouter.post(
 adminCatalogRouter.put(
   '/products/:id',
   requirePermission('products:write'),
-  validateBody(productSchema.partial()),
+  validatePatch(productSchema),
   ah(async (req, res) => {
+    const before = await Product.findById(req.params.id).select('basePrice').lean()
+    if (!before) throw notFound('Product not found.')
     const product = await Product.findByIdAndUpdate(
       req.params.id,
       { $set: req.body },
       { new: true, runValidators: true },
     ).lean<IProduct & { _id: Types.ObjectId }>()
     if (!product) throw notFound('Product not found.')
+    // Customers pay the price of the size they pick. Sizes that followed the product price keep
+    // following it; a size with its own price keeps that price.
+    if (product.basePrice !== before.basePrice) {
+      await ProductVariant.updateMany({ productId: product._id, price: before.basePrice }, { $set: { price: product.basePrice } })
+    }
     res.json({ product: serializeProduct(product) })
+  }),
+)
+
+/** Sizes that were ever ordered stay in the database, hidden, so old orders keep working. */
+async function dropVariants(ids: Types.ObjectId[]): Promise<void> {
+  if (ids.length === 0) return
+  const ordered = await OrderItem.distinct('variantId', { variantId: { $in: ids } })
+  const reserved = await Inventory.distinct('variantId', { variantId: { $in: ids }, reserved: { $gt: 0 } })
+  const keep = new Set([...ordered, ...reserved].map(String))
+  const gone = ids.filter((id) => !keep.has(String(id)))
+  await ProductVariant.updateMany({ _id: { $in: ids.filter((id) => keep.has(String(id))) } }, { $set: { active: false } })
+  await Promise.all([
+    ProductVariant.deleteMany({ _id: { $in: gone } }),
+    Inventory.deleteMany({ variantId: { $in: gone } }),
+    Cart.updateMany({ 'items.variantId': { $in: gone } }, { $pull: { items: { variantId: { $in: gone } } } }),
+  ])
+}
+
+adminCatalogRouter.delete(
+  '/products/:id',
+  requirePermission('products:write'),
+  ah(async (req, res) => {
+    const product = await Product.findById(req.params.id).select('_id').lean()
+    if (!product) throw notFound('Product not found.')
+    if (await OrderItem.exists({ productId: product._id })) {
+      throw conflict('This product has orders, so it cannot be deleted. Hide it instead.')
+    }
+    const variants = await ProductVariant.distinct('_id', { productId: product._id })
+    await dropVariants(variants as Types.ObjectId[])
+    await Product.deleteOne({ _id: product._id })
+    res.json({ ok: true })
+  }),
+)
+
+const photoUrl = z.string().trim().max(500).refine(isPhotoUrl, 'Photos must be uploaded files or https URLs.')
+
+/** One colour with its sizes, as the shop thinks of it: a row per size is created underneath. */
+const colorSchema = z.object({
+  color: z.string().trim().min(1).max(60),
+  colorHy: z.string().trim().min(1).max(60),
+  colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
+  images: z.array(photoUrl).max(12),
+  active: z.boolean(),
+  sizes: z.array(z.object({ size: z.enum(SIZES), price: z.number().int().min(0) })).min(1).max(SIZES.length),
+  /** Stock given to sizes that are new. */
+  stock: z.number().int().min(0).max(100000).default(0),
+})
+
+async function saveColor(productId: string, current: string | null, body: z.infer<typeof colorSchema>, actorId: string) {
+  const product = await Product.findById(productId).lean()
+  if (!product) throw notFound('Product not found.')
+  const existing = current === null ? [] : await ProductVariant.find({ productId: product._id, color: current }).sort({ sortOrder: 1 }).lean()
+  if (current !== null && existing.length === 0) throw notFound('Colour not found on this product.')
+  if (body.color !== current && (await ProductVariant.exists({ productId: product._id, color: body.color }))) {
+    throw conflict('This product already has a colour with that name.')
+  }
+
+  const shared = { color: body.color, colorHy: body.colorHy, colorHex: body.colorHex, images: body.images }
+  const wanted = new Map(body.sizes.map((s) => [s.size, s.price]))
+  const sibling = existing[0]
+  const last = await ProductVariant.findOne({ productId: product._id }).sort({ sortOrder: -1 }).select('sortOrder').lean()
+  const order = sibling?.sortOrder ?? (last ? last.sortOrder + 1 : 0)
+
+  await dropVariants(existing.filter((v) => !wanted.has(v.size)).map((v) => v._id))
+  await ProductVariant.updateMany({ productId: product._id, color: current ?? body.color }, { $set: shared })
+
+  for (const [size, price] of wanted) {
+    const known = existing.find((v) => v.size === size)
+    if (known) {
+      await ProductVariant.updateOne({ _id: known._id }, { $set: { price, priceModifier: 0, active: body.active } })
+      continue
+    }
+    const variant = await ProductVariant.create({
+      ...shared,
+      productId: product._id,
+      size,
+      price,
+      active: body.active,
+      sortOrder: order,
+      sku: ['DN', randomUUID().slice(0, 8), size].join('-'),
+      // A new size of a known colour uses the same studio photographs.
+      mockups: sibling?.mockups,
+      placements: sibling?.placements,
+    })
+    await Inventory.create({ variantId: variant._id, productId: product._id, stock: 0, reserved: 0 })
+    if (body.stock > 0) await adjustStock(variant._id, body.stock, actorId, 'Added with the size')
+  }
+
+  // The cart and the admin lists show the product photo; keep it equal to the first colour's.
+  const lead = await ProductVariant.findOne({ productId: product._id, active: true, 'images.0': { $exists: true } }).sort({ sortOrder: 1 }).lean()
+  if (lead) {
+    const images = lead.images.map((url, i) => ({ url, primary: i === 0 }))
+    const changed = lead.images[0] !== product.images?.[0]?.url
+    // A credit belongs to the photograph it was given for.
+    await Product.updateOne({ _id: product._id }, { $set: { images, ...(changed ? { photoCredits: [] } : {}) } })
+  }
+}
+
+adminCatalogRouter.post(
+  '/products/:id/colors',
+  requirePermission('products:write'),
+  validateBody(colorSchema),
+  ah(async (req, res) => {
+    await saveColor(req.params.id, null, req.body, req.auth!.id)
+    res.status(201).json({ ok: true })
+  }),
+)
+
+adminCatalogRouter.put(
+  '/products/:id/colors/:color',
+  requirePermission('products:write'),
+  validateBody(colorSchema),
+  ah(async (req, res) => {
+    await saveColor(req.params.id, req.params.color, req.body, req.auth!.id)
+    res.json({ ok: true })
+  }),
+)
+
+adminCatalogRouter.delete(
+  '/products/:id/colors/:color',
+  requirePermission('products:write'),
+  ah(async (req, res) => {
+    const variants = await ProductVariant.find({ productId: req.params.id, color: req.params.color }).select('_id').lean()
+    if (variants.length === 0) throw notFound('Colour not found on this product.')
+    await dropVariants(variants.map((v) => v._id))
+    res.json({ ok: true })
   }),
 )
 
@@ -207,7 +357,7 @@ adminCatalogRouter.post(
 adminCatalogRouter.put(
   '/variants/:id',
   requirePermission('products:write'),
-  validateBody(variantSchema.partial()),
+  validatePatch(variantSchema),
   ah(async (req, res) => {
     const { stock, ...variantData } = req.body
     const variant = await ProductVariant.findByIdAndUpdate(req.params.id, { $set: variantData }, { new: true }).lean()
@@ -234,7 +384,7 @@ adminCatalogRouter.put(
     }),
   ),
   ah(async (req, res) => {
-    const clean = (v: string) => (v === '' || /^\/uploads\//.test(v) || /^https:\/\//i.test(v) ? v : null)
+    const clean = (v: string) => (v === '' || isPhotoUrl(v) ? v : null)
     const mockups: Record<string, string> = {}
     for (const [side, url] of Object.entries(req.body.mockups as Record<string, string>)) {
       const ok = clean(url)
@@ -254,6 +404,55 @@ adminCatalogRouter.get(
   '/categories',
   requirePermission('products:read'),
   ah(async (_req, res) => {
-    res.json({ items: await Category.find().sort({ sortOrder: 1 }).lean() })
+    const [items, counts] = await Promise.all([
+      Category.find().sort({ sortOrder: 1, name: 1 }).lean(),
+      Product.aggregate([{ $group: { _id: '$categoryId', count: { $sum: 1 } } }]),
+    ])
+    const countOf = new Map(counts.map((c) => [String(c._id), c.count as number]))
+    res.json({ items: items.map((c) => ({ ...c, productCount: countOf.get(String(c._id)) ?? 0 })) })
+  }),
+)
+
+const categorySchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  nameHy: z.string().trim().min(1).max(120),
+  slug: z.string().trim().min(1).max(80).regex(/^[a-z0-9-]+$/, 'Slug may contain lowercase letters, numbers and hyphens'),
+  description: z.string().trim().max(500).default(''),
+  descriptionHy: z.string().trim().max(500).default(''),
+  image: z.union([z.literal(''), photoUrl]).default(''),
+  sortOrder: z.number().int().default(0),
+  active: z.boolean().default(true),
+})
+
+adminCatalogRouter.post(
+  '/categories',
+  requirePermission('products:write'),
+  validateBody(categorySchema),
+  ah(async (req, res) => {
+    const category = await Category.create(req.body)
+    res.status(201).json({ id: String(category._id) })
+  }),
+)
+
+adminCatalogRouter.put(
+  '/categories/:id',
+  requirePermission('products:write'),
+  validatePatch(categorySchema),
+  ah(async (req, res) => {
+    const category = await Category.findByIdAndUpdate(req.params.id, { $set: req.body }, { new: true, runValidators: true }).lean()
+    if (!category) throw notFound('Category not found.')
+    res.json({ ok: true })
+  }),
+)
+
+adminCatalogRouter.delete(
+  '/categories/:id',
+  requirePermission('products:write'),
+  ah(async (req, res) => {
+    const count = await Product.countDocuments({ categoryId: req.params.id })
+    if (count > 0) throw conflict('This category still has ' + count + ' products. Move them first, or hide the category.', { count })
+    const result = await Category.deleteOne({ _id: req.params.id })
+    if (result.deletedCount === 0) throw notFound('Category not found.')
+    res.json({ ok: true })
   }),
 )

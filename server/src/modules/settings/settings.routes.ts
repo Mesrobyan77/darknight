@@ -1,6 +1,6 @@
 import { Router } from 'express'
 import { ah } from '../../lib/asyncHandler.js'
-import { getDeliverySettings, getSetting } from './settings.service.js'
+import { getDeliverySettings, getPrintPricing, getSetting } from './settings.service.js'
 import { SETTING_KEYS } from '../../models/Setting.js'
 
 export const publicSettingsRouter = Router()
@@ -9,8 +9,9 @@ export const publicSettingsRouter = Router()
 publicSettingsRouter.get(
   '/delivery',
   ah(async (_req, res) => {
-    const settings = await getDeliverySettings()
+    const [settings, pricing] = await Promise.all([getDeliverySettings(), getPrintPricing()])
     res.json({
+      quantityTiers: [...(pricing.quantityTiers ?? [])].sort((a, b) => a.minQuantity - b.minQuantity),
       methods: settings.methods
         .filter((m) => m.active)
         .map((m) => ({

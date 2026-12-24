@@ -52,7 +52,7 @@ let refreshInFlight: Promise<boolean> | null = null
  * Refreshes the access token, coalescing concurrent callers so a burst of 401s triggers
  * exactly one refresh rather than a stampede.
  */
-async function refreshSession(): Promise<boolean> {
+export async function refreshSession(): Promise<boolean> {
   if (refreshInFlight) return refreshInFlight
 
   refreshInFlight = (async () => {

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto'
 import { env } from './config/env.js'
 import { createLogger } from './lib/logger.js'
 import { escapeRegex } from './lib/regex.js'
+import { ALL_PERMISSIONS, AdminUser } from './models/AdminUser.js'
 import { Product } from './models/Product.js'
 import { ProductVariant } from './models/ProductVariant.js'
 import { Setting } from './models/Setting.js'
@@ -14,22 +15,34 @@ const log = createLogger('startup')
 const PUBLIC_PASSWORD = 'Darknight2026!'
 
 /**
- * Lets the owner back in after losing the admin password: whoever controls the hosting
- * settings sets ADMIN_PASSWORD there. Existing admin sessions end when it changes.
+ * Lets the owner in from the hosting settings, which only they control. ADMIN_PASSWORD sets the
+ * password of the administrator; with ADMIN_EMAIL it is that address, and the account is made
+ * if there is none yet. Existing sessions of the account end when anything changes.
  */
-export async function ensureAdminAccess(password = env.ADMIN_PASSWORD): Promise<'unset' | 'refused' | 'missing' | 'same' | 'changed'> {
+export async function ensureAdminAccess(
+  password = env.ADMIN_PASSWORD,
+  owner = env.ADMIN_EMAIL,
+): Promise<'unset' | 'refused' | 'missing' | 'same' | 'changed' | 'created'> {
   if (!password) return 'unset'
   if (password.length < 12 || password === PUBLIC_PASSWORD) {
     log.error('ADMIN_PASSWORD ignored: use at least 12 characters, and not the one from the README')
     return 'refused'
   }
-  const admin = await User.findOne({ email: env.SEED_ADMIN_EMAIL.toLowerCase(), role: 'ADMIN' }).select('+passwordHash')
-  if (!admin) {
-    log.error('ADMIN_PASSWORD ignored: there is no administrator account ' + env.SEED_ADMIN_EMAIL)
-    return 'missing'
+  const email = (owner || env.SEED_ADMIN_EMAIL).trim().toLowerCase()
+  const user = await User.findOne({ email }).select('+passwordHash')
+  if (!user || (user.role !== 'ADMIN' && !owner)) {
+    if (!owner || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      log.error('ADMIN_PASSWORD ignored: there is no such administrator account. Check ADMIN_EMAIL.')
+      return 'missing'
+    }
+    const created = await User.create({ email, passwordHash: await hashPassword(password), firstName: 'Admin', lastName: '-', role: 'ADMIN' })
+    await AdminUser.create({ userId: created._id, permissions: ALL_PERMISSIONS })
+    log.info('administrator account created from ADMIN_EMAIL')
+    return 'created'
   }
-  if (await verifyPassword(password, admin.passwordHash)) return 'same'
-  await User.updateOne({ _id: admin._id }, { $set: { passwordHash: await hashPassword(password), sessions: [] } })
+  if (user.role === 'ADMIN' && user.isActive && (await verifyPassword(password, user.passwordHash))) return 'same'
+  await User.updateOne({ _id: user._id }, { $set: { passwordHash: await hashPassword(password), role: 'ADMIN', isActive: true, sessions: [] } })
+  await AdminUser.updateOne({ userId: user._id }, { $set: { permissions: ALL_PERMISSIONS } }, { upsert: true })
   log.info('administrator password set from ADMIN_PASSWORD')
   return 'changed'
 }

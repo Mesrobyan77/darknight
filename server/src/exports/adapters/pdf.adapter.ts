@@ -57,6 +57,10 @@ export class PdfExportAdapter implements ExportAdapter {
         height: pageHeight,
         preserveAspectRatio: 'none',
         assumePt: false,
+        // The library only warns when a picture does not open, and leaves its place empty.
+        warningCallback: (warning: string) => {
+          if (warning.includes('failed to open image')) throw new Error('a picture in the design could not be placed')
+        },
       })
     } catch (err) {
       doc.end()

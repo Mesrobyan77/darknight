@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import path from 'node:path'
-import { analyzeRaster, makeEditorPreview, makeThumbnail } from '../../lib/image.js'
+import { analyzeRaster, toPrintable, makeEditorPreview, makeThumbnail } from '../../lib/image.js'
 import { extractSvgColors, readSvgDimensions, sanitizeSvg } from '../../lib/svg.js'
 import { storage } from '../../lib/storage/index.js'
 import { badRequest } from '../../lib/errors.js'
@@ -91,20 +91,26 @@ async function ingestVector(
 }
 
 async function ingestRaster(
-  buffer: Buffer,
+  original: Buffer,
   filename: string,
   ownerId: string | undefined,
 ): Promise<UploadResult['asset']> {
+  // The original is checked first, and its checksum is kept so the same file is recognised again.
+  const { checksum } = await analyzeRaster(original)
+  const { buffer } = await toPrintable(original, true)
   const analysis = await analyzeRaster(buffer)
   const ext = analysis.format === 'jpeg' ? '.jpg' : `.${analysis.format}`
 
   const key = keyFor(ownerId, ext)
   const thumbKey = keyFor(ownerId, '.webp', '-thumb')
   const previewKey = keyFor(ownerId, '.webp', '-preview')
+  // When the picture had to be turned upright, the untouched file is kept beside it.
+  const originalKey = buffer === original ? undefined : keyFor(ownerId, ext, '-original')
 
   const [thumb, preview] = await Promise.all([makeThumbnail(buffer), makeEditorPreview(buffer)])
 
   await Promise.all([
+    originalKey ? storage().put(originalKey, original, { contentType: analysis.mime, visibility: 'private' }) : null,
     storage().put(key, buffer, { contentType: analysis.mime, visibility: 'private' }),
     storage().put(thumbKey, thumb, { contentType: 'image/webp', visibility: 'private' }),
     storage().put(previewKey, preview, { contentType: 'image/webp', visibility: 'private' }),
@@ -114,6 +120,7 @@ async function ingestRaster(
     ownerId,
     filename,
     storageKey: key,
+    originalKey,
     thumbnailKey: thumbKey,
     previewKey,
     mime: analysis.mime,
@@ -123,7 +130,7 @@ async function ingestRaster(
     height: analysis.height,
     sourceDpi: analysis.sourceDpi,
     hasTransparency: analysis.hasTransparency,
-    checksum: analysis.checksum,
+    checksum,
     isPublic: false,
   })
 

@@ -48,7 +48,7 @@ exportsRouter.post(
     const filename = safeName + '-' + body.side.toLowerCase() + '.' + result.extension
 
     res.setHeader('Content-Type', result.contentType)
-    res.setHeader('Content-Disposition', 'attachment; filename="' + filename + '"')
+    res.setHeader('Content-Disposition', "attachment; filename*=UTF-8''" + encodeURIComponent(filename))
     res.setHeader('X-Export-Actual-Format', result.actualFormat)
     if (result.formatNotice) res.setHeader('X-Export-Format-Notice', encodeURIComponent(result.formatNotice))
     res.setHeader('X-Export-Dimensions', result.widthPx + 'x' + result.heightPx)
@@ -73,7 +73,7 @@ exportsRouter.get(
           label: 'Adobe Illustrator',
           actual: 'PDF',
           description:
-            'Layered vector PDF that Illustrator opens natively with editable paths. A native .ai container is not generated.',
+            'Vector PDF that Illustrator opens natively with editable paths. A native .ai container is not generated.',
           vector: true,
         },
       ],

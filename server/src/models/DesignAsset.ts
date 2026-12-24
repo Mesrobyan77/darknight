@@ -11,6 +11,8 @@ export interface IDesignAsset {
   ownerId?: Types.ObjectId
   filename: string
   storageKey: string
+  /** The file exactly as the customer sent it, when the working copy had to be changed. */
+  originalKey?: string
   thumbnailKey?: string
   previewKey?: string
   mime: string
@@ -35,6 +37,7 @@ const assetSchema = new Schema<IDesignAsset>(
     ownerId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
     filename: { type: String, required: true, maxlength: 260 },
     storageKey: { type: String, required: true, unique: true },
+    originalKey: String,
     thumbnailKey: String,
     previewKey: String,
     mime: { type: String, required: true },

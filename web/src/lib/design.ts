@@ -136,6 +136,8 @@ export function constrainToPrintArea(
   const width = object.width * object.scaleX
   const height = object.height * object.scaleY
   const clamp = (value: number, max: number) => Math.min(Math.max(value, 0), max)
+  // The part that came over from the other side may lie mostly off this one.
+  if (object.id.endsWith('-wrap')) return object
   return {
     ...object,
     x: clamp(object.x + width / 2, canvasWidth) - width / 2,

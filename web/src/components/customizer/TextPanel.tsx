@@ -3,6 +3,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
+import { useContent } from '../../lib/content'
+import { PHRASES } from '../../lib/phrases'
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
 import { createId, inkFor, type DesignObject, type TextDesignObject } from '../../lib/design'
@@ -12,16 +14,9 @@ import { IconAlert, IconType } from '../ui/Icons'
 /** Detects Armenian characters so we can warn before they are set in a Latin-only face. */
 const ARMENIAN = /[԰-֏ﬓ-ﬗ]/
 
-const PRESETS = [
-  { label: 'Գիշերը մերն է', lang: 'hy' },
-  { label: 'Արարիր', lang: 'hy' },
-  { label: 'Երևան', lang: 'hy' },
-  { label: 'Լավագույն հայրիկ', lang: 'hy' },
-  { label: 'DARKNESS IS OURS', lang: 'en' },
-]
-
 export default function TextPanel() {
   const { t, isHy } = useI18n()
+  const phrases = useContent().content?.phrases ?? PHRASES
   const [draft, setDraft] = useState('')
 
   const addObject = useEditorStore((s) => s.addObject)
@@ -117,22 +112,22 @@ export default function TextPanel() {
         {t('studio.addText')}
       </button>
 
-      <div className="mt-5">
+      {phrases.length > 0 && <div className="mt-5">
         <p className="eyebrow mb-3">{isHy ? 'Պատրաստի գրություններ' : 'Quick'}</p>
         <div className="flex flex-wrap gap-2">
-          {PRESETS.map((preset) => (
+          {phrases.map((phrase) => (
             <button
-              key={preset.label}
+              key={phrase}
               type="button"
               className="chip"
-              lang={preset.lang === 'hy' ? 'hy' : undefined}
-              onClick={() => addText(preset.label)}
+              lang={ARMENIAN.test(phrase) ? 'hy' : undefined}
+              onClick={() => addText(phrase)}
             >
-              {preset.label}
+              {phrase}
             </button>
           ))}
         </div>
-      </div>
+      </div>}
 
       {fonts.data && (
         <div className="mt-5">

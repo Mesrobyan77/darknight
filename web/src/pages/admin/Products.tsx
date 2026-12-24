@@ -1,8 +1,12 @@
 import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
+import { adminError } from '../../lib/adminError'
+import { toast } from '../../store/toast'
+import { TYPE_HY, askDelete, deleteError } from './ProductEdit'
 import { useI18n } from '../../lib/i18n'
 import { formatPrice } from '../../lib/format'
 import type { Product } from '../../lib/types'
@@ -55,6 +59,39 @@ export default function Products() {
     placeholderData: keepPreviousData,
   })
 
+  const queryClient = useQueryClient()
+  const refresh = () => void queryClient.invalidateQueries({ queryKey: ['admin', 'products'] })
+  const toggle = useMutation({
+    mutationFn: (p: AdminProduct) => api.put('/admin/products/' + p.id, { active: !p.active }),
+    onSuccess: refresh,
+    onError: (error) => toast.error(adminError(error, isHy)),
+  })
+  const remove = useMutation({
+    mutationFn: (p: AdminProduct) => api.delete('/admin/products/' + p.id),
+    onSuccess: () => {
+      refresh()
+      toast.success(isHy ? 'Ապրանքը ջնջված է' : 'Product deleted')
+    },
+    onError: (error) => toast.error(deleteError(error, isHy)),
+  })
+  const actions = (product: AdminProduct) => (
+    <div className="flex gap-2">
+      <button type="button" className="btn btn--sm" disabled={toggle.isPending} onClick={() => toggle.mutate(product)}>
+        {product.active ? (isHy ? 'Թաքցնել' : 'Hide') : isHy ? 'Ցույց տալ' : 'Show'}
+      </button>
+      <button
+        type="button"
+        className="btn btn--sm"
+        disabled={remove.isPending}
+        onClick={async () => {
+          if (await askDelete(isHy)) remove.mutate(product)
+        }}
+      >
+        {isHy ? 'Ջնջել' : 'Delete'}
+      </button>
+    </div>
+  )
+
   if (query.isLoading) return <LoadingState />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
 
@@ -81,6 +118,7 @@ export default function Products() {
           isHy ? 'Տարբերակներ' : 'Variants',
           isHy ? 'Գին' : 'Price',
           isHy ? 'Կարգավիճակ' : 'Status',
+          '',
         ]}
         rows={data.items.map((product) => (
           <tr key={product.id}>
@@ -95,7 +133,7 @@ export default function Products() {
               </Link>
               <span className="meta block">{product.slug}</span>
             </td>
-            <td className="meta">{product.type.replace(/_/g, ' ')}</td>
+            <td className="meta">{isHy ? TYPE_HY[product.type] : product.type.replace(/_/g, ' ')}</td>
             <td className="numeric">{product.variantCount}</td>
             <td className="numeric">{formatPrice(product.basePrice, locale)}</td>
             <td>
@@ -103,20 +141,22 @@ export default function Products() {
                 {product.active ? (isHy ? 'Ակտիվ' : 'Active') : isHy ? 'Թաքցված' : 'Hidden'}
               </span>
             </td>
+            <td>{actions(product)}</td>
           </tr>
         ))}
         cards={data.items.map((product) => (
-          <Link key={product.id} to={'/admin/products/' + product.id} className="row-card">
+          <div key={product.id} className="grid gap-2">
+          <Link to={'/admin/products/' + product.id} className="row-card">
             <div className="row-card__head">
               <span className="row-card__id">{pick(product, 'name')}</span>
               <span className={'badge ' + (product.active ? 'badge--ok' : '')}>
-                {product.active ? 'ACTIVE' : 'HIDDEN'}
+                {product.active ? (isHy ? 'Ակտիվ' : 'ACTIVE') : isHy ? 'Թաքցված' : 'HIDDEN'}
               </span>
             </div>
             <dl className="row-card__meta">
               <div>
                 <dt>{isHy ? 'Տեսակ' : 'Type'}</dt>
-                <dd>{product.type.replace(/_/g, ' ')}</dd>
+                <dd>{isHy ? TYPE_HY[product.type] : product.type.replace(/_/g, ' ')}</dd>
               </div>
               <div>
                 <dt>{isHy ? 'Տարբերակներ' : 'Variants'}</dt>
@@ -128,6 +168,8 @@ export default function Products() {
               </div>
             </dl>
           </Link>
+          {actions(product)}
+          </div>
         ))}
       />
 

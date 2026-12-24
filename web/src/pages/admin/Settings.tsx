@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { ApiError, api } from '../../lib/api'
+import { api } from '../../lib/api'
+import { adminError } from '../../lib/adminError'
 import { useI18n } from '../../lib/i18n'
 import { toast } from '../../store/toast'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
@@ -67,7 +68,7 @@ export default function Settings() {
       void queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] })
       toast.success(isHy ? 'Պահպանված է' : 'Saved')
     },
-    onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not save settings.'),
+    onError: (error) => toast.error(adminError(error, isHy)),
   })
 
   if (query.isLoading) return <LoadingState />
@@ -100,7 +101,7 @@ export default function Settings() {
           {delivery.map((method, index) => (
             <div key={method.method} className="grid gap-3 border-b border-line-faint pb-4 last:border-0 last:pb-0">
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <strong>{method.label}</strong>
+                <strong>{isHy ? method.labelHy : method.label}</strong>
                 <label className="check">
                   <input
                     type="checkbox"
@@ -145,6 +146,23 @@ export default function Settings() {
                   />
                   <span className="field__hint">{isHy ? '0՝ անջատված' : '0 disables the threshold'}</span>
                 </label>
+                {(
+                  [
+                    ['labelHy', isHy ? 'Անուն (HY)' : 'Name (HY)'],
+                    ['label', isHy ? 'Անուն (EN)' : 'Name (EN)'],
+                    ['estimatedDaysHy', isHy ? 'Ժամկետ (HY)' : 'Time (HY)'],
+                    ['estimatedDays', isHy ? 'Ժամկետ (EN)' : 'Time (EN)'],
+                  ] as const
+                ).map(([key, text]) => (
+                  <label key={key} className="field">
+                    <span className="field__label">{text}</span>
+                    <input
+                      className="input"
+                      value={method[key]}
+                      onChange={(event) => setDelivery(delivery.map((m, i) => (i === index ? { ...m, [key]: event.target.value } : m)))}
+                    />
+                  </label>
+                ))}
               </div>
             </div>
           ))}
@@ -187,6 +205,8 @@ export default function Settings() {
               ))}
             </div>
 
+            <p className="field__hint">{isHy ? 'Այստեղ փոխված գինը կիրառվում է բոլոր ապրանքների վրա։ Առանձին ապրանքինը փոխիր նրա էջում։' : 'A price changed here applies to every product. Change a single product on its own page.'}</p>
+
             <div>
               <p className="field__label mb-2">{isHy ? 'Քանակի զեղչեր' : 'Quantity discounts'}</p>
               <div className="grid gap-2">
@@ -196,7 +216,7 @@ export default function Settings() {
                       <span className="field__label">{isHy ? 'Նվազ. քանակ' : 'Min qty'}</span>
                       <input
                         type="number"
-                        min={1}
+                        min={2}
                         className="input numeric w-28"
                         value={tier.minQuantity}
                         onChange={(event) => {
@@ -221,8 +241,21 @@ export default function Settings() {
                         }}
                       />
                     </label>
+                    <button type="button" className="btn btn--sm" onClick={() => setPricing({ ...pricing, quantityTiers: pricing.quantityTiers.filter((_, i) => i !== index) })}>
+                      {isHy ? 'Ջնջել' : 'Delete'}
+                    </button>
                   </div>
                 ))}
+                <button
+                  type="button"
+                  className="btn btn--sm w-fit"
+                  onClick={() => {
+                    const top = Math.max(1, ...pricing.quantityTiers.map((x) => x.minQuantity))
+                    setPricing({ ...pricing, quantityTiers: [...pricing.quantityTiers, { minQuantity: top + 5, discountPercent: 5 }] })
+                  }}
+                >
+                  + {isHy ? 'Ավելացնել զեղչ' : 'Add discount'}
+                </button>
               </div>
             </div>
           </div>

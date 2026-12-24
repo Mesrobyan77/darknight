@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { ApiError, uploadFile } from '../../lib/api'
+import { useI18n } from '../../lib/i18n'
 import { toast } from '../../store/toast'
 
 /** Image picker for the admin: shows the current photo, uploads a replacement. */
@@ -14,6 +15,7 @@ export default function ImageField({
   onChange: (url: string) => void
   hint?: string
 }) {
+  const { isHy } = useI18n()
   const input = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
 
@@ -50,11 +52,11 @@ export default function ImageField({
           />
           <div className="flex gap-2">
             <button type="button" className="btn btn--sm" disabled={busy} onClick={() => input.current?.click()}>
-              {busy ? '…' : 'Upload'}
+              {busy ? '…' : isHy ? 'Բեռնել նկար' : 'Upload'}
             </button>
             {value && (
               <button type="button" className="btn btn--sm" onClick={() => onChange('')}>
-                REMOVE
+                {isHy ? 'Հեռացնել' : 'REMOVE'}
               </button>
             )}
             <input

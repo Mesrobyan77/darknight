@@ -90,6 +90,11 @@ productsRouter.get(
       featured: { 'customization.enabled': -1, featured: -1, bestseller: -1, sortOrder: 1, createdAt: -1 },
     }
 
+    if (!needVariantNarrowing) {
+      // A product whose colours are all missing or hidden has nothing to buy yet.
+      filter._id = { $in: await ProductVariant.distinct('productId', { active: true }) }
+    }
+
     const skip = (q.page - 1) * q.limit
     const [rows, total] = await Promise.all([
       Product.find(filter).sort(sortMap[q.sort]).skip(skip).limit(q.limit).lean<Array<IProduct & { _id: Types.ObjectId }>>(),

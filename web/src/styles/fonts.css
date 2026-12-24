@@ -6,8 +6,8 @@
    WYSIWYG: the glyph shapes on screen are the glyph shapes that get printed.
 
    Noto Sans/Serif Armenian carry full Armenian and Latin coverage. Anton is
-   Latin-only; the font registry marks it as such so the studio warns before
-   Armenian text is set in it rather than rendering silent tofu.
+   Latin-only; its Armenian letters come from Noto Sans Armenian Black, on screen
+   and in print (server/src/exports/fontLoader.ts).
    ============================================================================= */
 
 /* Interface face. Not offered in the studio, so it never has to be outlined for print. */
@@ -45,16 +45,8 @@
 
 @font-face {
   font-family: 'Noto Sans Armenian';
-  src: url('/fonts/NotoSansArmenian-Bold.ttf') format('truetype');
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: 'Noto Sans Armenian';
   src: url('/fonts/NotoSansArmenian-Black.ttf') format('truetype');
-  font-weight: 700;
+  font-weight: 700 900;
   font-style: normal;
   font-display: swap;
 }
@@ -87,10 +79,18 @@
 @font-face {
   font-family: 'Anton';
   src: url('/fonts/Anton-Regular.ttf') format('truetype');
-  font-weight: 400;
+  font-weight: 400 900;
   font-style: normal;
   font-display: swap;
-  /* Latin, punctuation and digits only — Armenian falls through to the next
-     family in the stack rather than rendering as missing glyphs. */
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+2000-206F, U+2074, U+20AC, U+2122, U+2212;
+}
+
+/* The Armenian letters Anton lacks. The print file takes them from the same face. */
+@font-face {
+  font-family: 'Anton';
+  src: url('/fonts/NotoSansArmenian-Black.ttf') format('truetype');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0530-058F, U+FB13-FB17;
 }

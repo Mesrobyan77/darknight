@@ -72,6 +72,15 @@ export function styleControls(target: fabric.FabricObject): void {
   target.setControlsVisibility({ mt: false, mb: false, ml: true, mr: true })
 }
 
+/** Text drawn before its face arrives is measured in another one, and Fabric remembers that. */
+export async function faceReady(object: TextDesignObject): Promise<void> {
+  const css = object.fontWeight + ' 40px "' + object.fontFamily + '"'
+  const text = object.uppercase ? object.text.toLocaleUpperCase('hy-AM') : object.text
+  if (document.fonts.check(css, text)) return
+  await document.fonts.load(css, text).catch(() => undefined)
+  fabric.cache.clearFontCache(object.fontFamily)
+}
+
 /** Builds the Fabric representation of one design object. */
 export async function buildFabricObject(
   object: DesignObject,
@@ -93,12 +102,14 @@ export async function buildFabricObject(
       const objects = parsed.objects.filter(Boolean) as fabric.FabricObject[]
       if (objects.length === 0) return null
       // Grouping preserves the vector structure instead of flattening it to a bitmap.
-      const group = objects.length === 1 ? objects[0] : new fabric.Group(objects)
-      target = group as FabricObject
+      // An invisible sheet keeps the empty margins of the file, so it prints at the size shown here.
+      const sheet = new fabric.Rect({ left: 0, top: 0, originX: 'left', originY: 'top', strokeWidth: 0, fill: 'transparent', width: Number(parsed.options.width) || 1, height: Number(parsed.options.height) || 1 })
+      target = new fabric.Group(parsed.options.width ? [sheet, ...objects] : objects) as FabricObject
       break
     }
 
     case 'text': {
+      await faceReady(object)
       target = buildText(object, ctx) as FabricObject
       break
     }

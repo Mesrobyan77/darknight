@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
+import SizeChart from '../product/SizeChart'
 import { useI18n } from '../../lib/i18n'
 import { formatPrice } from '../../lib/format'
 import type { DeliveryOption, PriceBreakdownLine } from '../../lib/types'
@@ -137,6 +138,7 @@ export default function ReviewDialog({
             ))}
           </div>
           )}
+          <SizeChart rows={product?.sizeChart} />
           {several && (
             <ul className="size-counts" data-testid="size-counts">
               {(color?.sizes ?? []).map((option) => {

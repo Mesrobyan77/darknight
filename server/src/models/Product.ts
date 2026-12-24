@@ -35,6 +35,14 @@ export interface ProductImage {
   sortOrder?: number
 }
 
+export interface SizeChartRow {
+  size: string
+  /** Half chest, laid flat. */
+  width?: number
+  length?: number
+  sleeve?: number
+}
+
 export interface IProduct {
   _id: Types.ObjectId
   name: string
@@ -47,7 +55,7 @@ export interface IProduct {
   /** Who the garment is cut for; drives the Women / Men / Kids navigation. */
   audience: Audience
   basePrice: number
-  compareAtPrice?: number
+  compareAtPrice?: number | null
   images: ProductImage[]
   /**
    * How the product's imagery should be presented.
@@ -72,6 +80,8 @@ export interface IProduct {
   materials?: string
   materialsHy?: string
   care?: string
+  /** Garment measurements in centimetres, filled in by the shop. */
+  sizeChart: SizeChartRow[]
   customization: {
     enabled: boolean
     sides: GarmentSide[]
@@ -145,6 +155,10 @@ const productSchema = new Schema<IProduct>(
     materials: String,
     materialsHy: String,
     care: String,
+    sizeChart: {
+      type: [new Schema<SizeChartRow>({ size: { type: String, required: true }, width: Number, length: Number, sleeve: Number }, { _id: false })],
+      default: [],
+    },
     customization: {
       enabled: { type: Boolean, default: true },
       sides: { type: [String], enum: GARMENT_SIDES, default: ['FRONT', 'BACK'] },

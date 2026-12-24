@@ -1,4 +1,5 @@
 import { homeSpot, moveArtwork, type HomeSpot } from '../lib/garments'
+import { continuation, follow, isWrap, isWrapOf, type Fold } from '../lib/wrap'
 import { create } from 'zustand'
 import {
   constrainToPrintArea,
@@ -72,6 +73,9 @@ interface EditorState {
   /** Records the current state as an undo step. Called when an interaction ends. */
   commit: () => void
   removeObject: (id: string) => void
+  /** Carries artwork cut by the edge on over the fold, and shows that side. */
+  startWrap: (id: string, folds: Fold[]) => void
+  stopWrap: (id: string) => void
   duplicateObject: (id: string) => void
   reorderObject: (id: string, direction: 'up' | 'down' | 'front' | 'back') => void
   toggleLock: (id: string) => void
@@ -152,12 +156,15 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })
     if (!changed) return
     const objects = { ...get().objects }
+    // Another garment folds elsewhere, so what carried over is asked about again.
+    objects.FRONT = objects.FRONT.filter((o) => !isWrap(o.id))
+    objects.BACK = objects.BACK.filter((o) => !isWrap(o.id))
     for (const side of ['FRONT', 'BACK'] as const) {
       const area = get().printArea(side)
       const from = before[side]
       if (from && area) objects[side] = moveArtwork(objects[side], from, homeSpot(area, get().mockupUrl(side)))
     }
-    set({ objects })
+    set({ objects, printConfiguration: printedSides(objects, get().printConfiguration) })
   },
 
   loadDesign: ({ designId, name, front, back, printConfiguration }) => {
@@ -239,11 +246,16 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   updateObject: (id, patch) => {
     const { side, objects } = get()
+    const other = side === 'FRONT' ? 'BACK' : 'FRONT'
+    const before = objects[side].find((o) => o.id === id)
+    if (!before) return
+    const after = { ...before, ...patch } as DesignObject
     set({
       objects: {
-        ...objects,
-        [side]: objects[side].map((o) => (o.id === id ? ({ ...o, ...patch } as DesignObject) : o)),
-      },
+        [side]: objects[side].map((o) => (o.id === id ? after : o)),
+        // Its continuation on the other side moves and changes with it.
+        [other]: objects[other].map((o) => (isWrapOf(o.id, id) ? follow(before, after, o) : o)),
+      } as Record<SideKey, DesignObject[]>,
       dirty: true,
     })
   },
@@ -261,11 +273,45 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   removeObject: (id) => {
     const { side, objects, selectedId } = get()
     get().commit()
+    const other = side === 'FRONT' ? 'BACK' : 'FRONT'
+    const next = {
+      [side]: objects[side].filter((o) => o.id !== id),
+      [other]: objects[other].filter((o) => !isWrapOf(o.id, id)),
+    } as Record<SideKey, DesignObject[]>
     set({
-      objects: { ...objects, [side]: objects[side].filter((o) => o.id !== id) },
+      objects: next,
+      printConfiguration: printedSides(next, get().printConfiguration),
       selectedId: selectedId === id ? null : selectedId,
       dirty: true,
     })
+  },
+
+  startWrap: (id, folds) => {
+    const { side, objects, printConfiguration } = get()
+    const other = side === 'FRONT' ? 'BACK' : 'FRONT'
+    const object = objects[side].find((o) => o.id === id)
+    const [from, to] = [get().printArea(side), get().printArea(other)]
+    if (!object || !from || !to) return
+
+    get().commit()
+    const rest = objects[other].filter((o) => !isWrapOf(o.id, id))
+    const next = Math.max(-1, ...rest.map((o) => o.zIndex)) + 1
+    const wraps = folds.map((fold, i) => ({ ...continuation(object, fold, from, to), zIndex: next + i }))
+    set({
+      objects: { ...objects, [other]: [...rest, ...wraps] },
+      printConfiguration: { ...printConfiguration, [other.toLowerCase()]: true },
+      side: other,
+      selectedId: null,
+      dirty: true,
+    })
+  },
+
+  stopWrap: (id) => {
+    const { side, objects, printConfiguration } = get()
+    const other = side === 'FRONT' ? 'BACK' : 'FRONT'
+    get().commit()
+    const next = { ...objects, [other]: objects[other].filter((o) => !isWrapOf(o.id, id)) }
+    set({ objects: next, printConfiguration: printedSides(next, printConfiguration), dirty: true })
   },
 
   duplicateObject: (id) => {
@@ -451,6 +497,12 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
   },
 }))
+
+/** A side left empty is not printed, so it is not charged either. With nothing at all, the choice stays. */
+function printedSides(objects: Record<SideKey, DesignObject[]>, now: { front: boolean; back: boolean }) {
+  if (objects.FRONT.length + objects.BACK.length === 0) return now
+  return { front: now.front && objects.FRONT.length > 0, back: now.back && objects.BACK.length > 0 }
+}
 
 const areaCache = new WeakMap<object, { placement: object; area: PrintAreaSpec }>()
 

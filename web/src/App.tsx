@@ -37,6 +37,7 @@ const AdminOrders = lazy(() => import('./pages/admin/Orders'))
 const AdminOrderDetail = lazy(() => import('./pages/admin/OrderDetail'))
 const AdminProducts = lazy(() => import('./pages/admin/Products'))
 const AdminProductEdit = lazy(() => import('./pages/admin/ProductEdit'))
+const AdminCategories = lazy(() => import('./pages/admin/Categories'))
 const AdminInventory = lazy(() => import('./pages/admin/Inventory'))
 const AdminProduction = lazy(() => import('./pages/admin/Production'))
 const AdminProductionDetail = lazy(() => import('./pages/admin/ProductionDetail'))
@@ -179,6 +180,7 @@ export default function App() {
             <Route path="products" element={<AdminProducts />} />
             <Route path="products/new" element={<AdminProductEdit />} />
             <Route path="products/:id" element={<AdminProductEdit />} />
+            <Route path="categories" element={<AdminCategories />} />
             <Route path="inventory" element={<AdminInventory />} />
             <Route path="production" element={<AdminProduction />} />
             <Route path="production/:id" element={<AdminProductionDetail />} />

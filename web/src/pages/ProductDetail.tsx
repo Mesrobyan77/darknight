@@ -8,7 +8,8 @@ import { badgeLabel, careLabel } from '../lib/badges'
 import { useI18n } from '../lib/i18n'
 import { formatPrice, priceParts } from '../lib/format'
 import { toast } from '../store/toast'
-import type { Product, DeliveryOption } from '../lib/types'
+import type { Product, DeliveryOption, QuantityTier } from '../lib/types'
+import SizeChart from '../components/product/SizeChart'
 import ProductCard from '../components/product/ProductCard'
 import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
 import { Reveal } from '../components/ui/Reveal'
@@ -63,8 +64,7 @@ export default function ProductDetail() {
   })
   const delivery = useQuery({
     queryKey: ['delivery-options'],
-    queryFn: () => api.get<{ methods: DeliveryOption[] }>('/settings/delivery'),
-    enabled: Boolean(product?.customization.enabled),
+    queryFn: () => api.get<{ methods: DeliveryOption[]; quantityTiers?: QuantityTier[] }>('/settings/delivery'),
   })
   const printed = printQuote.data?.quote
 
@@ -95,6 +95,7 @@ export default function ProductDetail() {
 
   const name = pick(product, 'name')
   const price = priceParts(size?.price ?? color?.fromPrice ?? product.basePrice, locale)
+  const tiers = delivery.data?.quantityTiers ?? []
   const canAddToCart = Boolean(size?.inStock)
 
   return (
@@ -285,6 +286,7 @@ export default function ProductDetail() {
                 </button>
               ))}
             </div>
+            <SizeChart rows={product.sizeChart} />
             {sizeIndex === null && <p className="field__hint">{t('product.selectSize')}</p>}
           </div>
 
@@ -310,6 +312,13 @@ export default function ProductDetail() {
               </button>
             </div>
           </div>
+
+          {tiers.length > 0 && (
+            <p className="field__hint" data-testid="quantity-tiers">
+              {isHy ? 'Շատ պատվիրելիս էժան է՝ ' : 'Cheaper by quantity: '}
+              {tiers.map((tier) => (isHy ? tier.minQuantity + ' հատից −' : tier.minQuantity + '+ −') + tier.discountPercent + '%').join(', ')}
+            </p>
+          )}
 
           <div className="pdp__sticky">
             <button
@@ -340,9 +349,14 @@ export default function ProductDetail() {
             )}
             {product.care && <Accordion title={t('product.care')}>{careLabel(product.care, isHy)}</Accordion>}
             <Accordion title={t('product.shipping')}>
-              {isHy
-                ? 'Երևան՝ 1-2 աշխատանքային օր։ Մարզեր՝ 2-4 օր։ 30,000 դրամից ավել պատվերների առաքումն անվճար է Երևանում։'
-                : 'Yerevan in 1-2 business days, regions in 2-4. Delivery is free in Yerevan over 30,000 AMD.'}
+              {(delivery.data?.methods ?? []).map((m) => (
+                <span key={m.method} className="block">
+                  {pick(m, 'label')}
+                  {isHy ? '՝ ' : ': '}
+                  {pick(m, 'estimatedDays')}, {m.price > 0 ? formatPrice(m.price, locale) : t('cart.free')}
+                  {m.price > 0 && m.freeAbove > 0 && ' (' + formatPrice(m.freeAbove, locale) + (isHy ? '-ից սկսած անվճար)' : ' and over is free)')}
+                </span>
+              ))}
             </Accordion>
           </div>
         </div>

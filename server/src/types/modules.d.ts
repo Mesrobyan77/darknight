@@ -13,6 +13,7 @@ declare module 'svg-to-pdfkit' {
     fontCallback?: (family: string, bold: boolean, italic: boolean) => string
     assumePt?: boolean
     precision?: number
+    warningCallback?: (warning: string) => void
     colorCallback?: (color: [number[], number] | null, raw: string) => [number[], number]
   }
 

@@ -1,21 +1,16 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useQuery } from '@tanstack/react-query'
 
 import { useI18n } from '../../lib/i18n'
 import { api } from '../../lib/api'
 import { useAuthStore } from '../../store/auth'
-import { useContent } from '../../lib/content'
+import { useContent, useMenu } from '../../lib/content'
 import type { CartResponse } from '../../lib/types'
 import { IconBag, IconClose, IconMenu, IconUser } from '../ui/Icons'
+import MenuLink from './MenuLink'
 import { ThemeToggle, LocaleToggle } from './Toggles'
-
-const NAV = [
-  { to: '/shop', key: 'nav.shop' },
-  { to: '/studio', key: 'nav.create' },
-  { to: '/story', key: 'nav.story' },
-] as const
 
 export default function Header() {
   const { t, locale } = useI18n()
@@ -23,6 +18,7 @@ export default function Header() {
   const user = useAuthStore((s) => s.user)
   const { content, tx } = useContent()
   const isHy = locale === 'hy'
+  const menu = useMenu()
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [scrolled, setScrolled] = useState(false)
@@ -84,7 +80,7 @@ export default function Header() {
     <>
       {content?.announcement.enabled && tx(content.announcement.text) && (
         <div className="sf-announce" data-testid="announcement">
-          {content.announcement.link ? <Link to={content.announcement.link}>{tx(content.announcement.text)}</Link> : tx(content.announcement.text)}
+          {content.announcement.link ? <MenuLink to={content.announcement.link}>{tx(content.announcement.text)}</MenuLink> : tx(content.announcement.text)}
         </div>
       )}
       <header className="header" data-scrolled={scrolled} data-hidden={hidden}>
@@ -94,13 +90,9 @@ export default function Header() {
           </Link>
 
           <nav className="header__nav" aria-label="Main">
-            {NAV.filter((item) => item.to !== '/studio').map((item) => (
-              <NavLink key={item.to} to={item.to}>
-                {t(item.key)}
-              </NavLink>
+            {menu.map((item) => (
+              <MenuLink key={item.link} to={item.link}>{tx(item.label)}</MenuLink>
             ))}
-            <NavLink to="/p/how-to-order">{isHy ? 'Ինչպես պատվիրել' : 'How to order'}</NavLink>
-            <NavLink to="/track">{isHy ? 'Իմ պատվերը' : 'Track an order'}</NavLink>
           </nav>
 
           <div className="header__actions">
@@ -149,23 +141,24 @@ export default function Header() {
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
           >
             <nav className="menu__list" aria-label="Mobile">
-              {NAV.map((item, index) => (
+              {[...menu.slice(0, 1), { link: '/studio', label: { hy: t('nav.create'), en: t('nav.create') } }, ...menu.slice(1, 2)].map((item, index) => (
                 <motion.div
-                  key={item.to}
+                  key={item.link}
                   initial={{ opacity: 0, y: 24 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ delay: 0.08 + index * 0.05, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
                 >
-                  <Link to={item.to} className="menu__link" lang={locale}>
-                    {t(item.key)}
-                  </Link>
+                  <MenuLink to={item.link} className="menu__link" lang={locale}>
+                    {tx(item.label)}
+                  </MenuLink>
                 </motion.div>
               ))}
             </nav>
 
             <nav className="menu__more" aria-label={isHy ? 'Ավելին' : 'More'}>
-              <Link to="/p/how-to-order">{isHy ? 'Ինչպես պատվիրել' : 'How to order'}</Link>
-              <Link to="/track">{isHy ? 'Իմ պատվերը' : 'Track an order'}</Link>
+              {menu.slice(2).map((item) => (
+                <MenuLink key={item.link} to={item.link}>{tx(item.label)}</MenuLink>
+              ))}
               <Link to="/collections">{t('nav.collections')}</Link>
             </nav>
             <div className="menu__footer">
