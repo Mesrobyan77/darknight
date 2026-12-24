@@ -1,6 +1,6 @@
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
-import { createId, type DesignObject, type ShapeType } from '../../lib/design'
+import { createId, inkFor, type DesignObject, type ShapeType } from '../../lib/design'
 
 /**
  * Built-in design elements.
@@ -148,11 +148,16 @@ export default function ElementsPanel() {
   const { isHy } = useI18n()
   const addObject = useEditorStore((s) => s.addObject)
   const printArea = useEditorStore((s) => s.printArea())
+  const garmentHex = useEditorStore((s) => s.activeColor()?.colorHex)
 
   const place = (partial: Partial<DesignObject> & { type: DesignObject['type'] }) => {
     if (!printArea) return
     const width = partial.width ?? printArea.widthPx * 0.4
     const height = partial.height ?? width
+
+    // Drawn in whichever ink shows on this garment, so nothing lands invisible.
+    const ink = inkFor(garmentHex)
+    const colours = partial.type === 'path' ? { stroke: ink } : { fill: ink }
 
     addObject({
       id: createId(),
@@ -163,6 +168,7 @@ export default function ElementsPanel() {
       rotation: 0,
       opacity: 1,
       ...partial,
+      ...colours,
       width,
       height,
     } as DesignObject)
@@ -215,11 +221,6 @@ export default function ElementsPanel() {
         ))}
       </div>
 
-      <p className="field__hint mt-4">
-        {isHy
-          ? 'Բոլոր տարրերը վեկտորային են և պահպանվում են տպագրական ֆայլում։'
-          : 'Every element is vector and survives into the production file.'}
-      </p>
     </div>
   )
 }

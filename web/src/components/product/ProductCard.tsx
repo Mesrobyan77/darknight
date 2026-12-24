@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'framer-motion'
 
+import { badgeLabel } from '../../lib/badges'
 import { useI18n } from '../../lib/i18n'
 import { priceParts } from '../../lib/format'
 import type { Product } from '../../lib/types'
@@ -68,7 +69,7 @@ export default function ProductCard({ product, variant = 'default', index = 0, p
           <div className="card__badges">
             {product.badges.slice(0, 2).map((badge) => (
               <span key={badge} className="badge">
-                {badge}
+                {badgeLabel(badge, locale === 'hy')}
               </span>
             ))}
             {product.bestseller && <span className="badge badge--solid">{locale === 'hy' ? 'ՀԻԹ' : 'BESTSELLER'}</span>}

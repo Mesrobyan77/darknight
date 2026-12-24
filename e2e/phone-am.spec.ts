@@ -1,0 +1,81 @@
+import { expect, test } from '@playwright/test'
+
+/** What an Armenian customer on a phone actually meets, with real taps throughout. */
+test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+const inside = async (page: import('@playwright/test').Page, selector: string) => {
+  const box = (await page.locator(selector).first().boundingBox())!
+  expect(box.x).toBeGreaterThanOrEqual(0)
+  expect(box.x + box.width).toBeLessThanOrEqual(390)
+}
+
+test('phone, Armenian: text to cart, then edit without a duplicate', async ({ page }) => {
+  await page.goto('/studio/apex-t-shirt')
+  await expect(page.getByTestId('studio-howto')).toBeVisible()
+  await inside(page, '.studio__hint')
+  await expect(page.locator('.stage__area-label')).toContainText('սմ')
+  await expect(page.locator('.side-switch')).toHaveCount(0) // one printable side, nothing to switch
+
+  const dock = page.locator('.dock button')
+  await dock.nth(1).tap()
+  await expect(page.locator('.sheet')).toBeVisible()
+  await expect(page.locator('.sheet')).not.toContainText('Ctrl')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.sheet')).toHaveCount(0)
+
+  await dock.nth(1).tap()
+  await page.locator('.sheet #text-input').fill('Արամ')
+  await page.locator('.sheet .btn--primary').tap()
+  await expect(page.locator('.sheet')).toHaveCount(0) // out of the way, the shirt is visible
+  await inside(page, '.studio__top .btn')
+
+  // Dark ink on a white shirt.
+  await dock.nth(4).tap()
+  await expect(page.locator('.sheet [aria-label="Սև"]')).toHaveAttribute('aria-pressed', 'true')
+  await page.locator('.sheet .icon-btn').first().tap()
+  await expect(page.locator('.sheet')).toHaveCount(0)
+
+  await page.locator('.studio__purchase-mobile .btn--primary').tap()
+  const review = page.getByTestId('review-dialog')
+  await expect(review.getByTestId('review-preview')).toBeVisible()
+  await expect(review.getByTestId('delivery-prices')).toContainText('1,000')
+  await expect(review.getByTestId('review-confirm')).toBeDisabled()
+  await review.getByRole('button', { name: 'M', exact: true }).tap()
+  await review.getByTestId('review-confirm').tap()
+  await expect(page).toHaveURL(/\/cart$/)
+  await expect(page.locator('.cart-line')).toHaveCount(1)
+  await expect(page.locator('.cart-line__spec')).toContainText('M')
+  await expect(page.getByTestId('delivery-prices')).toBeVisible()
+
+  // Editing survives a hard reload, keeps the garment and size, and replaces the line.
+  await page.locator('.cart-line a[href*="/studio/design/"]').tap()
+  await page.reload()
+  await expect(page.locator('.studio__title strong')).toHaveText(/APEX/)
+  await expect(page.locator('.studio__title span').first()).toContainText('M')
+  await page.locator('.studio__purchase-mobile .btn--primary').tap()
+  await review.getByTestId('review-confirm').tap()
+  await expect(page).toHaveURL(/\/cart$/)
+  await expect(page.locator('.cart-line')).toHaveCount(1)
+})
+
+test('phone: a shape is visible on the shirt and the sheet closes', async ({ page }) => {
+  await page.goto('/studio/apex-t-shirt')
+  await page.locator('.dock button').nth(2).tap()
+  await page.locator('.sheet .element').first().tap()
+  await expect(page.locator('.sheet')).toHaveCount(0)
+  await page.locator('.dock button').nth(4).tap()
+  await expect(page.locator('.sheet [aria-label="Սև"]')).toHaveAttribute('aria-pressed', 'true')
+})
+
+test('phone: product photo stays inside its frame and the size carries into the studio', async ({ page }) => {
+  await page.goto('/product/apex-t-shirt')
+  await expect(page.locator('.pdp__stage img')).toBeVisible()
+  const [img, stage] = await Promise.all(
+    ['.pdp__stage img', '.pdp__stage'].map(async (s) => (await page.locator(s).boundingBox())!),
+  )
+  expect(img.x).toBeGreaterThanOrEqual(stage.x - 1)
+  expect(img.x + img.width).toBeLessThanOrEqual(stage.x + stage.width + 1)
+  await page.locator('.pdp__size', { hasText: /^L$/ }).tap()
+  await page.locator('a[href*="/studio/apex-t-shirt"]').first().tap()
+  await expect(page.locator('.studio__title span').first()).toContainText('L')
+})

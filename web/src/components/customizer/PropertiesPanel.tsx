@@ -17,6 +17,32 @@ import {
 
 const SWATCHES = ['#ffffff', '#e8e2d9', '#0b0b0b', '#d94f2b', '#c9a227', '#5b6472', '#6ea87a', '#8b5cf6']
 
+const SWATCH_NAME: Record<string, [string, string]> = {
+  '#ffffff': ['Սպիտակ', 'White'],
+  '#e8e2d9': ['Բաց բեժ', 'Bone'],
+  '#0b0b0b': ['Սև', 'Black'],
+  '#d94f2b': ['Նարնջագույն', 'Orange'],
+  '#c9a227': ['Ոսկեգույն', 'Gold'],
+  '#5b6472': ['Մոխրագույն', 'Slate'],
+  '#6ea87a': ['Կանաչ', 'Green'],
+  '#8b5cf6': ['Մանուշակագույն', 'Violet'],
+}
+
+const ALIGN_LABEL = {
+  left: ['Ձախ', 'Left'],
+  center: ['Մեջտեղ', 'Centre'],
+  right: ['Աջ', 'Right'],
+} as const
+
+function AlignGlyph({ align }: { align: 'left' | 'center' | 'right' }) {
+  const x = align === 'left' ? 2 : align === 'center' ? 5 : 8
+  return (
+    <svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true" stroke="currentColor" strokeWidth="1.6">
+      <path d={'M2 2h14M' + x + ' 7h8M2 12h14'} />
+    </svg>
+  )
+}
+
 /**
  * Contextual properties for the selected object.
  *
@@ -44,7 +70,7 @@ export default function PropertiesPanel() {
     return (
       <div className="tool-panel">
         <p className="field__hint">
-          {isHy ? 'Ընտրիր տարր՝ հատկությունները տեսնելու համար։' : 'Select an element to edit its properties.'}
+          {isHy ? 'Նախ սեղմիր շապիկի վրայի նկարին կամ տեքստին, հետո այստեղ կփոխես գույնը և չափը։' : 'Tap your picture or text on the garment first, then change its colour and size here.'}
         </p>
       </div>
     )
@@ -79,7 +105,7 @@ export default function PropertiesPanel() {
           <IconCenter size={15} />
           {t('studio.center')}
         </button>
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => duplicate(selected.id)}>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={() => duplicate(selected.id)} aria-label={t('studio.duplicate')} title={t('studio.duplicate')}>
           <IconCopy size={15} />
         </button>
         <button
@@ -106,7 +132,7 @@ export default function PropertiesPanel() {
         >
           <IconFlipV size={15} />
         </button>
-        <button type="button" className="btn btn--danger btn--sm" onClick={() => remove(selected.id)}>
+        <button type="button" className="btn btn--danger btn--sm" onClick={() => remove(selected.id)} aria-label={t('studio.delete')} title={t('studio.delete')}>
           <IconTrash size={15} />
         </button>
       </div>
@@ -124,7 +150,7 @@ export default function PropertiesPanel() {
             </strong>
           </div>
           <p className="quality__detail numeric">
-            {quality.effectiveDpi} DPI · {quality.printedWidthMm} × {quality.printedHeightMm} mm
+            {(quality.printedWidthMm / 10).toFixed(1)} × {(quality.printedHeightMm / 10).toFixed(1)} {isHy ? 'սմ' : 'cm'}
           </p>
           {quality.quality === 'LOW' && (
             <>
@@ -205,7 +231,7 @@ export default function PropertiesPanel() {
               {(fonts.data?.items ?? []).map((font) => (
                 <option key={font.id} value={font.family}>
                   {font.displayName}
-                  {!font.supportedLanguages.includes('HY') ? ' (Latin only)' : ''}
+                  {!font.supportedLanguages.includes('HY') ? (isHy ? ' (միայն անգլերեն)' : ' (Latin only)') : ''}
                 </option>
               ))}
             </select>
@@ -217,28 +243,8 @@ export default function PropertiesPanel() {
             min={20}
             max={Math.round(printArea.widthPx * 0.5)}
             step={2}
+            format={(v) => ((v * printArea.widthMm) / printArea.widthPx / 10).toFixed(1) + (isHy ? ' սմ' : ' cm')}
             onChange={(v) => set({ fontSize: v } as Partial<DesignObject>)}
-            onCommit={commit}
-          />
-
-          <Slider
-            label={t('studio.letterSpacing')}
-            value={text.letterSpacing}
-            min={-100}
-            max={600}
-            step={10}
-            onChange={(v) => set({ letterSpacing: v } as Partial<DesignObject>)}
-            onCommit={commit}
-          />
-
-          <Slider
-            label={t('studio.lineHeight')}
-            value={Math.round(text.lineHeight * 100)}
-            min={70}
-            max={220}
-            step={5}
-            format={(v) => (v / 100).toFixed(2)}
-            onChange={(v) => set({ lineHeight: v / 100 } as Partial<DesignObject>)}
             onCommit={commit}
           />
 
@@ -250,12 +256,14 @@ export default function PropertiesPanel() {
                   key={align}
                   type="button"
                   aria-pressed={text.textAlign === align}
+                  aria-label={ALIGN_LABEL[align][isHy ? 0 : 1]}
+                  title={ALIGN_LABEL[align][isHy ? 0 : 1]}
                   onClick={() => {
                     commit()
                     set({ textAlign: align } as Partial<DesignObject>)
                   }}
                 >
-                  {align === 'left' ? '◧' : align === 'center' ? '◫' : '◨'}
+                  <AlignGlyph align={align} />
                 </button>
               ))}
               <button
@@ -312,17 +320,6 @@ export default function PropertiesPanel() {
         onCommit={commit}
       />
 
-      <Slider
-        label={t('studio.opacity')}
-        value={Math.round(selected.opacity * 100)}
-        min={10}
-        max={100}
-        step={5}
-        suffix="%"
-        onChange={(v) => set({ opacity: v / 100 })}
-        onCommit={commit}
-      />
-
       {selected.type !== 'text' && (
         <Slider
           label={t('studio.size')}
@@ -346,20 +343,62 @@ export default function PropertiesPanel() {
         />
       )}
 
+      {/* Rarely needed, so it stays out of the way until asked for. */}
+      <details className="prop-more">
+        <summary>{isHy ? 'Ավելի մանրամասն' : 'More options'}</summary>
+        <div className="prop-more__body">
+          {text && (
+            <>
+          <Slider
+            label={t('studio.letterSpacing')}
+            value={text.letterSpacing}
+            min={-100}
+            max={600}
+            step={10}
+            onChange={(v) => set({ letterSpacing: v } as Partial<DesignObject>)}
+            onCommit={commit}
+          />
+
+          <Slider
+            label={t('studio.lineHeight')}
+            value={Math.round(text.lineHeight * 100)}
+            min={70}
+            max={220}
+            step={5}
+            format={(v) => (v / 100).toFixed(2)}
+            onChange={(v) => set({ lineHeight: v / 100 } as Partial<DesignObject>)}
+            onCommit={commit}
+          />
+
+            </>
+          )}
+      <Slider
+        label={t('studio.opacity')}
+        value={Math.round(selected.opacity * 100)}
+        min={10}
+        max={100}
+        step={5}
+        suffix="%"
+        onChange={(v) => set({ opacity: v / 100 })}
+        onCommit={commit}
+      />
+
       <div className="prop-position">
         <NumberField
-          label="X"
+          label={isHy ? 'Ձախից' : 'From left'}
           value={Math.round(selected.x)}
           onChange={(v) => set({ x: v })}
           onCommit={commit}
         />
         <NumberField
-          label="Y"
+          label={isHy ? 'Վերևից' : 'From top'}
           value={Math.round(selected.y)}
           onChange={(v) => set({ y: v })}
           onCommit={commit}
         />
       </div>
+        </div>
+      </details>
     </div>
   )
 }
@@ -450,6 +489,7 @@ function ColorField({
   onChange: (value: string) => void
   onCommit: () => void
 }) {
+  const { isHy } = useI18n()
   return (
     <div className="field">
       <span className="field__label">{label}</span>
@@ -461,7 +501,8 @@ function ColorField({
             className="swatch"
             style={{ background: swatch }}
             aria-pressed={value.toLowerCase() === swatch}
-            aria-label={swatch}
+            aria-label={SWATCH_NAME[swatch]?.[isHy ? 0 : 1] ?? swatch}
+            title={SWATCH_NAME[swatch]?.[isHy ? 0 : 1]}
             onClick={() => {
               onCommit()
               onChange(swatch)

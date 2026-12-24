@@ -34,8 +34,6 @@ export const DEFAULT_CONTENT: SiteContent = {
     { image: '/uploads/photos/base-tee-white-front.jpg', eyebrow: l('Շապիկ', 'T-shirt'), title: l('Սպիտակ շապիկ', 'White tee'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/t-shirts' },
     { image: '/uploads/photos/base-oversized-rose-front.jpg', eyebrow: l('Օվերսայզ', 'Oversized'), title: l('Վարդագույն օվերսայզ', 'Rose oversized tee'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/oversized' },
     { image: '/uploads/photos/base-hoodie-mocha-front.jpg', eyebrow: l('Հուդի', 'Hoodie'), title: l('Մոկա հուդի', 'Mocha hoodie'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/hoodies' },
-    { image: '/uploads/catalogue/ridge-hooded-puffer.jpg', eyebrow: l('Բաճկոն', 'Jacket'), title: l('Փափուկ բաճկոն', 'Hooded puffer'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/parkas' },
-    { image: '/uploads/catalogue/casing-leather-bomber.jpg', eyebrow: l('Բաճկոն', 'Jacket'), title: l('Կաշվե բոմբեր', 'Leather bomber'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/jackets' },
   ],
   tiles: [
     { image: '/uploads/photos/base-tee-white-front.jpg', title: l('Շապիկներ', 'T-shirts'), link: '/shop/t-shirts' },
@@ -43,9 +41,9 @@ export const DEFAULT_CONTENT: SiteContent = {
     { image: '/uploads/photos/base-hoodie-mocha-front.jpg', title: l('Հուդիներ', 'Hoodies'), link: '/shop/hoodies' },
   ],
   steps: [
-    { title: l('Ընտրիր հագուստը', 'Pick a garment'), text: l('Շապիկ, հուդի կամ մանկական՝ քո գույնով ու չափսով։', 'A tee, hoodie or kids cut in your colour and size.') },
+    { title: l('Ընտրիր հագուստը', 'Pick a garment'), text: l('Շապիկ, օվերսայզ կամ հուդի՝ քո չափսով։', 'A tee, oversized tee or hoodie in your size.') },
     { title: l('Ստեղծիր դիզայնը', 'Design it'), text: l('Վերբեռնիր նկար, ավելացրու տեքստ, դիր ցանկալի տեղում։', 'Upload artwork, add text and place it where you want.') },
-    { title: l('Պատվիրիր', 'Order'), text: l('Վճարիր առցանց կամ առաքման պահին։', 'Pay online or on delivery.') },
+    { title: l('Պատվիրիր', 'Order'), text: l('Վճարիր կանխիկ, երբ ստանաս պատվերը։', 'Pay in cash when it arrives.') },
     { title: l('Ստացիր տպագրված հագուստը', 'Get it printed'), text: l('Տպագրում ենք 1-3 օրում և առաքում ենք ամբողջ Հայաստանով։', 'We print in 1-3 days and deliver across Armenia.') },
   ],
   benefits: [
@@ -74,8 +72,8 @@ export const DEFAULT_CONTENT: SiteContent = {
       title: l('Ինչպես պատվիրել', 'How to order'),
       published: true,
       body: l(
-        '## Քայլ առ քայլ\n\n1. Ընտրիր հագուստը խանութում։\n2. Բացիր դիզայնի ստուդիան և ավելացրու քո նկարը կամ տեքստը։\n3. Տպագրությունը հասանելի է այն կողմերին (առջևի, հետևի), որոնք թույլատրված են տվյալ հագուստի համար։\n4. Ավելացրու զամբյուղ և վճարիր։\n\n- Վճարում՝ Idram, Telcell, քարտ կամ կանխիկ\n- Արտադրություն՝ 1-3 աշխատանքային օր',
-        '## Step by step\n\n1. Pick a garment in the shop.\n2. Open the design studio and add your artwork or text.\n3. You can print on the sides (front, back) that are enabled for that garment.\n4. Add to cart and pay.\n\n- Payment: Idram, Telcell, card or cash\n- Production: 1-3 working days',
+        '## Քայլ առ քայլ\n\n1. Ընտրիր հագուստը խանութում։\n2. Բացիր դիզայնի ստուդիան և ավելացրու քո նկարը կամ տեքստը։\n3. Ընտրիր չափսը և ստուգիր, թե ինչպես կերևա տպվածը։\n4. Ավելացրու զամբյուղ և լրացրու հասցեդ։\n\n- Վճարում՝ կանխիկ, առաքման պահին\n- Արտադրություն՝ 1-3 աշխատանքային օր',
+        '## Step by step\n\n1. Pick a garment in the shop.\n2. Open the design studio and add your artwork or text.\n3. Choose your size and check how the print will look.\n4. Add to cart and enter your address.\n\n- Payment: cash on delivery\n- Production: 1-3 working days',
       ),
     },
   ],

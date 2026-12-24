@@ -1,7 +1,7 @@
 /**
  * Downloads the garment base photographs the design studio is built on.
  *
- * Each entry is a real photograph of a person wearing a plain garment, picked by eye from
+ * Each entry is a real photograph of a plain garment on its own, picked by eye from
  * Pexels contact sheets. Files are cropped to 4:5 where needed and stored in
  * server/assets/bases together with their credits, so seeding works offline.
  *
@@ -30,9 +30,13 @@ const CROP_BOX: Record<string, { x0: number; x1: number; y0: number }> = {
 }
 
 await fs.mkdir(OUT, { recursive: true })
-const meta: Record<string, unknown> = {}
+/** Names on the command line limit the run, so a retouched photo is not overwritten. */
+const only = process.argv.slice(2)
+const metaFile = path.join(OUT, 'bases.json')
+const meta: Record<string, unknown> = only.length ? JSON.parse(await fs.readFile(metaFile, 'utf8')) : {}
 
 for (const [name, id] of Object.entries(BASES)) {
+  if (only.length && !only.includes(name)) continue
   const res = await fetch('https://api.pexels.com/v1/photos/' + id, { headers: { Authorization: key } })
   if (!res.ok) throw new Error('Pexels ' + id + ' failed: ' + res.status)
   const photo = (await res.json()) as {
@@ -60,16 +64,18 @@ for (const [name, id] of Object.entries(BASES)) {
   }
   let buf: Buffer
   if (!box && H0 / W0 > 1 / targetRatio) {
-    // Tall portrait: keep the WHOLE garment. Fit the full frame by height, fill the sides from a blurred copy.
+    // Tall portrait: keep the WHOLE garment. Fit the full frame by height, then continue the
+    // plain wall (and the clothes rail) sideways from the edge pixels, so there is no visible seam.
     const OW = 1200, OH = 1380
-    const bg = await sharp(raw).rotate().resize(OW, OH, { fit: 'cover' }).blur(40).modulate({ brightness: 1.0 }).toBuffer()
     const fg = await sharp(raw).rotate().resize({ height: OH }).toBuffer()
-    const fm = await sharp(fg).metadata()
-    // Feather the left/right seam so the blurred fill melts into the photograph.
-    const fw = fm.width ?? OW
-    const mask = Buffer.from(`<svg width="${fw}" height="${OH}"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#000"/><stop offset="0.06" stop-color="#fff"/><stop offset="0.94" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`)
+    const fw = (await sharp(fg).metadata()).width ?? OW
+    const side = Math.max(0, Math.floor((OW - fw) / 2))
+    const wide = await sharp(fg).extend({ left: side, right: OW - fw - side, extendWith: 'copy' }).toBuffer()
+    // Softened so film grain at the edge does not turn into streaks, feathered over a few pixels.
+    const soft = await sharp(wide).blur(5).toBuffer()
+    const mask = Buffer.from(`<svg width="${fw}" height="${OH}"><defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.03" stop-color="#fff"/><stop offset="0.97" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs><rect width="100%" height="100%" fill="url(#g)"/></svg>`)
     const fgMasked = await sharp(fg).ensureAlpha().composite([{ input: await sharp(mask).png().toBuffer(), blend: 'dest-in' }]).png().toBuffer()
-    buf = await sharp(bg).composite([{ input: fgMasked, left: Math.round((OW - fw) / 2), top: 0 }]).jpeg({ quality: 86, mozjpeg: true }).toBuffer()
+    buf = await sharp(soft).composite([{ input: fgMasked, left: side, top: 0 }]).jpeg({ quality: 86, mozjpeg: true }).toBuffer()
   } else {
     const pipeline = img.extract({ left, top, width: cw, height: ch })
     buf = await pipeline.resize({ width: 1200, withoutEnlargement: true }).jpeg({ quality: 86, mozjpeg: true }).toBuffer()
@@ -88,4 +94,4 @@ for (const [name, id] of Object.entries(BASES)) {
   }
   console.log(name, out.width + 'x' + out.height)
 }
-await fs.writeFile(path.join(OUT, 'bases.json'), JSON.stringify(meta, null, 2) + '\n')
+await fs.writeFile(metaFile, JSON.stringify(meta, null, 2) + '\n')

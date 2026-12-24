@@ -1,5 +1,5 @@
 import { confirmDialog } from '../store/confirm'
-import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useState, useRef } from 'react'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -20,6 +20,7 @@ import ElementsPanel from '../components/customizer/ElementsPanel'
 import LayersPanel from '../components/customizer/LayersPanel'
 import PropertiesPanel from '../components/customizer/PropertiesPanel'
 import ProductOptions from '../components/customizer/ProductOptions'
+import ReviewDialog from '../components/customizer/ReviewDialog'
 import { renderPreview } from '../components/customizer/previewRenderer'
 import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
 import {
@@ -54,11 +55,12 @@ export default function Studio() {
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
-  const { t, isHy } = useI18n()
+  const { t, isHy, pick } = useI18n()
   const user = useAuthStore((s) => s.user)
 
   const [tool, setTool] = useState<Tool>('upload')
   const [sheetOpen, setSheetOpen] = useState(false)
+  const [reviewing, setReviewing] = useState(false)
   const [validation, setValidation] = useState<DesignValidation | null>(null)
 
   const store = useEditorStore()
@@ -84,15 +86,6 @@ export default function Studio() {
     enabled: !productSlug && !designId,
   })
 
-  const resolvedSlug =
-    productSlug ?? catalogue.data?.items.find((p) => p.customization.enabled)?.slug
-
-  const productQuery = useQuery({
-    queryKey: ['product', resolvedSlug],
-    queryFn: () => api.get<{ product: Product }>('/products/' + resolvedSlug),
-    enabled: Boolean(resolvedSlug),
-  })
-
   const designQuery = useQuery({
     queryKey: ['design', designId],
     queryFn: () =>
@@ -108,22 +101,36 @@ export default function Studio() {
           markup?: string
         }>
         product: { slug: string }
+        variant?: { color: string; size: string }
         validation: DesignValidation
       }>('/designs/' + designId),
     enabled: Boolean(designId),
   })
+
+  const resolvedSlug =
+    productSlug ?? designQuery.data?.product.slug ?? catalogue.data?.items.find((p) => p.customization.enabled)?.slug
+
+  const productQuery = useQuery({
+    queryKey: ['product', resolvedSlug],
+    queryFn: () => api.get<{ product: Product }>('/products/' + resolvedSlug),
+    enabled: Boolean(resolvedSlug),
+  })
+
 
   // Load the product into the editor once it arrives.
   useEffect(() => {
     const loaded = productQuery.data?.product
     if (!loaded) return
 
-    const colorParam = searchParams.get('color')
+    const colorParam = searchParams.get('color') ?? designQuery.data?.variant?.color
     const colorIndex = colorParam
       ? Math.max(0, loaded.colors.findIndex((c) => c.color.toLowerCase() === colorParam.toLowerCase()))
       : 0
 
-    store.loadProduct(loaded, { colorIndex })
+    const sizeParam = searchParams.get('size') ?? designQuery.data?.variant?.size
+    const sizeIndex = loaded.colors[colorIndex]?.sizes.findIndex((s) => s.size === sizeParam && s.inStock) ?? -1
+
+    store.loadProduct(loaded, { colorIndex, sizeIndex: sizeIndex >= 0 ? sizeIndex : undefined })
     // Intentionally keyed on identity only: reloading would discard in-progress work.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productQuery.data?.product?.id])
@@ -162,6 +169,14 @@ export default function Studio() {
     setValidation(data.validation)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [designQuery.data?.design?.id])
+
+  // Something was just added: get the phone sheet out of the way so it can be seen.
+  const objectCount = objects.FRONT.length + objects.BACK.length
+  const previousCount = useRef(objectCount)
+  useEffect(() => {
+    if (objectCount > previousCount.current) setSheetOpen(false)
+    previousCount.current = objectCount
+  }, [objectCount])
 
   // Reset the editor when the studio unmounts so the next visit starts clean.
   useEffect(() => () => useEditorStore.getState().reset(), [])
@@ -220,7 +235,6 @@ export default function Studio() {
       useEditorStore.getState().markClean()
       setValidation(result.validation)
       void queryClient.invalidateQueries({ queryKey: ['account'] })
-      toast.success(t('studio.saved'))
     },
     onError: (error) => toast.error(error instanceof ApiError ? error.message : t('common.somethingWrong')),
   })
@@ -236,7 +250,7 @@ export default function Studio() {
         currentId = saved.design.id
       }
 
-      return api.post('/cart/items', {
+      await api.post('/cart/items', {
         productId: product!.id,
         variantId,
         designId: currentId,
@@ -244,8 +258,13 @@ export default function Studio() {
         printConfiguration,
         premiumPrint,
       })
+
+      // Editing a line from the cart replaces it instead of ordering a second one.
+      const replaced = searchParams.get('item')
+      if (replaced) await api.delete('/cart/items/' + replaced).catch(() => undefined)
     },
     onSuccess: () => {
+      setReviewing(false)
       void queryClient.invalidateQueries({ queryKey: ['cart'] })
       toast.success(isHy ? 'Ավելացվեց զամբյուղ' : 'Added to cart')
       navigate('/cart')
@@ -285,6 +304,8 @@ export default function Studio() {
       </div>
     )
   }
+
+  if (!product && productQuery.data) return <LoadingState />
 
   if (!product) {
     return (
@@ -344,16 +365,17 @@ export default function Studio() {
         </Link>
 
         <div className="studio__title">
-          <strong>{designName || product.name}</strong>
+          <strong>{designName && !designName.endsWith(' — custom') ? designName : pick(product, 'name')}</strong>
           <span>
-            {store.activeColor()?.color}
-            <span className="slash">//</span>
-            {store.activeSize()?.size}
+            {store.activeColor() && pick(store.activeColor()!, 'color')}
+            {store.sizeConfirmed && <span className="slash">//</span>}
+            {store.sizeConfirmed && store.activeSize()?.size}
             {dirty && <span className="slash">•</span>}
             {dirty && (isHy ? 'չպահպանված' : 'unsaved')}
           </span>
         </div>
 
+        {store.allowedSides().length > 1 && (
         <div className="side-switch" role="group" aria-label={t('studio.printSides')}>
           {(['FRONT', 'BACK'] as const).filter((value) => store.allowedSides().includes(value)).map((value) => (
             <button
@@ -367,6 +389,7 @@ export default function Studio() {
             </button>
           ))}
         </div>
+        )}
 
         <button
           type="button"
@@ -392,7 +415,7 @@ export default function Studio() {
         <button
           type="button"
           className="btn btn--ghost btn--sm"
-          onClick={() => save.mutate()}
+          onClick={() => save.mutate(undefined, { onSuccess: () => toast.success(t('studio.saved')) })}
           data-busy={save.isPending}
           disabled={save.isPending}
         >
@@ -462,8 +485,8 @@ export default function Studio() {
           total={quote.data?.quote.lineTotal}
           breakdown={quote.data?.quote.breakdown}
           busy={addToCart.isPending || save.isPending}
-          disabled={errors.length > 0 || !store.activeSize()?.inStock}
-          onAdd={() => addToCart.mutate()}
+          disabled={errors.length > 0 || objectCount === 0 || !store.activeColor()?.sizes.some((size) => size.inStock)}
+          onAdd={() => setReviewing(true)}
         />
       </aside>
 
@@ -486,8 +509,8 @@ export default function Studio() {
           total={quote.data?.quote.lineTotal}
           breakdown={quote.data?.quote.breakdown}
           busy={addToCart.isPending || save.isPending}
-          disabled={errors.length > 0 || !store.activeSize()?.inStock}
-          onAdd={() => addToCart.mutate()}
+          disabled={errors.length > 0 || objectCount === 0 || !store.activeColor()?.sizes.some((size) => size.inStock)}
+          onAdd={() => setReviewing(true)}
           onOpenOptions={() => openTool('product')}
         />
       </div>
@@ -504,6 +527,20 @@ export default function Studio() {
           </Suspense>
         )}
       </AnimatePresence>
+
+      {reviewing && (
+        <ReviewDialog
+          buildPreview={async () => {
+            const previews = await buildPreviews()
+            return previews.front ?? previews.back
+          }}
+          total={quote.data?.quote.lineTotal}
+          breakdown={quote.data?.quote.breakdown}
+          busy={addToCart.isPending || save.isPending}
+          onConfirm={() => addToCart.mutate()}
+          onClose={() => setReviewing(false)}
+        />
+      )}
 
       {(() => {
         const empty = Object.values(objectsBySide).every((list) => list.length === 0)
@@ -563,7 +600,13 @@ function PurchaseBar({
         <strong>{total !== undefined ? formatPrice(total, locale) : '—'}</strong>
         <span>
           {quantity > 1 ? quantity + ' × ' : ''}
-          {isHy ? 'ներառյալ տպագրությունը' : 'incl. printing'}
+          {onOpenOptions
+            ? isHy
+              ? 'Չափս, քանակ ›'
+              : 'Size, quantity ›'
+            : isHy
+              ? 'ներառյալ տպագրությունը'
+              : 'incl. printing'}
         </span>
       </button>
 

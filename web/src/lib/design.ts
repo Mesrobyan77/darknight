@@ -221,3 +221,16 @@ export function defaultName(object: DesignObject): string {
       return 'Layer'
   }
 }
+
+/** Black or white ink, whichever stands out more on a garment of this colour. */
+export function inkFor(garmentHex: string | undefined): '#0b0b0b' | '#ffffff' {
+  const hex = /^#?([0-9a-f]{6})$/i.exec(garmentHex ?? '')?.[1]
+  if (!hex) return '#0b0b0b'
+  const [r, g, b] = [0, 2, 4].map((i) => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+  })
+  const luminance = 0.2126 * r + 0.7152 * g + 0.0722 * b
+  // Contrast against white versus against near-black.
+  return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.0533 ? '#ffffff' : '#0b0b0b'
+}

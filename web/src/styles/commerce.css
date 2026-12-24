@@ -41,6 +41,11 @@
   align-items: start;
 }
 
+/* A custom print is what the customer wants to check, so its picture is larger. */
+.cart-line--custom {
+  grid-template-columns: clamp(130px, 36vw, 200px) 1fr;
+}
+
 .cart-line:last-child {
   border-bottom: 1px solid var(--line);
 }

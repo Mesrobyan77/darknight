@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { useEnglish, watchErrors } from './helpers'
+import { addDesignToCart, useEnglish, watchErrors } from './helpers'
 
 test.beforeEach(async ({ page }) => useEnglish(page))
 
@@ -19,8 +19,7 @@ test('studio uses a real garment photo, prints text and adds to cart', async ({ 
   await page.locator('#text-input').fill('DARKNIGHT')
   await page.getByRole('button', { name: /add text/i }).first().click()
 
-  await page.getByRole('button', { name: /ADD TO CART/i }).first().click()
-  await expect(page.getByText('Added to cart').first()).toBeVisible()
+  await addDesignToCart(page)
   await page.goto('/cart')
   await expect(page.locator('main')).toContainText(/custom/i)
   await expect(page.locator('main')).not.toContainText('Your cart is empty')

@@ -55,6 +55,9 @@
   letter-spacing: var(--tracking-wide);
   color: var(--text-muted);
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* Side switch: front and back are peers, not a toggle with a hidden state. */
@@ -603,6 +606,8 @@
 }
 
 .segmented button {
+  display: grid;
+  place-items: center;
   min-width: 42px;
   min-height: 38px;
   color: var(--text-muted);
@@ -903,15 +908,15 @@
   z-index: 4;
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--line);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-2);
   background: color-mix(in srgb, var(--surface) 92%, transparent);
   backdrop-filter: blur(8px);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: var(--tracking-wide);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  white-space: nowrap;
+    font-size: 12px;
+  line-height: 1.4;
+  color: var(--text);
+  width: max-content;
+  max-width: calc(100% - 2rem);
+  text-align: center;
   pointer-events: none;
 }
 
@@ -919,4 +924,70 @@
   .studio__hint {
     top: calc(76px + var(--space-4));
   }
+}
+
+/* --- Rarely used controls ------------------------------------------------- */
+
+.prop-more > summary {
+  cursor: pointer;
+  padding-block: var(--space-3);
+  border-top: 1px solid var(--line);
+  color: var(--text-secondary);
+}
+
+.prop-more__body {
+  display: grid;
+  gap: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+/* --- Last look before the cart -------------------------------------------- */
+
+.review {
+  width: min(30rem, 100%);
+  max-height: calc(100svh - 2rem);
+  overflow-y: auto;
+}
+
+.review__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.review__photo {
+  height: min(38svh, 340px);
+  display: grid;
+  place-items: center;
+  background: var(--surface-inset);
+}
+
+.review__photo img {
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.review__label {
+  margin-bottom: var(--space-2);
+  font-weight: 700;
+}
+
+.delivery-prices {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--step--1);
+}
+
+.delivery-prices p {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.delivery-prices small {
+  display: block;
+  color: var(--text-muted);
 }

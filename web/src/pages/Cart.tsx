@@ -3,9 +3,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
+import { DeliveryPrices } from '../components/customizer/ReviewDialog'
 import { formatPrice } from '../lib/format'
 import { toast } from '../store/toast'
-import type { CartResponse } from '../lib/types'
+import type { CartResponse, DeliveryOption } from '../lib/types'
 import { EmptyState, ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
 import { IconAlert, IconMinus, IconPencil, IconPlus, IconTrash } from '../components/ui/Icons'
 
@@ -17,6 +18,11 @@ export default function Cart() {
   const cart = useQuery({
     queryKey: ['cart'],
     queryFn: () => api.get<CartResponse>('/cart'),
+  })
+
+  const delivery = useQuery({
+    queryKey: ['delivery-options'],
+    queryFn: () => api.get<{ methods: DeliveryOption[] }>('/settings/delivery'),
   })
 
   const mutateCart = useMutation({
@@ -70,7 +76,7 @@ export default function Cart() {
 
       <div className="cart-lines">
         {data.items.map((line) => (
-          <article key={line.itemId} className="cart-line">
+          <article key={line.itemId} className={'cart-line' + (line.designId ? ' cart-line--custom' : '')}>
             <Link to={'/product/' + line.slug} className="cart-line__media">
               {line.image && <img src={line.image} alt="" loading="lazy" />}
             </Link>
@@ -86,8 +92,6 @@ export default function Cart() {
                     {pick(line, 'color')}
                     <span className="slash">//</span>
                     {line.size}
-                    <span className="slash">//</span>
-                    {line.sku}
                   </p>
                 </div>
                 <button
@@ -106,7 +110,7 @@ export default function Cart() {
                   {line.printConfiguration.front && <span className="badge">{t('studio.front')}</span>}
                   {line.printConfiguration.back && <span className="badge">{t('studio.back')}</span>}
                   {line.premiumPrint && <span className="badge">{isHy ? 'ՊՐԵՄԻՈՒՄ' : 'PREMIUM'}</span>}
-                  <Link to={'/studio/design/' + line.designId} className="link meta inline-flex items-center gap-1">
+                  <Link to={'/studio/design/' + line.designId + '?item=' + line.itemId + '&color=' + encodeURIComponent(line.color) + '&size=' + encodeURIComponent(line.size)} className="link meta inline-flex items-center gap-1">
                     <IconPencil size={13} />
                     {t('common.edit')}
                   </Link>
@@ -178,14 +182,15 @@ export default function Cart() {
               <span>-{formatPrice(data.totals.discount, locale)}</span>
             </div>
           )}
-          <div className="summary__row">
-            <span>{t('cart.delivery')}</span>
-            <span className="text-ink-muted">{isHy ? 'ձևակերպման ժամանակ' : 'at checkout'}</span>
-          </div>
           <div className="summary__row summary__row--total">
             <span>{t('cart.total')}</span>
             <span>{formatPrice(data.totals.total, locale)}</span>
           </div>
+        </div>
+
+        <div>
+          <p className="review__label">{isHy ? 'Առաքումը գումարվում է հաջորդ քայլում' : 'Delivery is added in the next step'}</p>
+          <DeliveryPrices methods={delivery.data?.methods} />
         </div>
 
         <button

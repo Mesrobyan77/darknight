@@ -28,3 +28,13 @@ export function watchErrors(page: Page): string[] {
   })
   return problems
 }
+
+/** Opens the last-look dialog, picks the first size in stock and adds the design to the cart. */
+export async function addDesignToCart(page: Page) {
+  await page.getByRole('button', { name: /ADD TO CART/i }).first().click()
+  const dialog = page.getByTestId('review-dialog')
+  await expect(dialog.getByTestId('review-confirm')).toBeDisabled()
+  await dialog.locator('.filters__size:enabled').first().click()
+  await dialog.getByTestId('review-confirm').click()
+  await expect(page.getByText('Added to cart').first()).toBeVisible()
+}

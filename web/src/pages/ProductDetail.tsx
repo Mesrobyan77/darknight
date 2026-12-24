@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../lib/api'
+import { badgeLabel } from '../lib/badges'
 import { useI18n } from '../lib/i18n'
 import { formatPrice, priceParts } from '../lib/format'
 import { toast } from '../store/toast'
@@ -127,7 +128,7 @@ export default function ProductDetail() {
               <div className="card__badges">
                 {product.badges.map((badge) => (
                   <span key={badge} className="badge">
-                    {badge}
+                    {badgeLabel(badge, isHy)}
                   </span>
                 ))}
               </div>
@@ -187,7 +188,7 @@ export default function ProductDetail() {
           {/* The customiser is the point of the brand, so it leads. */}
           {product.customization.enabled && (
             <Link
-              to={'/studio/' + product.slug + '?color=' + encodeURIComponent(color?.color ?? '')}
+              to={'/studio/' + product.slug + '?color=' + encodeURIComponent(color?.color ?? '') + (size ? '&size=' + encodeURIComponent(size.size) : '')}
               className="btn btn--primary btn--lg btn--block"
             >
               {t('product.design')}

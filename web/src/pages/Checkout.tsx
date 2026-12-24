@@ -340,7 +340,7 @@ export default function Checkout() {
           </legend>
 
           <div className="grid gap-2">
-            {(payments.data?.methods ?? []).map((method) => (
+            {[...(payments.data?.methods ?? [])].sort((a, b) => Number(b.available) - Number(a.available)).map((method) => (
               <button
                 key={method.provider}
                 type="button"
@@ -443,8 +443,8 @@ export default function Checkout() {
 
         <p className="meta text-center">
           {isHy
-            ? 'Վերջնական գումարը հաշվարկվում է սերվերում։'
-            : 'The final amount is calculated on the server.'}
+            ? 'Սա ամբողջ գումարն է՝ տպագրությամբ և առաքմամբ։'
+            : 'This is the full amount, printing and delivery included.'}
         </p>
       </aside>
     </div>

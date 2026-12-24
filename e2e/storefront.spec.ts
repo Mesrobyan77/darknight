@@ -21,7 +21,7 @@ test('home: hero, tiles, printable products, steps, no console errors', async ({
 test('hero: garments hang from a rail, text only on hover', async ({ page }) => {
   await page.goto('/')
   const cards = page.getByTestId('hero-card')
-  await expect(cards).toHaveCount(5)
+  await expect(cards).toHaveCount(3)
   const first = cards.first()
   const info = first.locator('.sf-hang__info')
   await expect(info).toHaveCSS('opacity', '0')

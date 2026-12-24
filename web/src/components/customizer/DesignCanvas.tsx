@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as fabric from 'fabric'
 
+import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
 import { constrainToPrintArea, type DesignObject } from '../../lib/design'
 import { buildFabricObject, normalizeTextScale, readGeometry, type FabricObject } from './fabricAdapter'
@@ -17,6 +18,7 @@ import { buildFabricObject, normalizeTextScale, readGeometry, type FabricObject 
  *    pass that touches only what actually differs.
  */
 export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
+  const { isHy } = useI18n()
   const areaRef = useRef<HTMLDivElement>(null)
   const canvasElRef = useRef<HTMLCanvasElement>(null)
   const fabricRef = useRef<fabric.Canvas | null>(null)
@@ -317,7 +319,8 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
           >
             <canvas ref={canvasElRef} className="stage__canvas" />
             <span className="stage__area-label" aria-hidden="true">
-              {Math.round(printArea.widthMm)} × {Math.round(printArea.heightMm)} mm
+              {isHy ? 'Տպման մաս՝ ' : 'Print area: '}
+              {Math.round(printArea.widthMm / 10)} × {Math.round(printArea.heightMm / 10)} {isHy ? 'սմ' : 'cm'}
             </span>
           </div>
         )}

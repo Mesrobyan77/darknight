@@ -23,6 +23,8 @@ interface EditorState {
   product: Product | null
   colorIndex: number
   sizeIndex: number
+  /** False until the customer picks a size themselves: the default is only a placeholder. */
+  sizeConfirmed: boolean
   quantity: number
   premiumPrint: boolean
 
@@ -112,6 +114,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   product: null,
   colorIndex: 0,
   sizeIndex: 0,
+  sizeConfirmed: false,
   quantity: 1,
   premiumPrint: false,
 
@@ -134,7 +137,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       colorIndex: options?.colorIndex ?? 0,
       // Default to the first size that is actually purchasable.
       sizeIndex: options?.sizeIndex ?? Math.max(0, product.colors[options?.colorIndex ?? 0]?.sizes.findIndex((s) => s.inStock) ?? 0),
-      designName: product.name + ' — custom',
+      sizeConfirmed: options?.sizeIndex !== undefined,
+      // A restored design keeps the name it was saved under.
+      designName: get().designId ? get().designName : product.name + ' — custom',
     })
   },
 
@@ -153,6 +158,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   reset: () =>
     set({
+      product: null,
+      sizeConfirmed: false,
+      quantity: 1,
+      premiumPrint: false,
       designId: null,
       designName: '',
       objects: { FRONT: [], BACK: [] },
@@ -178,7 +187,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     set({ colorIndex: index, sizeIndex, side })
   },
 
-  setSizeIndex: (index) => set({ sizeIndex: index }),
+  setSizeIndex: (index) => set({ sizeIndex: index, sizeConfirmed: true }),
   setQuantity: (quantity) => set({ quantity: Math.min(99, Math.max(1, Math.round(quantity))) }),
   setPremiumPrint: (value) => set({ premiumPrint: value }),
   setDesignName: (name) => set({ designName: name, dirty: true }),

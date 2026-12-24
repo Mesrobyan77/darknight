@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { useEnglish, watchErrors } from './helpers'
+import { addDesignToCart, useEnglish, watchErrors } from './helpers'
 
 import sharp from 'sharp'
 
@@ -56,8 +56,7 @@ test('studio: prints appear in the cart as a custom item', async ({ page }) => {
   await page.getByRole('tab', { name: 'TEXT' }).click()
   await page.locator('#text-input').fill('KEEP ME')
   await page.getByRole('button', { name: /add text/i }).first().click()
-  await page.getByRole('button', { name: /ADD TO CART/i }).first().click()
-  await expect(page.getByText('Added to cart').first()).toBeVisible()
+  await addDesignToCart(page)
   await page.goto('/cart')
   await expect(page.locator('main')).toContainText(/MONUMENT OVERSIZED TEE/i)
   await expect(page.locator('main')).toContainText(/custom/i)

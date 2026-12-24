@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
-import { createId, type DesignObject, type TextDesignObject } from '../../lib/design'
+import { createId, inkFor, type DesignObject, type TextDesignObject } from '../../lib/design'
 import type { FontEntry } from '../../lib/types'
 import { IconAlert, IconType } from '../ui/Icons'
 
@@ -14,9 +14,9 @@ const ARMENIAN = /[԰-֏ﬓ-ﬗ]/
 const PRESETS = [
   { label: 'ԳԻՇԵՐԸ ՄԵՐՆ Է', lang: 'hy' },
   { label: 'ԱՐԱՐԻՐ', lang: 'hy' },
+  { label: 'ԵՐԵՎԱՆ', lang: 'hy' },
+  { label: 'ԼԱՎԱԳՈՒՅՆ ՀԱՅՐԻԿ', lang: 'hy' },
   { label: 'DARKNESS IS OURS', lang: 'en' },
-  { label: 'DARK ԳԻՇԵՐ', lang: 'mixed' },
-  { label: 'NOT MADE FOR EVERYONE', lang: 'en' },
 ]
 
 export default function TextPanel() {
@@ -25,6 +25,7 @@ export default function TextPanel() {
 
   const addObject = useEditorStore((s) => s.addObject)
   const printArea = useEditorStore((s) => s.printArea())
+  const garmentHex = useEditorStore((s) => s.activeColor()?.colorHex)
 
   const fonts = useQuery({
     queryKey: ['fonts'],
@@ -56,7 +57,7 @@ export default function TextPanel() {
       fontFamily: font?.family ?? 'Noto Sans Armenian',
       fontSize,
       fontWeight: '700',
-      fill: '#ffffff',
+      fill: inkFor(garmentHex),
       textAlign: 'center',
       letterSpacing: 0,
       lineHeight: 1.15,
@@ -96,8 +97,8 @@ export default function TextPanel() {
         />
         <p className="field__hint">
           {isHy
-            ? 'Հայերեն, անգլերեն կամ խառը տեքստ։ Ctrl+Enter՝ ավելացնելու համար։'
-            : 'Armenian, English or mixed. Ctrl+Enter to add.'}
+            ? 'Կարող ես գրել հայերեն կամ անգլերեն։ Գույնն ու չափը կփոխես հետո։'
+            : 'Armenian or English. You can change colour and size afterwards.'}
         </p>
       </div>
 
@@ -112,7 +113,7 @@ export default function TextPanel() {
       </button>
 
       <div className="mt-5">
-        <p className="eyebrow mb-3">{isHy ? 'ԱՐԱԳ' : 'QUICK'}</p>
+        <p className="eyebrow mb-3">{isHy ? 'ՊԱՏՐԱՍՏԻ ԳՐՈՒԹՅՈՒՆՆԵՐ' : 'QUICK'}</p>
         <div className="flex flex-wrap gap-2">
           {PRESETS.map((preset) => (
             <button
