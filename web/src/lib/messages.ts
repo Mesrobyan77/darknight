@@ -116,7 +116,7 @@ export const messages = {
       align: 'Տեքստի դիրքը',
       color: 'Գույն',
       opacity: 'Թափանցիկություն',
-      rotation: 'Թեքել',
+      rotation: 'Պտտել',
       position: 'Դիրք',
       size: 'Չափս',
       dropHere: 'Ընտրիր քո նկարը',

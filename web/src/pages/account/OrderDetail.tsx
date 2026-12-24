@@ -23,6 +23,7 @@ interface OrderDetailResponse {
     nameHy: string
     slug: string
     color: string
+    colorHy: string
     size: string
     colorHex: string
     image?: string
@@ -110,7 +111,7 @@ export default function OrderDetail() {
                 </h4>
                 <p className="cart-line__spec">
                   <span className="swatch pointer-events-none" style={{ background: item.colorHex }} aria-hidden="true" />
-                  {item.color}
+                  {pick(item, 'color')}
                   <span className="slash">·</span>
                   {item.size}
                   <span className="slash">·</span>× {item.quantity}

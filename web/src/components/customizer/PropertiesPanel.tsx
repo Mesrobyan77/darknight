@@ -140,16 +140,14 @@ export default function PropertiesPanel() {
       {quality && (
         <div className={'quality quality--' + quality.quality.toLowerCase()}>
           <div className="quality__head">
-            <span className="eyebrow">{t('studio.printQuality')}</span>
             <strong>
-              {quality.quality === 'EXCELLENT'
-                ? t('studio.qualityExcellent')
-                : quality.quality === 'GOOD'
-                  ? t('studio.qualityGood')
-                  : t('studio.qualityLow')}
+              {quality.quality === 'LOW'
+                ? isHy ? 'Նկարը փոքր է այս չափի համար' : 'The picture is too small for this size'
+                : isHy ? 'Նկարը հստակ կտպվի' : 'The picture will print clearly'}
             </strong>
           </div>
           <p className="quality__detail numeric">
+            {isHy ? 'Չափը հագուստի վրա՝ ' : 'Size on the garment: '}
             {(quality.printedWidthMm / 10).toFixed(1)} × {(quality.printedHeightMm / 10).toFixed(1)} {isHy ? 'սմ' : 'cm'}
           </p>
           {quality.quality === 'LOW' && (
@@ -345,7 +343,7 @@ export default function PropertiesPanel() {
 
       {/* Rarely needed, so it stays out of the way until asked for. */}
       <details className="prop-more">
-        <summary>{isHy ? 'Լրացուցիչ (պարտադիր չէ)' : 'More options'}</summary>
+        <summary>{isHy ? 'Ավելի շատ գործիքներ (պարտադիր չէ)' : 'More options'}</summary>
         <div className="prop-more__body">
           {text && (
             <>

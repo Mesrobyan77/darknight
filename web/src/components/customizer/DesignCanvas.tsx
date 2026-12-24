@@ -3,6 +3,7 @@ import * as fabric from 'fabric'
 
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
+import { formatPrice } from '../../lib/format'
 import { constrainToPrintArea, type DesignObject } from '../../lib/design'
 import { maskUrl } from '../../lib/garments'
 import { buildFabricObject, normalizeTextScale, readGeometry, type FabricObject } from './fabricAdapter'
@@ -32,6 +33,8 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
   const objects = useEditorStore((s) => s.objects[s.side])
   const selectedId = useEditorStore((s) => s.selectedId)
   const printArea = useEditorStore((s) => s.printArea())
+  const rules = useEditorStore((s) => s.product?.customization?.pricingRules)
+  const sidePrice = side === 'FRONT' ? rules?.frontPrint : rules?.backPrint
   const zoom = useEditorStore((s) => s.zoom)
 
   // The canvas covers the whole photograph, so handles stay reachable when artwork is larger
@@ -341,6 +344,7 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
           >
             <span className="stage__area-label" aria-hidden="true">
               {isHy ? 'Տպիր ցանկացած տեղում' : 'Print anywhere'}
+              {sidePrice ? ' · +' + formatPrice(sidePrice, isHy ? 'hy' : 'en') : ''}
             </span>
           </div>
         )}

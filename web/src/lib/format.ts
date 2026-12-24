@@ -24,9 +24,13 @@ export function priceParts(amount: number, locale: Locale = 'hy'): { value: stri
   }
 }
 
+// Chrome ships without Armenian dates and quietly falls back to English, so they are written here.
+const MONTHS_HY = ['հունվարի', 'փետրվարի', 'մարտի', 'ապրիլի', 'մայիսի', 'հունիսի', 'հուլիսի', 'օգոստոսի', 'սեպտեմբերի', 'հոկտեմբերի', 'նոյեմբերի', 'դեկտեմբերի']
+
 export function formatDate(value: string | Date, locale: Locale = 'hy'): string {
   const date = typeof value === 'string' ? new Date(value) : value
-  return new Intl.DateTimeFormat(locale === 'hy' ? 'hy-AM' : 'en-GB', {
+  if (locale === 'hy') return MONTHS_HY[date.getMonth()] + ' ' + date.getDate() + ', ' + date.getFullYear()
+  return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
     year: 'numeric',
@@ -35,7 +39,11 @@ export function formatDate(value: string | Date, locale: Locale = 'hy'): string 
 
 export function formatDateTime(value: string | Date, locale: Locale = 'hy'): string {
   const date = typeof value === 'string' ? new Date(value) : value
-  return new Intl.DateTimeFormat(locale === 'hy' ? 'hy-AM' : 'en-GB', {
+  if (locale === 'hy') {
+    const time = [date.getHours(), date.getMinutes()].map((n) => String(n).padStart(2, '0')).join(':')
+    return MONTHS_HY[date.getMonth()] + ' ' + date.getDate() + ', ' + time
+  }
+  return new Intl.DateTimeFormat('en-GB', {
     day: 'numeric',
     month: 'short',
     hour: '2-digit',
@@ -47,7 +55,7 @@ export function formatDateTime(value: string | Date, locale: Locale = 'hy'): str
 export function formatRelative(value: string | Date, locale: Locale = 'hy'): string {
   const date = typeof value === 'string' ? new Date(value) : value
   const seconds = Math.round((date.getTime() - Date.now()) / 1000)
-  const rtf = new Intl.RelativeTimeFormat(locale === 'hy' ? 'hy-AM' : 'en', { numeric: 'auto' })
+  const rtf = new Intl.RelativeTimeFormat('en', { numeric: 'auto' })
 
   const units: Array<[Intl.RelativeTimeFormatUnit, number]> = [
     ['year', 31536000],
@@ -57,6 +65,12 @@ export function formatRelative(value: string | Date, locale: Locale = 'hy'): str
     ['hour', 3600],
     ['minute', 60],
   ]
+
+  if (locale === 'hy') {
+    const names: Record<string, string> = { year: 'տարի', month: 'ամիս', week: 'շաբաթ', day: 'օր', hour: 'ժամ', minute: 'րոպե' }
+    const found = units.find(([, size]) => Math.abs(seconds) >= size)
+    return found ? Math.round(Math.abs(seconds) / found[1]) + ' ' + names[found[0]] + ' առաջ' : 'հենց նոր'
+  }
 
   for (const [unit, secondsInUnit] of units) {
     if (Math.abs(seconds) >= secondsInUnit) {

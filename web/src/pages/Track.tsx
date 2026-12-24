@@ -23,13 +23,13 @@ interface TrackResponse {
     customerFirstName: string
   }
   steps: TrackingStep[]
-  items: Array<{ name: string; color: string; size: string; quantity: number; image?: string }>
+  items: Array<{ name: string; nameHy: string; color: string; colorHy: string; size: string; quantity: number; image?: string }>
 }
 
 export default function Track() {
   const { token } = useParams()
   const navigate = useNavigate()
-  const { t, locale, isHy } = useI18n()
+  const { t, locale, isHy, pick } = useI18n()
   const contact = useContent().content?.contact
   const [input, setInput] = useState('')
 
@@ -147,9 +147,9 @@ export default function Track() {
                   {item.image && <img src={item.image} alt="" loading="lazy" />}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-bold">{item.name}</span>
+                  <span className="block truncate font-bold">{pick(item, 'name')}</span>
                   <span className="meta">
-                    {item.color} / {item.size} × {item.quantity}
+                    {pick(item, 'color')} / {item.size} × {item.quantity}
                   </span>
                 </span>
               </li>

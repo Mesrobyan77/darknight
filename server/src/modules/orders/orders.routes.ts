@@ -46,7 +46,8 @@ ordersRouter.get(
           name: i.snapshot.productName,
           color: i.snapshot.color,
           size: i.snapshot.size,
-          image: i.snapshot.image,
+          // The customer follows what they designed, not the blank garment.
+        image: i.designSnapshot?.preview?.front ?? i.designSnapshot?.preview?.back ?? i.snapshot.image,
           quantity: i.quantity,
           lineTotal: i.lineTotal,
         })),
@@ -129,7 +130,9 @@ trackRouter.get(
       })),
       items: items.map((i) => ({
         name: i.snapshot.productName,
+        nameHy: i.snapshot.productNameHy,
         color: i.snapshot.color,
+        colorHy: i.snapshot.colorHy,
         size: i.snapshot.size,
         quantity: i.quantity,
         image: i.snapshot.image,
@@ -148,6 +151,7 @@ function customerItem(input: object) {
     nameHy: snapshot.productNameHy,
     slug: snapshot.productSlug,
     color: snapshot.color,
+    colorHy: snapshot.colorHy,
     size: snapshot.size,
     colorHex: snapshot.colorHex,
     image: snapshot.image,

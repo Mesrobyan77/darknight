@@ -74,6 +74,8 @@ export const TEMPLATES: Template[] = [
   { id: 'birthday', hy: 'Ծննդյան օր', en: 'Birthday', parts: [{ art: 'crown', width: 0.3, y: -0.4 }, { text: 'ԾՆՈՒՆԴԴ', fit: 0.9, y: -0.12 }, { text: 'ՇՆՈՐՀԱՎՈՐ', fit: 0.9, y: 0.08 }] },
   { id: 'dad', hy: 'Լավագույն պապան', en: 'Best dad', parts: [{ text: 'ԼԱՎԱԳՈՒՅՆ', fit: 0.85, y: -0.22 }, { text: 'ՊԱՊԱՆ', fit: 0.85, y: 0.02 }, { art: 'star', width: 0.14, y: 0.27 }] },
   { id: 'mum', hy: 'Լավագույն մաման', en: 'Best mum', parts: [{ text: 'ԼԱՎԱԳՈՒՅՆ', fit: 0.85, y: -0.22 }, { text: 'ՄԱՄԱՆ', fit: 0.85, y: 0.02 }, { art: 'heart', width: 0.15, y: 0.27 }] },
+  { id: 'grandma', hy: 'Լավագույն տատիկը', en: 'Best grandma', parts: [{ text: 'ԼԱՎԱԳՈՒՅՆ', fit: 0.85, y: -0.22 }, { text: 'ՏԱՏԻԿԸ', fit: 0.85, y: 0.02 }, { art: 'heart', width: 0.15, y: 0.27 }] },
+  { id: 'grandpa', hy: 'Լավագույն պապիկը', en: 'Best grandpa', parts: [{ text: 'ԼԱՎԱԳՈՒՅՆ', fit: 0.85, y: -0.22 }, { text: 'ՊԱՊԻԿԸ', fit: 0.85, y: 0.02 }, { art: 'star', width: 0.14, y: 0.27 }] },
   { id: 'armenia', hy: 'Հայաստան', en: 'Armenia', parts: [{ art: 'mountain', width: 0.75, y: -0.2 }, { text: 'ՀԱՅԱՍՏԱՆ', fit: 0.9, y: 0.22 }] },
   { id: 'team', hy: 'Մեր թիմը', en: 'Our team', parts: [{ art: 'bolt', width: 0.18, y: -0.35 }, { text: 'ՄԵՐ ԹԻՄԸ', fit: 0.9, y: -0.05 }, { text: '2027', fit: 0.5, max: 0.2, y: 0.18, font: 'Anton' }] },
   { id: 'coffee', hy: 'Նախ սուրճ', en: 'Coffee first', parts: [{ art: 'cup', width: 0.36, y: -0.25 }, { text: 'ՆԱԽ՝ ՍՈՒՐՃ', fit: 0.85, y: 0.14 }] },

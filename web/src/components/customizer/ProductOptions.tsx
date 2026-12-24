@@ -1,5 +1,6 @@
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
+import { formatPrice } from '../../lib/format'
 import { GarmentChoices } from './GarmentPicker'
 import { IconMinus, IconPlus } from '../ui/Icons'
 
@@ -10,7 +11,7 @@ import { IconMinus, IconPlus } from '../ui/Icons'
  * background, and it never touches the artwork: design colours belong to the design.
  */
 export default function ProductOptions() {
-  const { t, isHy, pick } = useI18n()
+  const { t, isHy, pick, locale } = useI18n()
 
   const product = useEditorStore((s) => s.product)
   const colorIndex = useEditorStore((s) => s.colorIndex)
@@ -20,7 +21,7 @@ export default function ProductOptions() {
   const quantity = useEditorStore((s) => s.quantity)
   const premiumPrint = useEditorStore((s) => s.premiumPrint)
   const printConfiguration = useEditorStore((s) => s.printConfiguration)
-  const objects = useEditorStore((s) => s.objects)
+  const rules = product?.customization?.pricingRules
 
   const setColorIndex = useEditorStore((s) => s.setColorIndex)
   const setSizeIndex = useEditorStore((s) => s.setSizeIndex)
@@ -101,7 +102,7 @@ export default function ProductOptions() {
           {(['front', 'back'] as const).map((side) => {
             const key = side.toUpperCase() as 'FRONT' | 'BACK'
             if (!allowedSides.includes(key)) return null
-            const count = objects[key].length
+            const price = rules?.[side === 'front' ? 'frontPrint' : 'backPrint']
             return (
               <button
                 key={side}
@@ -111,14 +112,14 @@ export default function ProductOptions() {
                 onClick={() => togglePrintSide(side)}
               >
                 {side === 'front' ? t('studio.front') : t('studio.back')}
-                <span className="numeric text-ink-muted">{count}</span>
+                {price ? <span className="numeric">+{formatPrice(price, locale)}</span> : null}
               </button>
             )
           })}
         </div>
         <label className="check">
           <input type="checkbox" checked={premiumPrint} onChange={(e) => setPremiumPrint(e.target.checked)} />
-          <span>{isHy ? 'Պրեմիում տպագրություն' : 'Premium print finish'}</span>
+          <span>{isHy ? 'Պրեմիում տպագրություն' : 'Premium print finish'}{rules?.premiumPrint ? ' +' + formatPrice(rules.premiumPrint, locale) : ''}</span>
         </label>
       </div>
 

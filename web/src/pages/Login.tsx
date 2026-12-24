@@ -89,13 +89,6 @@ export default function Login() {
             {t('auth.register')}
           </Link>
         </p>
-
-        <p className="meta text-center">
-          {isHy ? 'Ադմին ես՞' : 'Staff?'}{' '}
-          <Link to="/admin/login" className="link">
-            {t('auth.adminTitle')}
-          </Link>
-        </p>
       </form>
     </div>
   )

@@ -20,13 +20,16 @@ const cutout = (url?: string) => {
   return name && '/cutouts/' + name + '.webp'
 }
 
-/** One product per base garment: colour variants of the same photo would look like repeats. */
+/** The cheapest product of each base garment, so the price shown is where that garment starts. */
 function byGarment(products: Product[]): Product[] {
-  const seen = new Set<string>()
-  return products.filter((p) => {
+  const price = (p: Product) => p.colors[0]?.fromPrice || p.basePrice
+  const cheapest = new Map<string, Product>()
+  for (const p of products) {
     const photo = p.colors[0]?.mockups?.FRONT ?? p.id
-    return !seen.has(photo) && Boolean(seen.add(photo))
-  })
+    const known = cheapest.get(photo)
+    if (!known || price(p) < price(known)) cheapest.set(photo, p)
+  }
+  return [...cheapest.values()].sort((a, b) => price(a) - price(b))
 }
 
 export default function Home() {
@@ -69,7 +72,7 @@ export default function Home() {
                 <img src={cut ?? photo ?? p.images[0]?.url} alt="" loading="lazy" data-photo={!cut || undefined} />
                 <span className="paper__info">
                   <strong>{pick(p, 'name')}</strong>
-                  <span className="numeric">{price.value} {price.currency}</span>
+                  <span className="numeric">{price.value} {price.currency} {isHy ? '+ տպագրություն' : '+ printing'}</span>
                 </span>
                 <span className="paper__go">{isHy ? 'Տպել' : 'Print'} <IconArrowRight size={16} /></span>
               </Link>
