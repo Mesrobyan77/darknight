@@ -1,5 +1,5 @@
 import { homeSpot, moveArtwork, type HomeSpot } from '../lib/garments'
-import { continuation, follow, isWrap, isWrapOf, type Fold } from '../lib/wrap'
+import { continuation, follow, isWrap, isWrapOf, whole, type Cut, type Way } from '../lib/wrap'
 import { create } from 'zustand'
 import {
   constrainToPrintArea,
@@ -74,7 +74,7 @@ interface EditorState {
   commit: () => void
   removeObject: (id: string) => void
   /** Carries artwork cut by the edge on over the fold, and shows that side. */
-  startWrap: (id: string, folds: Fold[]) => void
+  startWrap: (id: string, cut: Cut, way: Way) => void
   stopWrap: (id: string) => void
   duplicateObject: (id: string) => void
   reorderObject: (id: string, direction: 'up' | 'down' | 'front' | 'back') => void
@@ -286,8 +286,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     })
   },
 
-  startWrap: (id, folds) => {
-    const { side, objects, printConfiguration } = get()
+  startWrap: (id, cut, way) => {
+    const { objects, printConfiguration } = get()
+    // Asked from either side: the piece itself may lie on the one not in view.
+    const side = objects.FRONT.some((o) => o.id === id) ? 'FRONT' : 'BACK'
     const other = side === 'FRONT' ? 'BACK' : 'FRONT'
     const object = objects[side].find((o) => o.id === id)
     const [from, to] = [get().printArea(side), get().printArea(other)]
@@ -296,9 +298,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     get().commit()
     const rest = objects[other].filter((o) => !isWrapOf(o.id, id))
     const next = Math.max(-1, ...rest.map((o) => o.zIndex)) + 1
-    const wraps = folds.map((fold, i) => ({ ...continuation(object, fold, from, to), zIndex: next + i }))
+    const pieces =
+      way === 'edge'
+        ? cut.folds.map((fold) => continuation(object, fold, from, to))
+        : [whole(object, way, cut.across, from, to, get().mockupUrl(other))]
+    const wraps = pieces.map((piece, i) => ({ ...piece, zIndex: next + i }))
     set({
-      objects: { ...objects, [other]: [...rest, ...wraps] },
+      objects: { ...objects, [other]: [...rest, ...wraps] } as Record<SideKey, DesignObject[]>,
       printConfiguration: { ...printConfiguration, [other.toLowerCase()]: true },
       side: other,
       selectedId: null,

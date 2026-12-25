@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import { formatPrice } from '../../lib/format'
 import { useI18n } from '../../lib/i18n'
-import { findFolds, isWrap, isWrapOf, type Fold } from '../../lib/wrap'
+import { findFolds, isWrap, isWrapOf, sourceOf, wayOf, type Cut, type Way } from '../../lib/wrap'
 import { useEditorStore } from '../../store/editor'
 
 /** Says when artwork is cut by the edge of the garment and lets the customer decide about the rest. */
@@ -13,7 +13,10 @@ export default function WrapNotice() {
   const selectedId = useEditorStore((s) => s.selectedId)
   const product = useEditorStore((s) => s.product)
   const colorIndex = useEditorStore((s) => s.colorIndex)
-  const [cut, setCut] = useState<{ id: string; folds: Fold[] } | null>(null)
+  const [cut, setCut] = useState<{ id: string; found: Cut } | null>(null)
+  /** What was carried on to the side in view, and could be shown differently. */
+  const [here, setHere] = useState<{ id: string; found: Cut } | null>(null)
+  const [settled, setSettled] = useState<string[]>([])
   /** Artwork the customer chose to leave cut, at the place where they chose it. */
   const [left, setLeft] = useState<string[]>([])
 
@@ -30,14 +33,20 @@ export default function WrapNotice() {
       // The piece in hand first, then the rest from the top down.
       const order = [...list].filter((o) => !isWrap(o.id)).sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || b.zIndex - a.zIndex)
       for (const object of possible && area ? order : []) {
-        const folds = await findFolds(object, area!, state.mockupUrl(side), state.mockupUrl(other))
+        const cutHere = await findFolds(object, area!, state.mockupUrl(side), state.mockupUrl(other))
         if (!live) return
-        if (folds.length && !left.includes(keyOf(object))) {
-          found = { id: object.id, folds }
+        if (cutHere && !left.includes(keyOf(object))) {
+          found = { id: object.id, found: cutHere }
           break
         }
       }
-      if (live) setCut(found)
+      const wrap = [...list].reverse().find((o) => isWrap(o.id))
+      const source = wrap && state.objects[other].find((o) => o.id === sourceOf(wrap.id))
+      const sourceArea = state.printArea(other)
+      const from = source && sourceArea && (await findFolds(source, sourceArea, state.mockupUrl(other), state.mockupUrl(side)))
+      if (!live) return
+      setCut(found)
+      setHere(source && from ? { id: source.id, found: from } : null)
     }, 350)
     return () => {
       live = false
@@ -47,12 +56,50 @@ export default function WrapNotice() {
   }, [list, side, selectedId, product?.id, colorIndex, possible, left])
 
   const object = cut && list.find((o) => o.id === cut.id)
+  const shown = here && list.find((o) => isWrapOf(o.id, here.id))
+  if (here && shown && !object && !settled.includes(here.id)) {
+    const now = wayOf(shown.id)
+    const ways: Array<[Way, string]> = [
+      ...(here.found.folds.length || now === 'edge' ? [['edge', isHy ? 'Շարունակություն' : 'Carried on'] as [Way, string]] : []),
+      ['whole', isHy ? 'Ամբողջ նկարը' : 'All of it'],
+      // Mirrored words cannot be read.
+      ...(shown.type === 'text' ? [] : [['mirror', isHy ? 'Հայելային' : 'Mirrored'] as [Way, string]]),
+    ]
+    return (
+      <div className="wrap-notice" role="group" aria-label={isHy ? 'Ինչպես երևա այս կողմում' : 'How it looks on this side'} data-testid="wrap-ways">
+        <p>
+          {now === 'mirror'
+            ? isHy ? 'Եզրերը միանում են, բայց գրերը հակառակ կերևան։' : 'The edges meet, but any words read backwards.'
+            : isHy ? 'Ինչպե՞ս երևա այս կողմում։' : 'How should it look on this side?'}
+        </p>
+        <div>
+          {ways.map(([way, label]) => (
+            <button key={way} type="button" className={'btn btn--sm' + (way === now ? ' btn--primary' : '')} aria-pressed={way === now} onClick={() => way !== now && useEditorStore.getState().startWrap(here.id, here.found, way)}>
+              {label}
+            </button>
+          ))}
+          <button type="button" className="btn btn--quiet btn--sm" onClick={() => setSettled([...settled, here.id])} data-testid="wrap-settled">
+            {isHy ? 'Լավ է' : 'Done'}
+          </button>
+        </div>
+      </div>
+    )
+  }
   if (!cut || !object) return null
 
   const carriedOn = objects[other].some((o) => isWrapOf(o.id, object.id))
   const store = useEditorStore.getState()
   const where = other === 'BACK' ? (isHy ? 'հետևում' : 'on the back') : isHy ? 'դիմացից' : 'on the front'
   const rules = product?.customization.pricingRules
+  /** Worked out from where the piece lies now: it may have been moved since the question appeared. */
+  const carryOn = async () => {
+    const now = useEditorStore.getState()
+    const piece = now.objects[side].find((o) => o.id === object.id)
+    const area = now.printArea(side)
+    if (!piece || !area) return
+    const found = (await findFolds(piece, area, now.mockupUrl(side), now.mockupUrl(other))) ?? cut.found
+    now.startWrap(piece.id, found, found.folds.length ? 'edge' : 'whole')
+  }
   const extra = objects[other].length > 0 ? 0 : ((other === 'BACK' ? rules?.backPrint : rules?.frontPrint) ?? 0)
 
   return (
@@ -74,7 +121,7 @@ export default function WrapNotice() {
           </>
         ) : (
           <>
-            <button type="button" className="btn btn--primary btn--sm" onClick={() => store.startWrap(object.id, cut.folds)} data-testid="wrap-start">
+            <button type="button" className="btn btn--primary btn--sm" onClick={() => void carryOn()} data-testid="wrap-start">
               {isHy ? 'Շարունակել' : 'Carry on'}
               {extra > 0 && ' +' + formatPrice(extra, locale)}
             </button>

@@ -23,6 +23,42 @@ export function maskUrl(garmentUrl?: string): string | undefined {
   return name && CHEST[name] ? '/masks/base-' + name + '.png' : undefined
 }
 
+const outlines = new Map<string, HTMLImageElement | Promise<HTMLImageElement>>()
+
+/**
+ * The outline artwork is cut to. It is fetched once and kept: asking for it at every turn of the
+ * garment meant that one lost request left pictures hanging in the air beside the shirt.
+ * Ready ones come back at once, so the first thing drawn is already cut.
+ */
+export function outline(url: string): HTMLImageElement | Promise<HTMLImageElement> {
+  const known = outlines.get(url)
+  if (known) return known
+  const load = async () => {
+    for (let attempt = 0; ; attempt++) {
+      try {
+        const image = new Image()
+        await new Promise((resolve, reject) => {
+          image.onload = resolve
+          image.onerror = reject
+          image.src = url
+        })
+        outlines.set(url, image)
+        return image
+      } catch (error) {
+        if (attempt === 5) {
+          // The next one to ask starts afresh.
+          outlines.delete(url)
+          throw error
+        }
+        await new Promise((r) => setTimeout(r, 300 * 2 ** attempt))
+      }
+    }
+  }
+  const pending = load()
+  outlines.set(url, pending)
+  return pending
+}
+
 export interface HomeSpot {
   /** Centre for new artwork, in print-area pixels. */
   cx: number

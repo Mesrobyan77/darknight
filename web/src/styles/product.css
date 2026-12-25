@@ -550,6 +550,31 @@
   
 }
 
+/* Room for the focus ring beside the words, without moving them. */
+.pdp__accordion summary {
+  margin-inline: calc(var(--space-2) * -1);
+  padding-inline: var(--space-2);
+}
+
+.pdp__accordion summary:focus-visible {
+  outline-offset: -2px;
+}
+
+/* Opens and closes smoothly where the browser can; elsewhere it simply opens. */
+.pdp__accordion {
+  interpolate-size: allow-keywords;
+}
+
+.pdp__accordion::details-content {
+  height: 0;
+  overflow: clip;
+  transition: height var(--dur-normal) var(--ease-out), content-visibility var(--dur-normal) allow-discrete;
+}
+
+.pdp__accordion[open]::details-content {
+  height: auto;
+}
+
 .pdp__accordion summary::-webkit-details-marker {
   display: none;
 }
@@ -563,6 +588,7 @@
 }
 
 .pdp__accordion p {
+  padding-top: var(--space-2);
   padding-bottom: var(--space-4);
   color: var(--text-secondary);
   font-size: var(--step--1);
@@ -614,11 +640,6 @@
     grid-template-columns: 1.15fr 1fr;
     gap: var(--space-8);
     align-items: start;
-  }
-
-  .pdp__gallery {
-    position: sticky;
-    top: calc(var(--header-h) + var(--space-5));
   }
 
   .pdp__sticky {

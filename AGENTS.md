@@ -71,6 +71,7 @@ npm run e2e             # the whole order pipeline against the API, 62 checks
 
 - There are no unit tests; `npm test` finds nothing.
 - Sign-in is limited to 20 tries per 15 minutes per server process: restart the API if tests get 429.
+- Never run `admin-manage` or `admin.spec` beside other tests: they hide products and switch settings for a moment.
 - Orders reserve local stock. If a test says "out of stock", raise `inventory.stock` in the local database.
 - Look at the result at 1440 and 390 pixels wide. The tests select by English text and `data-testid`, so keep those.
 
@@ -93,6 +94,8 @@ npm run e2e             # the whole order pipeline against the API, 62 checks
 
 ## Easy to break
 
+- Art cut by the garment's edge (`wrap.ts`) can be shown on the other side three ways: carried on, whole, or mirrored. A piece that covers the garment from seam to seam is never continued from both sides: that put a join down the middle of the back. Images may be mirrored, words may not.
+- The outline a garment cuts art to comes from `outline()` in `lib/garments.ts`: kept, retried, and nothing is drawn until it is there. Loading it anywhere else brings back pictures hanging in the air after one lost request.
 - `reconstruct.ts` copies Fabric's text layout (line height, baseline, letter spacing). `fontLoader.ts` and `web/src/styles/fonts.css` must name the same font files. `e2e/print-matches.spec.ts` compares screen with print: run it after any change to text, fonts or exports.
 - The "Illustrator" file is a layered PDF at 1:1 size, not a native `.ai`. Say so honestly.
 - Print files are rebuilt from the frozen design at every download, so export fixes also reach old orders.

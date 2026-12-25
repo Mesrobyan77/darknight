@@ -124,6 +124,17 @@
   height: 100%;
 }
 
+.stage__turn,
+.stage__ghost {
+  grid-area: 1 / 1;
+  backface-visibility: hidden;
+}
+
+.stage__ghost {
+  border-radius: var(--radius-2);
+  pointer-events: none;
+}
+
 .stage__garment {
   position: relative;
   width: min(100cqw, calc(100cqh * 1000 / 1150));

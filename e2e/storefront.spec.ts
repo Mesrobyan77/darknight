@@ -101,3 +101,17 @@ test('footer shows only contacts the shop has filled in', async ({ page }) => {
   await expect(page.locator('footer')).not.toContainText('77 000 000')
   await expect(page.locator('footer a[href="tel:"], footer a[href="mailto:"]')).toHaveCount(0)
 })
+
+test('opening a section of the product page leaves the photograph where it is', async ({ page }) => {
+  await useEnglish(page)
+  await page.setViewportSize({ width: 1000, height: 650 })
+  await page.goto('/product/apex-t-shirt')
+  const last = page.locator('.pdp__accordion').last()
+  await last.locator('summary').scrollIntoViewIfNeeded()
+  const top = () => page.locator('.pdp__gallery').evaluate((e) => Math.round(e.getBoundingClientRect().top + window.scrollY))
+  const before = await top()
+  await last.locator('summary').click()
+  await expect(last.locator('p')).toBeVisible()
+  await page.waitForTimeout(500)
+  expect(await top()).toBe(before)
+})

@@ -2,7 +2,7 @@ import * as fabric from 'fabric'
 
 import type { DesignObject } from '../../lib/design'
 import type { PrintAreaSpec } from '../../lib/types'
-import { maskUrl } from '../../lib/garments'
+import { maskUrl, outline } from '../../lib/garments'
 import { buildFabricObject } from './fabricAdapter'
 
 /**
@@ -70,7 +70,7 @@ export async function renderPreview(options: PreviewOptions): Promise<string | u
 
     // Artwork is cut to the cloth, exactly as it is in the studio.
     const mask = maskUrl(garmentUrl)
-    const clip = mask ? await fabric.FabricImage.fromURL(mask) : null
+    const clip = mask ? new fabric.FabricImage(await outline(mask)) : null
     clip?.set({
       originX: 'left',
       originY: 'top',

@@ -5,7 +5,8 @@ import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
 import { formatPrice } from '../../lib/format'
 import { constrainToPrintArea, type DesignObject } from '../../lib/design'
-import { maskUrl } from '../../lib/garments'
+import { maskUrl, outline } from '../../lib/garments'
+import { calm } from '../../lib/motion'
 import { buildFabricObject, faceReady, normalizeTextScale, readGeometry, type FabricObject } from './fabricAdapter'
 
 /**
@@ -22,6 +23,7 @@ import { buildFabricObject, faceReady, normalizeTextScale, readGeometry, type Fa
 export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
   const { isHy } = useI18n()
   const areaRef = useRef<HTMLDivElement>(null)
+  const turnRef = useRef<HTMLDivElement>(null)
   const canvasElRef = useRef<HTMLCanvasElement>(null)
   const fabricRef = useRef<fabric.Canvas | null>(null)
   const nodesRef = useRef(new Map<string, FabricObject>())
@@ -44,6 +46,52 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
   const originX = place ? (place.leftPct / 100) * stage.width : 0
   const originY = place ? (place.topPct / 100) * stage.height : 0
   const scale = printArea && place && stage.width ? ((place.widthPct / 100) * stage.width) / printArea.widthPx : 0
+
+  /* ------------------------------ Turning --------------------------------- */
+
+  // The garment turns over like a real one. The side being left is kept as a picture for the first
+  // half of the turn, which is also when the other side is being drawn.
+  useEffect(() => {
+    let done: (() => void) | undefined
+    const stop = useEditorStore.subscribe((state, was) => {
+      const garment = areaRef.current
+      const turn = turnRef.current
+      if (state.side === was.side || state.product?.id !== was.product?.id || !garment || !turn || calm()) return
+      done?.()
+      const photo = garment.querySelector<HTMLImageElement>('.stage__mockup')
+      const art = garment.querySelector<HTMLCanvasElement>('canvas.lower-canvas')
+      const [w, h] = [garment.offsetWidth, garment.offsetHeight]
+      const ratio = Math.min(devicePixelRatio, 2)
+      const ghost = document.createElement('canvas')
+      ghost.width = w * ratio
+      ghost.height = h * ratio
+      ghost.className = 'stage__ghost'
+      ghost.style.width = w * state.zoom + 'px'
+      const c = ghost.getContext('2d')
+      if (!c || !w) return
+      if (photo?.complete && photo.naturalWidth) c.drawImage(photo, 0, 0, ghost.width, ghost.height)
+      if (art) c.drawImage(art, 0, 0, ghost.width, ghost.height)
+      turn.after(ghost)
+
+      const way = state.side === 'BACK' ? 1 : -1
+      const at = (degrees: number) => 'perspective(1800px) rotateY(' + degrees * way + 'deg)'
+      const timing = { duration: 620, easing: 'cubic-bezier(0.45, 0, 0.2, 1)' }
+      const animations = [
+        ghost.animate([{ transform: at(0) }, { transform: at(-180) }], timing),
+        turn.animate([{ transform: at(180) }, { transform: at(0) }], timing),
+      ]
+      done = () => {
+        done = undefined
+        animations.forEach((a) => a.cancel())
+        ghost.remove()
+      }
+      animations[1].onfinish = () => done?.()
+    })
+    return () => {
+      stop()
+      done?.()
+    }
+  }, [])
 
   /* ------------------------------ Sizing ---------------------------------- */
 
@@ -85,20 +133,36 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
     canvas.setViewportTransform([1, 0, 0, 1, originX, originY])
 
     const mask = maskUrl(garmentUrl)
+    const cutTo = (source: HTMLImageElement) => {
+      const image = new fabric.FabricImage(source)
+      image.set({
+        originX: 'left',
+        originY: 'top',
+        left: -originX,
+        top: -originY,
+        scaleX: stage.width / (image.width || 1),
+        scaleY: stage.height / (image.height || 1),
+      })
+      canvas.clipPath = image
+      canvas.requestRenderAll()
+    }
     if (mask) {
-      void fabric.FabricImage.fromURL(mask).then((image) => {
-        if (fabricRef.current !== canvas) return
-        image.set({
-          originX: 'left',
-          originY: 'top',
-          left: -originX,
-          top: -originY,
-          scaleX: stage.width / (image.width || 1),
-          scaleY: stage.height / (image.height || 1),
-        })
-        canvas.clipPath = image
-        canvas.requestRenderAll()
-      }, () => undefined)
+      const ready = outline(mask)
+      if (ready instanceof HTMLImageElement) cutTo(ready)
+      else {
+        // Nothing is shown uncut, unless the outline cannot be had at all.
+        const drawing = canvas.lowerCanvasEl
+        drawing.style.visibility = 'hidden'
+        void ready
+          .then((image) => fabricRef.current === canvas && cutTo(image), () => undefined)
+          .then(() => (drawing.style.visibility = ''))
+      }
+      // The other side's, before the garment is turned.
+      const { allowedSides, mockupUrl } = useEditorStore.getState()
+      for (const each of allowedSides()) {
+        const next = maskUrl(mockupUrl(each))
+        if (next) void Promise.resolve(outline(next)).catch(() => undefined)
+      }
     }
 
     fabricRef.current = canvas
@@ -326,6 +390,7 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
     <div className="stage">
       {/* Zoom scales the garment and the artwork together, so the design never drifts
           out of alignment with the shirt it sits on. */}
+      <div className="stage__turn" ref={turnRef}>
       <div className="stage__garment" ref={areaRef} style={{ transform: 'scale(' + zoom + ')' }}>
         {/* The garment is real product photography for the selected colourway, not a
             tinted background: changing colour swaps this image. */}
@@ -354,6 +419,7 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
         <div className="stage__canvas">
           <canvas ref={canvasElRef} />
         </div>
+      </div>
       </div>
     </div>
   )
