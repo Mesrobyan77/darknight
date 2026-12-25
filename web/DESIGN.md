@@ -52,7 +52,7 @@ Sections breathe by `--section-y` (48 to 80px); a heading sits closer to its own
 Actions are pills, fields 10px, cards and photos 16px. One elevation per element. No side stripes, gradients or glass.
 
 ## Motion
-One authored moment: the shirt settles onto the paper on load, and the paper changes colour with the drawing. Everything else is a short hover or press. `prefers-reduced-motion` turns it off.
+The garment is what moves, never the interface around it. On the home page the shirt is cloth (WebGL): it gives under the finger, a new design is pressed onto it from the collar down, and the next sheet of paper opens from the drawing that was chosen. Ready designs swing on a rail, garment cards turn to show the back, a shop photograph travels into its product page, a bought garment flies into the bag, and an order throws scraps of paper once. Everything else is a short hover or press. `prefers-reduced-motion` turns all of it off, and slow devices get the plain picture.
 
 ## Assets
 - `web/public/cutouts/`: garments cut out of the studio photographs (`tools/cutouts.mts`).

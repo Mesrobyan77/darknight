@@ -1,0 +1,123 @@
+# Start here: DARKNIGHT.AM
+
+For any person or AI agent taking over this project. Read this file first; it says what is true now.
+Last checked: 25 December 2026. When something here stops being true, change it in the same commit.
+
+## What it is
+
+A live online shop in Armenia that prints the customer's own picture or words on clothes.
+The customer picks a garment, designs it in a browser studio, sees the full price and orders with
+cash on delivery. The owner runs everything from an admin panel and downloads print files for
+Adobe Illustrator.
+
+- Live site: https://darknight-mv7h.onrender.com
+- Hosting: Render (one service runs the API and serves the built site), MongoDB Atlas, Cloudinary. All on free plans.
+- **A push to `main` deploys to the live shop automatically.** Orders there are real.
+- This repository is **public**.
+
+## Which document to trust
+
+| File | Use |
+|---|---|
+| `AGENTS.md` | Current state, rules, open work |
+| `PRODUCT.md` | Who it is for, facts that may be claimed, constraints |
+| `web/DESIGN.md` | Colours, type, spacing, motion |
+| `README.md` | How the design model, exports, prices and stock work |
+| `BUILD.md` | **History only.** The first brief; its look and many demands were replaced. Do not implement from it |
+| `personas/`, `outputs/` | Synthetic customer research (AI personas, not real people) |
+
+## Rules from the owner
+
+1. Speak **Armenian** to the owner. The site is Armenian first, English second; every text needs both.
+2. The customers are ordinary people on phones. Words like DPI, vector or export never reach them.
+3. Photographs show clothing only, never people.
+4. Everything stays free to run: no paid services, no heavy video or 3D files.
+5. Never invent facts: phone numbers, sizes, stock, reviews, guarantees, delivery promises.
+6. What the owner may want to change (texts, prices, sections, menus, products) belongs in the admin, not in code.
+7. No browser `alert`/`confirm`: use `store/toast` and `confirmDialog`.
+8. What the customer sees in the studio must be exactly what the print file contains.
+
+## Do not
+
+- Do not run `npm run seed` against the live database: it wipes the collections.
+- Do not load or edit a `.env` in the repository root on the owner's computer: it holds settings of an unrelated business. Pass settings explicitly, as below.
+- Do not commit secrets, customer data or anything from `.env`. Live settings exist only in the Render dashboard.
+- Do not test on the live site by placing orders or uploading files. Test locally.
+
+## Run it locally
+
+```bash
+npm install
+npm run db      # its own terminal: MongoDB on 127.0.0.1:27017, data in server/.mongo-data
+```
+
+```bash
+export MONGODB_URI=mongodb://127.0.0.1:27017 STORAGE_DRIVER=local TELEGRAM_BOT_TOKEN= TELEGRAM_CHAT_ID=
+npm run seed            # local database only, first time
+npm run dev:server      # API on :4000
+npm run dev:web         # site on :5174 (another terminal)
+```
+
+Local sign-ins are in `README.md`. The server refuses that public password as `ADMIN_PASSWORD` on a live shop.
+
+## Check before every push
+
+```bash
+npm run typecheck
+npm run build
+npm run test:e2e        # browser tests; E2E_URL=http://localhost:4000 tests the built site
+npm run e2e             # the whole order pipeline against the API, 62 checks
+```
+
+- There are no unit tests; `npm test` finds nothing.
+- Sign-in is limited to 20 tries per 15 minutes per server process: restart the API if tests get 429.
+- Orders reserve local stock. If a test says "out of stock", raise `inventory.stock` in the local database.
+- Look at the result at 1440 and 390 pixels wide. The tests select by English text and `data-testid`, so keep those.
+
+## Where things are
+
+| Subject | Place |
+|---|---|
+| Home page and its moving shirt | `web/src/pages/Home.tsx`, `web/src/components/home/` (`LivingTee` WebGL cloth, `TryOn`, `Rail`) |
+| Page transitions, flight into the bag | `web/src/lib/motion.ts` |
+| Picture carried from home to the studio | `web/src/lib/handoff.ts` |
+| Studio | `web/src/pages/Studio.tsx`, `web/src/components/customizer/`, state in `web/src/store/editor.ts` |
+| Art that runs off the front and carries on at the back | `web/src/lib/wrap.ts`, `WrapNotice.tsx` |
+| Drawings and ready designs | `web/src/lib/art.ts` (ready designs can also be added in the admin) |
+| Site texts, sections, menus | Admin → Content; defaults in `server/src/modules/content/content.defaults.ts` |
+| Prices | `server/src/services/pricing.service.ts` (the server decides, the browser only shows) |
+| Print files | `server/src/exports/`: `reconstruct.ts` rebuilds the design, `fontLoader.ts` turns text into outlines, `adapters/` write PNG, SVG, PDF |
+| Admin API, staff accounts | `server/src/modules/admin/` |
+| Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, keep-awake ping) |
+| Garment photographs, print areas | `server/src/seed/bases.ts`, `web/public/cutouts`, `web/public/masks`, made by `tools/*.mts` |
+
+## Easy to break
+
+- `reconstruct.ts` copies Fabric's text layout (line height, baseline, letter spacing). `fontLoader.ts` and `web/src/styles/fonts.css` must name the same font files. `e2e/print-matches.spec.ts` compares screen with print: run it after any change to text, fonts or exports.
+- The "Illustrator" file is a layered PDF at 1:1 size, not a native `.ai`. Say so honestly.
+- Print files are rebuilt from the frozen design at every download, so export fixes also reach old orders.
+- Sessions are changed with atomic database updates in `auth.service.ts`; saving the whole user there brings back failed sign-ins.
+- Motion must stop for `prefers-reduced-motion`, and `LivingTee` must fall back to the plain picture.
+
+## State of the work
+
+Done and live: shop, studio, whole-garment printing on front and back, cart, cash-on-delivery orders,
+order tracking, admin for products, categories, content, stock, delivery prices, staff and orders,
+print files, animated home page.
+
+Not confirmed yet:
+- Downloading a print file from a real order **on the live site** after the December 2026 fix. It works locally. On failure the admin now shows the reason; the first suspects are Cloudinary refusing PDF delivery and an expired sign-in.
+- Opening a print file in real Adobe Illustrator (only rendered and compared so far).
+- The moving shirt on a real, slow phone (only emulated so far).
+
+Waiting for the owner:
+- Phone, Instagram, return terms, garment measurements in centimetres, true stock and prices.
+- Photographs of real printed orders and of a black shirt.
+- A domain name, if wanted. After adding it in Render, set `PUBLIC_BASE_URL` and `CORS_ORIGINS`.
+- Online payment: contracts and keys from Idram, Telcell or ArCa. Without keys they refuse payment on purpose.
+
+Known limits:
+- Typing a word on the home page replaces a picture chosen there; both together are possible in the studio.
+- Products that already have orders can be hidden, not deleted.
+- Site colours, fonts, logo and the built-in drawings are in code, not in the admin.
+- `ADMIN_PASSWORD` in Render is applied at every start, so it overrides a password changed on the site. Remove it after use.

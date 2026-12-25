@@ -1,7 +1,8 @@
 # DARKNIGHT.AM
 
-Premium Armenian streetwear brand, custom design studio, e-commerce platform and print
-production system.
+**Taking over the project? Start with [AGENTS.md](AGENTS.md)**: current state, rules and open work.
+
+Armenian custom-print clothing shop: design studio, orders, admin panel and print production.
 
 Everything here is real: the design you build in the browser is stored as structured,
 vector-aware JSON, priced by the server, frozen when you order it, and rebuilt into
@@ -26,7 +27,7 @@ npm run dev       # db + API (:4000) + web (:5174), all together
 | API | http://localhost:4000 |
 | MongoDB | mongodb://127.0.0.1:27017 |
 
-Seeded accounts:
+Seeded accounts, for a local database only:
 
 | Role | Email | Password |
 | --- | --- | --- |
@@ -52,7 +53,7 @@ PDF. 62 checks.
 
 ```
 server/          Express + TypeScript + Mongoose        (:4000)
-  src/models/      20 collections
+  src/models/      database collections
   src/modules/     auth products designs cart orders payments exports admin …
   src/exports/     reconstruction engine and format adapters
   src/services/    pricing, inventory, design validation
@@ -169,7 +170,7 @@ ever connected.
 
 ## Configuration
 
-Copy `.env.example` to `server/.env`. Nothing operational is hardcoded in components:
+For local work copy `.env.example` to `server/.env`; the live settings are in the Render dashboard. Nothing operational is hardcoded in components:
 delivery pricing, print surcharges, quantity tiers and payment toggles all live in the
 `settings` collection and are editable from the admin.
 
@@ -182,8 +183,6 @@ charge. They never simulate a successful payment.
 
 - `npm run db` runs a real `mongod` with a persistent data directory. Point `MONGODB_URI`
   at a managed MongoDB for production; the server refuses to start there without one.
-- Storage is an abstraction with a local-disk driver for development and an S3-compatible
-  driver for production (`STORAGE_DRIVER=s3`, plus `@aws-sdk/client-s3`).
+- Storage is an abstraction with a local-disk driver for development and Cloudinary on the live
+  site (`STORAGE_DRIVER=cloudinary`). An S3-compatible driver exists too (`s3`, plus `@aws-sdk/client-s3`).
 - Customer artwork is private and served through an ownership-checked route.
-# darknight
-# darknight

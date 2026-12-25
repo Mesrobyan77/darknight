@@ -1,3 +1,6 @@
+> **History only: do not build from this file.** It is the first brief. The look and many of the
+> demands below were later replaced. The current state is in [AGENTS.md](AGENTS.md).
+
 # DARKNIGHT.AM — MASTER PRODUCTION BUILD SPECIFICATION
 
 ## PREMIUM ARMENIAN STREETWEAR + CUSTOM DESIGN STUDIO + E-COMMERCE PLATFORM
