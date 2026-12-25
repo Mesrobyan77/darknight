@@ -1,0 +1,22 @@
+{
+  "survey_id": "darknight-admin-am-5p-2026-12",
+  "topic": "Admin panel of a custom print clothing store",
+  "category": "Shop admin panel",
+  "market": "Armenia",
+  "generation_mode": "topic-only",
+  "diversity_dimensions": [
+    "role",
+    "tech_comfort",
+    "detail_focus",
+    "goal"
+  ],
+  "total_personas": 5,
+  "created": "2026-12-25",
+  "persona_files": [
+    "Գոռ_Մանուկյան.json",
+    "Աննա_Վարդանյան.json",
+    "Հայկ_Սաֆարյան.json",
+    "Մելինե_Ավագյան.json",
+    "Լուսինե_Թադևոսյան.json"
+  ]
+}

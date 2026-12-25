@@ -2,6 +2,8 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
+import { stageLabel } from '../../lib/adminLabels'
+import { sideLabel } from '../../lib/exportFile'
 import { useI18n } from '../../lib/i18n'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import { useAdminPage } from './AdminLayout'
@@ -24,14 +26,7 @@ interface ProductionRow {
   createdAt: string
 }
 
-const STAGES: Array<{ id: Stage; en: string; hy: string }> = [
-  { id: 'NEW', en: 'New', hy: 'Նոր' },
-  { id: 'CONFIRMED', en: 'Confirmed', hy: 'Հաստատված' },
-  { id: 'PRINTING', en: 'Printing', hy: 'Տպագրվում' },
-  { id: 'QUALITY_CHECK', en: 'Quality', hy: 'Որակ' },
-  { id: 'READY', en: 'Ready', hy: 'Պատրաստ' },
-  { id: 'SHIPPED', en: 'Shipped', hy: 'Ուղարկված' },
-]
+const STAGES: Stage[] = ['NEW', 'CONFIRMED', 'PRINTING', 'QUALITY_CHECK', 'READY', 'SHIPPED']
 
 export default function Production() {
   const { isHy } = useI18n()
@@ -63,12 +58,12 @@ export default function Production() {
 
       <div className="board">
         {STAGES.map((stage) => {
-          const jobs = items.filter((job) => job.stage === stage.id)
+          const jobs = items.filter((job) => job.stage === stage)
           return (
-            <section key={stage.id} className="board__column">
+            <section key={stage} className="board__column">
               <header className="board__head">
-                <span>{isHy ? stage.hy : stage.en}</span>
-                <span className="board__count numeric">{stageCounts[stage.id] ?? 0}</span>
+                <span>{stageLabel(stage, isHy)}</span>
+                <span className="board__count numeric">{stageCounts[stage] ?? 0}</span>
               </header>
 
               <div className="board__list">
@@ -98,7 +93,7 @@ export default function Production() {
 
                       {job.sides.map((side) => (
                         <span key={side.side} className="meta">
-                          {side.side} {Math.round(side.widthMm)}×{Math.round(side.heightMm)}mm @ {side.dpi}
+                          {sideLabel(side.side, isHy)} {Math.round(side.widthMm)}×{Math.round(side.heightMm)}mm @ {side.dpi}
                         </span>
                       ))}
 

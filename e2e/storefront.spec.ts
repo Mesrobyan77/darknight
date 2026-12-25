@@ -115,3 +115,8 @@ test('opening a section of the product page leaves the photograph where it is', 
   await page.waitForTimeout(500)
   expect(await top()).toBe(before)
 })
+
+test('the price of the back is said before the studio, not after a picture is placed', async ({ page }) => {
+  await page.goto('/product/apex-t-shirt')
+  await expect(page.getByTestId('back-price')).toContainText('2,500')
+})

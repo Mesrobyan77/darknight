@@ -106,17 +106,17 @@ export const DEFAULT_CONTENT: SiteContent = {
       },
       {
         title: l('Հայերեն տառատեսակ', 'Armenian type'),
-        text: l('Հայերենը ոչ թե դեկորացիա է, այլ հիմք։ Ստուդիան աշխատում է հայերեն Unicode-ով ամբողջությամբ՝ էկրանից մինչև 300 DPI տպագրական ֆայլ։', 'Armenian is the foundation, not decoration. The studio handles Armenian Unicode end to end, from the screen to the 300 DPI production file.'),
+        text: l('Հայերենը ոչ թե դեկորացիա է, այլ հիմք։ Գրում ես հայերեն, և շապիկին տպվում են նույն տառերը, որ տեսնում ես էկրանին։', 'Armenian is the foundation, not decoration. You write in Armenian, and the letters you see on the screen are the letters we print.'),
         image: '/uploads/photos/editorial-fabric.jpg',
       },
       {
-        title: l('Վեկտորը մնում է վեկտոր', 'Vectors stay vectors'),
-        text: l('Եթե բեռնում ես SVG, այն մնում է վեկտոր։ Եթե գրում ես տեքստ, այն մնում է տեքստ։ Ոչինչ չի վերածվում սքրինշոթի ճանապարհին։', 'Upload an SVG and it stays an SVG. Set text and it stays text. Nothing is flattened into a screenshot along the way.'),
+        title: l('Ինչ տեսնում ես, այն էլ տպում ենք', 'What you see is what we print'),
+        text: l('Նկարը և բառերը տպվում են այն տեղում և այն չափով, որ դրել ես ստուդիայում։', 'Your picture and words are printed where you put them and at the size you chose.'),
         image: '/uploads/photos/editorial-screen.jpg',
       },
       {
         title: l('Տպագրություն, ոչ խոստում', 'Printing, not promises'),
-        text: l('Յուրաքանչյուր պատվեր անցնում է իրական ստուգում՝ լուծաչափ, տպագրական տարածք, տառատեսակների առկայություն։ Եթե ինչ-որ բան կարգին չէ, մենք ասում ենք։', 'Every order is really validated: resolution, print area, font availability. If something will not print well, we say so before it is made.'),
+        text: l('Յուրաքանչյուր պատվեր անցնում է ստուգում՝ նկարի հստակությունը, տեղը և տառերը։ Եթե ինչ-որ բան կարգին չէ, մենք ասում ենք։', 'Every order is checked: how sharp the picture is, where it sits, and the letters. If something will not print well, we say so before it is made.'),
         image: '/uploads/photos/editorial-press.jpg',
       },
     ],

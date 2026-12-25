@@ -32,6 +32,7 @@ export default function Track() {
   const { t, locale, isHy, pick } = useI18n()
   const contact = useContent().content?.contact
   const [input, setInput] = useState('')
+  const [missing, setMissing] = useState(false)
 
   const query = useQuery({
     queryKey: ['track', token],
@@ -57,7 +58,11 @@ export default function Track() {
             onSubmit={(event) => {
               event.preventDefault()
               const value = input.trim()
-              if (!value) return
+              if (!value) {
+                setMissing(true)
+                event.currentTarget.querySelector('input')?.focus()
+                return
+              }
               // Accept either the raw token or the full link the customer was given.
               const parsed = value.includes('/track/') ? value.split('/track/').pop()! : value
               navigate('/track/' + encodeURIComponent(parsed))
@@ -66,10 +71,19 @@ export default function Track() {
             <input
               className="input"
               value={input}
-              onChange={(e) => setInput(e.target.value)}
+              onChange={(e) => {
+                setInput(e.target.value)
+                setMissing(false)
+              }}
+              aria-invalid={missing}
               placeholder={isHy ? 'Հետևման կոդ' : 'Tracking code'}
               aria-label={isHy ? 'Հետևման կոդ' : 'Tracking code'}
             />
+            {missing && (
+              <span className="field__error" role="alert">
+                {isHy ? 'Նախ տեղադրիր հղումը կամ կոդը։' : 'Enter the link or the code first.'}
+              </span>
+            )}
             <button type="submit" className="btn btn--primary btn--lg btn--block mt-3">
               <IconSearch size={16} />
               {t('order.track')}

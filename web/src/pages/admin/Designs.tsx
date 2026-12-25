@@ -6,6 +6,7 @@ import Originals, { type OriginalFile } from '../../components/admin/Originals'
 import { saveExport, sideLabel } from '../../lib/exportFile'
 import { toast } from '../../store/toast'
 import { IconDownload } from '../../components/ui/Icons'
+import { designStatusLabel } from '../../lib/adminLabels'
 import { useI18n } from '../../lib/i18n'
 import { formatRelative } from '../../lib/format'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
@@ -85,14 +86,14 @@ export default function Designs() {
                 </h3>
                 <p className="meta">{design.product}</p>
                 <p className="meta">
-                  {design.owner}
+                  {isHy && design.owner === 'Guest' ? 'Հյուր' : design.owner}
                   <span className="slash">·</span>
                   {design.objectCount} {isHy ? 'տարր' : 'objects'}
                 </p>
                 <p className="flex flex-wrap gap-1">
-                  {design.printConfiguration.front && <span className="badge">FRONT</span>}
-                  {design.printConfiguration.back && <span className="badge">BACK</span>}
-                  <span className={'badge ' + (design.status === 'ORDERED' ? 'badge--ok' : '')}>{design.status}</span>
+                  {design.printConfiguration.front && <span className="badge">{sideLabel('FRONT', isHy)}</span>}
+                  {design.printConfiguration.back && <span className="badge">{sideLabel('BACK', isHy)}</span>}
+                  <span className={'badge ' + (design.status === 'ORDERED' ? 'badge--ok' : '')}>{designStatusLabel(design.status, isHy)}</span>
                 </p>
                 <p className="meta">{formatRelative(design.updatedAt, locale)}</p>
                 <Originals files={design.originals} base={design.name.trim() || 'design'} />

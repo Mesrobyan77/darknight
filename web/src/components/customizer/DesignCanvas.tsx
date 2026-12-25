@@ -410,8 +410,8 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
             }}
           >
             <span className="stage__area-label" aria-hidden="true">
-              {isHy ? 'Տպիր ցանկացած տեղում' : 'Print anywhere'}
-              {sidePrice ? ' · +' + formatPrice(sidePrice, isHy ? 'hy' : 'en') : ''}
+              {isHy ? 'Տպիր ուր ուզես' : 'Print anywhere'}
+              {sidePrice ? ' · ' + (isHy ? (side === 'FRONT' ? 'դիմացը' : 'հետևը') : side === 'FRONT' ? 'front' : 'back') + ' +' + formatPrice(sidePrice, isHy ? 'hy' : 'en') : ''}
             </span>
           </div>
         )}

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { useRef, type ReactNode } from 'react'
 
 import { useI18n } from '../../lib/i18n'
 import { IconSearch } from '../ui/Icons'
@@ -15,28 +15,46 @@ export function Toolbar({ children }: { children: ReactNode }) {
   return <div className="table-toolbar">{children}</div>
 }
 
+/** The search field and its button: Enter works too, and an empty search leads back to the field. */
 export function SearchInput({
   value,
   onChange,
+  onSearch,
   placeholder,
 }: {
   value: string
   onChange: (value: string) => void
+  onSearch: (value: string) => void
   placeholder?: string
 }) {
   const { isHy } = useI18n()
+  const input = useRef<HTMLInputElement>(null)
   return (
-    <label className="relative flex-1 min-w-[180px]">
-      <span className="sr-only">{isHy ? 'Որոնում' : 'Search'}</span>
-      <IconSearch size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
-      <input
-        className="input pl-9"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder={placeholder ?? (isHy ? 'Որոնել...' : 'Search...')}
-        type="search"
-      />
-    </label>
+    <form
+      role="search"
+      className="flex flex-1 items-center gap-2 min-w-[180px]"
+      onSubmit={(event) => {
+        event.preventDefault()
+        onSearch(value.trim())
+        if (!value.trim()) input.current?.focus()
+      }}
+    >
+      <label className="relative flex-1">
+        <span className="sr-only">{isHy ? 'Որոնում' : 'Search'}</span>
+        <IconSearch size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-ink-muted" />
+        <input
+          ref={input}
+          className="input pl-9"
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          placeholder={placeholder ?? (isHy ? 'Որոնել...' : 'Search...')}
+          type="search"
+        />
+      </label>
+      <button type="submit" className="btn btn--ghost btn--sm">
+        {isHy ? 'Որոնել' : 'Search'}
+      </button>
+    </form>
   )
 }
 

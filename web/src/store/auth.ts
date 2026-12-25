@@ -45,6 +45,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   logout: async () => {
     try {
       await api.post('/auth/logout')
+    } catch {
+      // Offline or refused: this device still forgets the person and moves on.
     } finally {
       // Clear local state even if the network call failed, so the UI never claims the
       // user is still signed in.

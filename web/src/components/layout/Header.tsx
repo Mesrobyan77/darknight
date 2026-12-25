@@ -125,12 +125,12 @@ export default function Header() {
             <button
               type="button"
               className="icon-btn header__menu-btn"
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => setMenuOpen(true)}
               aria-expanded={menuOpen}
               aria-controls="main-menu"
-              aria-label={menuOpen ? t('nav.close') : t('nav.menu')}
+              aria-label={t('nav.menu')}
             >
-              {menuOpen ? <IconClose /> : <IconMenu />}
+              <IconMenu />
             </button>
           </div>
         </div>
@@ -141,11 +141,20 @@ export default function Header() {
           <motion.div
             id="main-menu"
             className="menu"
+            role="dialog"
+            aria-modal="true"
+            aria-label={t('nav.menu')}
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
             transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
           >
+            {/* The menu covers the header, so it carries its own way out. */}
+            <div className="menu__head">
+              <button type="button" className="icon-btn" onClick={() => setMenuOpen(false)} aria-label={t('nav.close')} autoFocus>
+                <IconClose />
+              </button>
+            </div>
             <nav className="menu__list" aria-label="Mobile">
               {[...menu.slice(0, 1), { link: '/studio', label: { hy: t('nav.create'), en: t('nav.create') } }, ...menu.slice(1, 2)].map((item, index) => (
                 <motion.div

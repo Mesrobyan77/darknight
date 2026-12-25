@@ -14,6 +14,7 @@ export default function Profile() {
   const { t, isHy, setLocale } = useI18n()
   const user = useAuthStore((s) => s.user)
   const refreshUser = useAuthStore((s) => s.refreshUser)
+  const logout = useAuthStore((s) => s.logout)
   const setThemePreference = useThemeStore((s) => s.setPreference)
 
   const [form, setForm] = useState({ firstName: '', lastName: '', phone: '' })
@@ -43,9 +44,11 @@ export default function Profile() {
     mutationFn: () => api.post('/auth/change-password', passwords),
     onSuccess: () => {
       setPasswords({ currentPassword: '', newPassword: '' })
-      // The server invalidates every session on a password change, so re-authenticate.
+      // The server ends every session on a password change. Signing out here, without
+      // loading the page anew, leaves the message on the screen; the account page then
+      // sends the customer to sign in.
       toast.success(isHy ? 'Գաղտնաբառը փոխվեց։ Մուտք գործիր կրկին։' : 'Password changed. Please sign in again.')
-      window.location.href = '/login'
+      void logout()
     },
     onError: (err) => setError(err instanceof ApiError ? err.message : t('common.somethingWrong')),
   })

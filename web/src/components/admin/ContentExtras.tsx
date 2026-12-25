@@ -17,6 +17,8 @@ export default function ContentExtras({ c, upd }: { c: SiteContent; upd: Upd }) 
     onRemove: () => set(list.filter((_, j) => j !== i)),
     onUp: () => set(move(list, i, Math.max(0, i - 1))),
     onDown: () => set(move(list, i, Math.min(list.length - 1, i + 1))),
+    first: i === 0,
+    last: i === list.length - 1,
   })
   const add = (onClick: () => void, testid?: string) => (
     <button type="button" className="btn btn--sm" onClick={onClick} data-testid={testid}>
@@ -44,8 +46,8 @@ export default function ContentExtras({ c, upd }: { c: SiteContent; upd: Upd }) 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <Check label={names[s.id] ?? s.id} checked={s.show} onChange={(v) => upd('sections', put(c.sections, i, { show: v }))} />
               <div className="flex gap-2">
-                <button type="button" className="btn btn--sm" aria-label={T('Տեղափոխել վերև', 'Move up')} onClick={() => upd('sections', move(c.sections, i, Math.max(0, i - 1)))}>↑</button>
-                <button type="button" className="btn btn--sm" aria-label={T('Տեղափոխել ներքև', 'Move down')} onClick={() => upd('sections', move(c.sections, i, Math.min(c.sections.length - 1, i + 1)))}>↓</button>
+                <button type="button" className="btn btn--sm" disabled={i === 0} aria-label={T('Տեղափոխել վերև', 'Move up')} onClick={() => upd('sections', move(c.sections, i, Math.max(0, i - 1)))}>↑</button>
+                <button type="button" className="btn btn--sm" disabled={i === c.sections.length - 1} aria-label={T('Տեղափոխել ներքև', 'Move down')} onClick={() => upd('sections', move(c.sections, i, Math.min(c.sections.length - 1, i + 1)))}>↓</button>
               </div>
             </div>
             {s.id !== 'closing' && (

@@ -3,11 +3,12 @@ import { Link, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
+import { paymentLabel } from '../../lib/adminLabels'
 import { useI18n } from '../../lib/i18n'
 import { formatDateTime, formatPhone, formatPrice } from '../../lib/format'
 import type { OrderStatus } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
-import { StatusPill } from '../../components/account/OrderStatus'
+import { StatusPill, statusLabel } from '../../components/account/OrderStatus'
 import { DataView, Pager, SearchInput, Toolbar } from '../../components/admin/DataView'
 import { useAdminPage } from './AdminLayout'
 
@@ -81,12 +82,9 @@ export default function Orders() {
       <Toolbar>
         <SearchInput
           value={search}
-          onChange={setSearch}
+          onChange={setSearch} onSearch={(text) => setParam('search', text)}
           placeholder={isHy ? 'Համար, հեռախոս, էլ. փոստ...' : 'Order number, phone, email...'}
         />
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setParam('search', search.trim())}>
-          {isHy ? 'Որոնել' : 'Search'}
-        </button>
 
         <label className="sr-only" htmlFor="order-status">
           {isHy ? 'Կարգավիճակ' : 'Status'}
@@ -100,7 +98,7 @@ export default function Orders() {
           <option value="">{isHy ? 'Բոլոր կարգավիճակները' : 'All statuses'}</option>
           {STATUSES.map((value) => (
             <option key={value} value={value}>
-              {value.replace(/_/g, ' ')}
+              {statusLabel(value, locale)}
             </option>
           ))}
         </select>
@@ -134,9 +132,7 @@ export default function Orders() {
             </td>
             <td className="meta">{formatDateTime(order.createdAt, locale)}</td>
             <td className="meta">
-              {order.paymentProvider}
-              <span className="slash">·</span>
-              {order.paymentStatus}
+              {paymentLabel(order, isHy)}
             </td>
             <td>
               <StatusPill status={order.status} locale={locale} />
@@ -158,7 +154,7 @@ export default function Orders() {
               </div>
               <div>
                 <dt>{isHy ? 'Վճարում' : 'Payment'}</dt>
-                <dd>{order.paymentStatus}</dd>
+                <dd>{paymentLabel(order, isHy)}</dd>
               </div>
               <div>
                 <dt>{isHy ? 'Գումար' : 'Total'}</dt>

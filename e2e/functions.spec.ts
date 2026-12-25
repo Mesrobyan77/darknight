@@ -1,0 +1,259 @@
+import { expect as base, test, type Page } from '@playwright/test'
+import { addDesignToCart, adminLogin, useEnglish, watchErrors } from './helpers'
+
+/** What the buttons really do, from a new customer to a delivered order. Changes the local shop. */
+test.describe.configure({ mode: 'serial', timeout: 120_000 })
+const expect = base.configure({ timeout: 20_000 })
+
+const stamp = Date.now()
+const CUSTOMER = { email: 'e2e-' + stamp + '@example.com', password: 'Testing' + (stamp % 10_000) + 'a', next: 'Changed' + (stamp % 10_000) + 'b' }
+
+let shop: Page
+let admin: Page
+let problems: string[][] = []
+let orderNumber = ''
+let token = ''
+
+test.beforeAll(async ({ browser }) => {
+  shop = await browser.newPage()
+  admin = await browser.newPage()
+  await useEnglish(shop)
+  problems = [watchErrors(shop), watchErrors(admin)]
+})
+test.afterAll(async () => {
+  await shop.close()
+  await admin.close()
+  expect(problems.flat()).toEqual([])
+})
+
+const field = (page: Page, name: string | RegExp) => page.locator('.field', { hasText: name }).locator('input, select, textarea').first()
+const signIn = async (password: string) => {
+  await shop.goto('/login')
+  await shop.locator('input[type=email]').fill(CUSTOMER.email)
+  await shop.locator('input[type=password]').fill(password)
+  await shop.locator('form.auth button[type=submit]').click()
+}
+const putTextOn = async (text: string) => {
+  await shop.goto('/studio/apex-t-shirt')
+  await shop.getByRole('tab', { name: 'TEXT' }).click()
+  await shop.locator('.studio textarea').first().fill(text)
+  await shop.getByRole('button', { name: 'Add text' }).click()
+  await expect(shop.locator('.stage__area')).toHaveAttribute('data-empty', 'false')
+}
+
+test('a customer registers; a weak password is refused with words', async () => {
+  await shop.goto('/register')
+  await shop.locator('input[autocomplete="given-name"]').fill('Test')
+  await shop.locator('input[autocomplete="family-name"]').fill('Customer')
+  await shop.locator('input[type=email]').fill(CUSTOMER.email)
+  await shop.locator('input[type=password]').fill('short')
+  await shop.locator('form.auth button[type=submit]').click()
+  await expect(shop.getByRole('alert').first()).toBeVisible()
+  await expect(shop).toHaveURL(/\/register$/)
+  await shop.locator('input[type=password]').fill(CUSTOMER.password)
+  await shop.locator('form.auth button[type=submit]').click()
+  await expect(shop).toHaveURL(/\/account$/)
+  await expect(shop.locator('.account__head')).toContainText('Test Customer')
+})
+
+test('the profile keeps a changed name and phone', async () => {
+  await shop.goto('/account/profile')
+  await field(shop, /^First name/i).fill('Changed')
+  await shop.locator('form input[type=tel]').fill('077123456')
+  await shop.locator('form button[type=submit]').first().click()
+  await expect(shop.getByText('Saved', { exact: true }).first()).toBeVisible()
+  await shop.reload()
+  await expect(field(shop, /^First name/i)).toHaveValue('Changed')
+  await expect(shop.locator('form input[type=tel]')).toHaveValue(/77.?12.?34.?56/)
+})
+
+test('a design is saved, opened again, copied and deleted', async () => {
+  await putTextOn('Keep me')
+  await shop.getByRole('button', { name: 'Save', exact: true }).click()
+  await shop.waitForTimeout(1500)
+  await shop.goto('/account/designs')
+  const cards = shop.locator('.design-card')
+  await expect(cards).toHaveCount(1)
+  await cards.first().locator('a.btn').click()
+  await expect(shop).toHaveURL(/\/studio\/design\//)
+  await shop.getByRole('tab', { name: 'Layers' }).click()
+  await expect(shop.locator('.studio__left').getByText('Keep me').first()).toBeVisible()
+  await shop.goto('/account/designs')
+  await cards.first().locator('button').first().click()
+  await expect(cards).toHaveCount(2)
+  await cards.first().locator('.btn--danger').click()
+  await shop.getByRole('button', { name: 'Delete', exact: true }).last().click()
+  await expect(cards).toHaveCount(1)
+})
+
+test('the bag: more, fewer, away, and it survives a reload', async () => {
+  await putTextOn('In the bag')
+  await addDesignToCart(shop)
+  await expect(shop).toHaveURL(/\/cart$/)
+  const total = async () => Number((await shop.locator('.summary').innerText()).match(/Total[^\d]*([\d,]+)/i)?.[1].replace(/,/g, ''))
+  const one = await total()
+  expect(one).toBeGreaterThan(0)
+  await shop.getByRole('button', { name: 'Increase' }).click()
+  await expect.poll(total).toBeGreaterThan(one)
+  await shop.reload()
+  await expect.poll(total).toBeGreaterThan(one)
+  await shop.getByRole('button', { name: 'Decrease' }).click()
+  await expect.poll(total).toBe(one)
+  await shop.getByRole('button', { name: /remove/i }).first().click()
+  await expect(shop.getByRole('button', { name: 'Increase' })).toHaveCount(0)
+})
+
+test('a ready-made product goes into the bag only with a size', async () => {
+  await shop.goto('/product/apex-t-shirt')
+  const add = shop.locator('.pdp__sticky .btn').first()
+  await expect(add).toBeDisabled()
+  await shop.locator('.pdp__size:enabled').first().click()
+  await expect(add).toBeEnabled()
+  await add.click()
+  await expect(shop.getByText('Added to cart').first()).toBeVisible()
+  await shop.goto('/cart')
+  await expect(shop.getByRole('button', { name: 'Increase' })).toHaveCount(1)
+  await shop.getByRole('button', { name: /remove/i }).first().click()
+  await expect(shop.getByRole('button', { name: 'Increase' })).toHaveCount(0)
+})
+
+const order = async (text: string) => {
+  await putTextOn(text)
+  await addDesignToCart(shop)
+  await shop.goto('/checkout')
+  const first = shop.locator('input[autocomplete="given-name"]')
+  await expect(first).toBeVisible()
+  await first.fill('Test')
+  await shop.locator('input[autocomplete="family-name"]').fill('Customer')
+  await shop.locator('input[type=tel]').fill('077123456')
+  await field(shop, /^Street/i).fill('Abovyan')
+  await field(shop, /^Building/i).fill('1')
+  await shop.getByRole('button', { name: /place order|confirm order/i }).first().click()
+  await expect(shop).toHaveURL(/\/checkout\/complete/)
+  return new URL(shop.url()).searchParams
+}
+
+test('an order can be cancelled by the customer, after being asked', async () => {
+  await order('Cancel me')
+  await shop.goto('/account/orders')
+  await shop.locator('.order-row').first().click()
+  await shop.getByRole('button', { name: 'Cancel order' }).click()
+  await shop.getByRole('button', { name: 'Keep order' }).click()
+  await expect(shop.getByRole('button', { name: 'Cancel order' })).toBeVisible()
+  await shop.getByRole('button', { name: 'Cancel order' }).click()
+  await shop.getByRole('button', { name: 'Cancel order' }).last().click()
+  await expect(shop.getByText('Order cancelled').first()).toBeVisible()
+  await expect(shop.getByRole('button', { name: 'Cancel order' })).toHaveCount(0)
+})
+
+test('an order is tracked by its code; a wrong code says so', async () => {
+  token = (await order('Deliver me')).get('token')!
+  await shop.goto('/track')
+  await shop.locator('main form button[type=submit]').click()
+  await expect(shop.getByRole('alert')).toContainText('Enter the link or the code first')
+  await shop.getByLabel('Tracking code').fill('no-such-code')
+  await shop.locator('main form button[type=submit]').click()
+  await expect(shop).toHaveURL(/\/track\/no-such-code$/)
+  await expect(shop.locator('main')).toContainText(/not found|could not|no order/i)
+  await shop.goto('/track')
+  await shop.getByLabel('Tracking code').fill('https://example.com/track/' + token)
+  await shop.locator('main form button[type=submit]').click()
+  await expect(shop.locator('main')).toContainText(/apex/i)
+  orderNumber = (await shop.locator('main').innerText()).match(/DN-[\w-]+/)?.[0] ?? ''
+  expect(orderNumber).not.toBe('')
+})
+
+test('admin: the order is found, noted and taken all the way to delivered', async () => {
+  await adminLogin(admin)
+  await admin.goto('/admin/orders')
+  await admin.getByPlaceholder('Order number, phone, email...').fill(orderNumber)
+  await admin.getByRole('button', { name: 'Search', exact: true }).click()
+  await expect(admin).toHaveURL(/search=/)
+  await admin.getByRole('link', { name: new RegExp(orderNumber) }).first().click()
+  await expect(admin).toHaveURL(/\/admin\/orders\/\w+/)
+  const url = admin.url()
+
+  const note = admin.getByPlaceholder('Visible to staff only')
+  await note.fill('Call before noon')
+  await note.blur()
+  await expect(admin.getByText('Note saved').first()).toBeVisible()
+  await admin.reload()
+  await expect(note).toHaveValue('Call before noon')
+
+  const steps = [/^confirmed/i, /^in production/i, /^printing/i, /^quality/i, /^ready/i, /^shipped/i, /^delivered/i]
+  for (const step of steps) {
+    const saved = admin.waitForResponse((r) => r.url().endsWith('/status') && r.request().method() === 'PATCH')
+    await admin.locator('main').getByRole('button', { name: step }).first().click()
+    expect((await saved).ok(), String(step)).toBe(true)
+    await expect(admin.locator('main').getByRole('button', { name: step })).toHaveCount(0)
+  }
+  expect(admin.url()).toBe(url)
+  await shop.goto('/track/' + token)
+  await expect(shop.locator('main')).toContainText(/delivered/i)
+})
+
+test('admin: a printing job changes stage and takes a note', async () => {
+  await order('Print me')
+  await admin.goto('/admin/production')
+  await admin.locator('main a[href^="/admin/production/"]').first().click()
+  await expect(admin).toHaveURL(/\/admin\/production\/\w+/)
+  await admin.getByPlaceholder('Add a note...').fill('Use the white film ' + stamp)
+  await admin.getByRole('button', { name: 'Add', exact: true }).click()
+  await expect(admin.getByText('Use the white film ' + stamp)).toBeVisible()
+  const stage = admin.locator('main .chip[aria-pressed=false]').first()
+  const saved = admin.waitForResponse((r) => r.url().endsWith('/stage') && r.request().method() === 'PATCH')
+  await stage.click()
+  expect((await saved).ok()).toBe(true)
+  await expect(admin.getByText('Stage updated').first()).toBeVisible()
+})
+
+test('admin: stock is changed and stays; customers are found by address', async () => {
+  await admin.goto('/admin/inventory')
+  const stock = admin.getByLabel(/^Stock for/).first()
+  const before = Number(await stock.inputValue())
+  for (const value of [before + 3, before]) {
+    await stock.fill(String(value))
+    await stock.press('Enter')
+    await stock.blur()
+    await expect(admin.getByText('Stock updated').first()).toBeVisible()
+    await admin.reload()
+    await expect(stock).toHaveValue(String(value))
+  }
+  await admin.getByRole('button', { name: 'Low stock only' }).click()
+  await expect(admin).toHaveURL(/lowOnly=true/)
+  await admin.goto('/admin/customers')
+  await admin.getByPlaceholder('Name, email...').fill(CUSTOMER.email)
+  await admin.getByPlaceholder('Name, email...').press('Enter')
+  await expect(admin.locator('main')).toContainText(CUSTOMER.email)
+  await expect(admin.locator('main')).toContainText('1 customers')
+})
+
+test('the shop is sorted, searched by audience and shown in the other language', async () => {
+  await shop.goto('/shop')
+  const prices = () => shop.locator('.shop__grid .card').evaluateAll((cards) => cards.map((c) => Number((c.textContent!.match(/([\d,]+)\s*AMD/) ?? [])[1]?.replace(/,/g, ''))).filter(Boolean))
+  const sort = shop.locator('.shop__toolbar select')
+  const values = await sort.locator('option').evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value))
+  const cheap = values.find((v) => /asc/i.test(v) && /price/i.test(v))!
+  await sort.selectOption(cheap)
+  await expect(shop).toHaveURL(/sort=/)
+  await shop.waitForTimeout(800)
+  const list = await prices()
+  expect(list.length).toBeGreaterThan(1)
+  expect(list).toEqual([...list].sort((a, b) => a - b))
+})
+
+test('the password is changed: the old one stops working, the new one works', async () => {
+  await shop.goto('/account/profile')
+  await shop.locator('input[autocomplete="current-password"]').fill(CUSTOMER.password)
+  await shop.locator('input[autocomplete="new-password"]').fill(CUSTOMER.next)
+  await shop.getByRole('button', { name: 'Change password' }).click()
+  await expect(shop.getByText('Password changed').first()).toBeVisible()
+  await signIn(CUSTOMER.password)
+  await expect(shop.getByRole('alert').first()).toBeVisible()
+  await signIn(CUSTOMER.next)
+  await expect(shop).toHaveURL(/\/account/)
+  await shop.locator('.account__head button').click()
+  await expect(shop).toHaveURL(/\/$/)
+  await shop.goto('/account')
+  await expect(shop).toHaveURL(/\/login$/)
+})

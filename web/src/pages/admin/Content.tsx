@@ -107,7 +107,7 @@ export default function Content() {
         </div>
         <div className="chart-card__body grid gap-5">
           {c.hero.map((s, i) => (
-            <Row key={i} name={'hero-' + i} onRemove={() => upd('hero', c.hero.filter((_, j) => j !== i))} onUp={() => upd('hero', move(c.hero, i, Math.max(0, i - 1)))} onDown={() => upd('hero', move(c.hero, i, Math.min(c.hero.length - 1, i + 1)))}>
+            <Row first={i === 0} last={i === c.hero.length - 1} key={i} name={'hero-' + i} onRemove={() => upd('hero', c.hero.filter((_, j) => j !== i))} onUp={() => upd('hero', move(c.hero, i, Math.max(0, i - 1)))} onDown={() => upd('hero', move(c.hero, i, Math.min(c.hero.length - 1, i + 1)))}>
               <ImageField label={T('Նկար', 'Image')} value={s.image} onChange={(v) => upd('hero', c.hero.map((x, j) => (j === i ? { ...x, image: v } : x)))} />
               <LField label={T('Գլխավոր տեքստ', 'Title')} value={s.title} onChange={(v) => upd('hero', c.hero.map((x, j) => (j === i ? { ...x, title: v } : x)))} />
               <LField label={T('Նկարագրություն', 'Subtitle')} rows={2} value={s.subtitle} onChange={(v) => upd('hero', c.hero.map((x, j) => (j === i ? { ...x, subtitle: v } : x)))} />
@@ -124,7 +124,7 @@ export default function Content() {
         </div>
         <div className="chart-card__body grid gap-5">
           {c.tiles.map((t, i) => (
-            <Row key={i} name={'tile-' + i} onRemove={() => upd('tiles', c.tiles.filter((_, j) => j !== i))} onUp={() => upd('tiles', move(c.tiles, i, Math.max(0, i - 1)))} onDown={() => upd('tiles', move(c.tiles, i, Math.min(c.tiles.length - 1, i + 1)))}>
+            <Row first={i === 0} last={i === c.tiles.length - 1} key={i} name={'tile-' + i} onRemove={() => upd('tiles', c.tiles.filter((_, j) => j !== i))} onUp={() => upd('tiles', move(c.tiles, i, Math.max(0, i - 1)))} onDown={() => upd('tiles', move(c.tiles, i, Math.min(c.tiles.length - 1, i + 1)))}>
               <ImageField label={T('Նկար', 'Image')} value={t.image} onChange={(v) => upd('tiles', c.tiles.map((x, j) => (j === i ? { ...x, image: v } : x)))} />
               <LField label={T('Անվանում', 'Title')} value={t.title} onChange={(v) => upd('tiles', c.tiles.map((x, j) => (j === i ? { ...x, title: v } : x)))} />
               <Text label={T('Հղում', 'Link')} value={t.link} onChange={(v) => upd('tiles', c.tiles.map((x, j) => (j === i ? { ...x, link: v } : x)))} />
@@ -141,7 +141,7 @@ export default function Content() {
           </div>
           <div className="chart-card__body grid gap-5">
             {c[key].map((item, i) => (
-              <Row key={i} name={key + '-' + i} onRemove={() => upd(key, c[key].filter((_, j) => j !== i))} onUp={() => upd(key, move(c[key], i, Math.max(0, i - 1)))} onDown={() => upd(key, move(c[key], i, Math.min(c[key].length - 1, i + 1)))}>
+              <Row first={i === 0} last={i === c[key].length - 1} key={i} name={key + '-' + i} onRemove={() => upd(key, c[key].filter((_, j) => j !== i))} onUp={() => upd(key, move(c[key], i, Math.max(0, i - 1)))} onDown={() => upd(key, move(c[key], i, Math.min(c[key].length - 1, i + 1)))}>
                 <LField label={T('Վերնագիր', 'Title')} value={item.title} onChange={(v) => upd(key, c[key].map((x, j) => (j === i ? { ...x, title: v } : x)))} />
                 <LField label={T('Տեքստ', 'Text')} rows={2} value={item.text} onChange={(v) => upd(key, c[key].map((x, j) => (j === i ? { ...x, text: v } : x)))} />
               </Row>
@@ -180,7 +180,7 @@ export default function Content() {
         </div>
         <div className="chart-card__body grid gap-5">
           {c.pages.map((p, i) => (
-            <Row key={i} name={'page-' + i} onRemove={() => upd('pages', c.pages.filter((_, j) => j !== i))} onUp={() => upd('pages', move(c.pages, i, Math.max(0, i - 1)))} onDown={() => upd('pages', move(c.pages, i, Math.min(c.pages.length - 1, i + 1)))}>
+            <Row first={i === 0} last={i === c.pages.length - 1} key={i} name={'page-' + i} onRemove={() => upd('pages', c.pages.filter((_, j) => j !== i))} onUp={() => upd('pages', move(c.pages, i, Math.max(0, i - 1)))} onDown={() => upd('pages', move(c.pages, i, Math.min(c.pages.length - 1, i + 1)))}>
               <div className="field-grid field-grid--2">
                 <Text label={T('Հասցե (slug) → /p/…', 'Slug → /p/…')} value={p.slug} onChange={(v) => upd('pages', c.pages.map((x, j) => (j === i ? { ...x, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, '-') } : x)))} />
                 <label className="check" style={{ alignSelf: 'end' }}>

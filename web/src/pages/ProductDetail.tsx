@@ -68,6 +68,7 @@ export default function ProductDetail() {
     queryFn: () => api.get<{ methods: DeliveryOption[]; quantityTiers?: QuantityTier[] }>('/settings/delivery'),
   })
   const printed = printQuote.data?.quote
+  const backPrint = product?.customization.pricingRules?.backPrint ?? 0
 
   const addToCart = useMutation({
     mutationFn: () =>
@@ -221,6 +222,12 @@ export default function ProductDetail() {
                 {formatPrice(printed.unitGarmentPrice, locale)} + {isHy ? 'տպագրություն ' : 'print '}
                 {formatPrice(printed.unitPrintPrice, locale)}
               </p>
+              {backPrint > 0 && product.customization.sides.includes('BACK') && (
+                <p className="field__hint" data-testid="back-price">
+                  {isHy ? 'Հետևում էլ տպելու համար՝ +' : 'To print the back as well: +'}
+                  {formatPrice(backPrint, locale)}
+                </p>
+              )}
               <DeliveryPrices methods={delivery.data?.methods} total={printed.lineTotal} />
             </div>
           )}

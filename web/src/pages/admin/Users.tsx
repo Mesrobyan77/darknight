@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../../lib/api'
 import { adminError } from '../../lib/adminError'
+import { permissionLabel, roleLabel } from '../../lib/adminLabels'
 import { useI18n } from '../../lib/i18n'
 import { formatDateTime } from '../../lib/format'
 import { useAuthStore } from '../../store/auth'
@@ -78,7 +79,7 @@ export default function Users() {
                   </p>
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className={'badge ' + (user.role === 'ADMIN' ? 'badge--solid' : '')}>{user.role}</span>
+                  <span className={'badge ' + (user.role === 'ADMIN' ? 'badge--solid' : '')}>{roleLabel(user.role, isHy)}</span>
                   <span className={'badge ' + (user.isActive ? 'badge--ok' : 'badge--danger')}>
                     {user.isActive ? (isHy ? 'Ակտիվ' : 'Active') : isHy ? 'Անակտիվ' : 'Disabled'}
                   </span>
@@ -95,9 +96,9 @@ export default function Users() {
                       disabled={isSelf || update.isPending}
                       onChange={(event) => update.mutate({ id: user.id, patch: { role: event.target.value } })}
                     >
-                      <option value="MANAGER">MANAGER</option>
-                      <option value="ADMIN">ADMIN</option>
-                      <option value="CUSTOMER">CUSTOMER</option>
+                      <option value="MANAGER">{roleLabel('MANAGER', isHy)}</option>
+                      <option value="ADMIN">{roleLabel('ADMIN', isHy)}</option>
+                      <option value="CUSTOMER">{roleLabel('CUSTOMER', isHy)}</option>
                     </select>
                   </label>
 
@@ -144,7 +145,7 @@ export default function Users() {
                             })
                           }
                         >
-                          {permission}
+                          {permissionLabel(permission, isHy)}
                         </button>
                       )
                     })}

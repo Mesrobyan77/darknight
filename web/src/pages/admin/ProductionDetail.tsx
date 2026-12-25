@@ -4,13 +4,15 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../../lib/api'
 import { exportStatus, formatLabel, formatNotice, saveExport, sideLabel } from '../../lib/exportFile'
+import { stageLabel } from '../../lib/adminLabels'
 import { useI18n } from '../../lib/i18n'
 import { formatBytes, formatDateTime } from '../../lib/format'
 import { toast } from '../../store/toast'
 import type { ExportJobView } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
+import FileChecks from '../../components/admin/FileChecks'
 import { useAdminPage } from './AdminLayout'
-import { IconAlert, IconArrowLeft, IconCheck, IconDownload, IconRotate } from '../../components/ui/Icons'
+import { IconAlert, IconArrowLeft, IconDownload, IconRotate } from '../../components/ui/Icons'
 
 type Stage = 'NEW' | 'CONFIRMED' | 'PRINTING' | 'QUALITY_CHECK' | 'READY' | 'SHIPPED'
 
@@ -124,7 +126,7 @@ export default function ProductionDetail() {
               onClick={() => setStage.mutate(stage)}
               disabled={setStage.isPending}
             >
-              {stage.replace(/_/g, ' ')}
+              {stageLabel(stage, isHy)}
             </button>
           ))}
         </div>
@@ -158,7 +160,7 @@ export default function ProductionDetail() {
 
             {job.sides.map((side) => (
               <p key={side.side} className="notice notice--info">
-                <strong>{side.side}</strong>
+                <strong>{sideLabel(side.side, isHy)}</strong>
                 <span className="slash">·</span>
                 {Math.round(side.widthMm)} × {Math.round(side.heightMm)} mm @ {side.dpi} DPI
                 <span className="slash">·</span>
@@ -297,17 +299,7 @@ export default function ProductionDetail() {
                 </span>
               )}
 
-              {exportJob.validation && (
-                <ul className="check-list mt-2 basis-full">
-                  {exportJob.validation.checks.map((check) => (
-                    <li key={check.id} data-passed={check.passed}>
-                      {check.passed ? <IconCheck size={13} /> : <IconAlert size={13} />}
-                      {check.label}
-                      {check.detail && <span className="meta ml-1">{check.detail}</span>}
-                    </li>
-                  ))}
-                </ul>
-              )}
+              {exportJob.validation && <FileChecks validation={exportJob.validation} />}
             </div>
           ))}
 

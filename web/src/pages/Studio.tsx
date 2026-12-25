@@ -524,7 +524,7 @@ export default function Studio() {
           <button type="button" onClick={() => store.setZoom(zoom + 0.15)} aria-label={t('studio.zoom') + ' +'}>
             <IconPlus size={15} />
           </button>
-          <button type="button" onClick={() => store.setZoom(1)} aria-label={t('studio.reset')}>
+          <button type="button" onClick={() => store.setZoom(1)} disabled={zoom === 1} aria-label={t('studio.reset')}>
             {Math.round(zoom * 100)}
           </button>
           <button type="button" onClick={() => store.setZoom(zoom - 0.15)} aria-label={t('studio.zoom') + ' -'}>
@@ -667,10 +667,13 @@ function PurchaseBar({
   const { t, locale, isHy } = useI18n()
   const quantity = useEditorStore((s) => s.quantity)
 
+  // On a computer the options are already in view, so the price is only words there.
+  const Price = onOpenOptions ? 'button' : 'div'
+
   return (
     <div className="purchase">
-      <button
-        type="button"
+      <Price
+        type={onOpenOptions && 'button'}
         className="purchase__price text-left"
         onClick={onOpenOptions}
         title={breakdown?.map((line) => (isHy ? line.labelHy : line.label) + ': ' + line.amount).join('\n')}
@@ -685,7 +688,7 @@ function PurchaseBar({
               ? 'ներառյալ տպագրությունը'
               : 'incl. printing'}
         </span>
-      </button>
+      </Price>
 
       <button
         type="button"

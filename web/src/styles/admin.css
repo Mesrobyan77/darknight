@@ -563,6 +563,25 @@
   gap: var(--space-2);
 }
 
+.file-checks {
+  flex-basis: 100%;
+  margin-top: var(--space-2);
+}
+
+.file-checks summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+  font-size: var(--step--1);
+  cursor: pointer;
+  color: var(--danger);
+}
+
+.file-checks summary[data-passed='true'] {
+  color: var(--ok);
+}
+
 .check-list {
   display: grid;
   gap: var(--space-1);

@@ -84,10 +84,7 @@ export default function Inventory() {
   return (
     <>
       <Toolbar>
-        <SearchInput value={search} onChange={setSearch} placeholder={isHy ? 'SKU կամ ապրանք...' : 'SKU or product...'} />
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setParam('search', search.trim())}>
-          {isHy ? 'Որոնել' : 'Search'}
-        </button>
+        <SearchInput value={search} onChange={setSearch} onSearch={(text) => setParam('search', text)} placeholder={isHy ? 'SKU կամ ապրանք...' : 'SKU or product...'} />
         <button
           type="button"
           className="chip"

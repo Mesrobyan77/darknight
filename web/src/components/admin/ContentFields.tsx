@@ -41,13 +41,13 @@ export function move<T>(list: T[], index: number, to: number): T[] {
   return next
 }
 
-export function Row({ children, onRemove, onUp, onDown, name }: { children: ReactNode; onRemove: () => void; onUp: () => void; onDown: () => void; name: string }) {
+export function Row({ children, onRemove, onUp, onDown, name, first, last }: { children: ReactNode; onRemove: () => void; onUp: () => void; onDown: () => void; name: string; first?: boolean; last?: boolean }) {
   const { isHy } = useI18n()
   return (
     <div className="grid gap-3 border-b border-line-faint pb-4 last:border-0" data-testid={name}>
       <div className="flex gap-2 justify-end">
-        <button type="button" className="btn btn--sm" onClick={onUp} aria-label={isHy ? 'Տեղափոխել վերև' : 'Move up'}>↑</button>
-        <button type="button" className="btn btn--sm" onClick={onDown} aria-label={isHy ? 'Տեղափոխել ներքև' : 'Move down'}>↓</button>
+        <button type="button" className="btn btn--sm" disabled={first} onClick={onUp} aria-label={isHy ? 'Տեղափոխել վերև' : 'Move up'}>↑</button>
+        <button type="button" className="btn btn--sm" disabled={last} onClick={onDown} aria-label={isHy ? 'Տեղափոխել ներքև' : 'Move down'}>↓</button>
         <button type="button" className="btn btn--sm" onClick={onRemove}>{isHy ? 'Ջնջել' : 'REMOVE'}</button>
       </div>
       {children}

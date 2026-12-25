@@ -127,9 +127,18 @@
   background: var(--bg);
   display: flex;
   flex-direction: column;
-  padding-top: calc(var(--safe-top) + var(--header-h));
+  padding-top: var(--safe-top);
   padding-bottom: calc(var(--safe-bottom) + var(--space-6));
   overflow-y: auto;
+}
+
+.menu__head {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+  min-height: var(--header-h);
+  padding-inline: var(--gutter);
 }
 
 .menu__list {

@@ -5,12 +5,14 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../lib/api'
 import Originals, { type OriginalFile } from '../../components/admin/Originals'
 import { exportStatus, formatLabel, formatNotice, saveExport, sideLabel } from '../../lib/exportFile'
+import { deliveryLabel, paymentLabel } from '../../lib/adminLabels'
 import { useI18n } from '../../lib/i18n'
 import { formatBytes, formatDateTime, formatPhone, formatPrice } from '../../lib/format'
 import { toast } from '../../store/toast'
 import type { ExportJobView, OrderStatus } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import { StatusPill, statusLabel } from '../../components/account/OrderStatus'
+import FileChecks from '../../components/admin/FileChecks'
 import { useAdminPage } from './AdminLayout'
 import { IconAlert, IconArrowLeft, IconCheck, IconDownload, IconRotate } from '../../components/ui/Icons'
 
@@ -238,7 +240,7 @@ export default function OrderDetail() {
                     </div>
                     {Object.entries(item.design.printAreas).map(([side, area]) => (
                       <div key={side}>
-                        <dt>{side}</dt>
+                        <dt>{sideLabel(side, isHy)}</dt>
                         <dd>
                           {Math.round(area.widthMm)} × {Math.round(area.heightMm)} mm
                         </dd>
@@ -346,17 +348,7 @@ export default function OrderDetail() {
                           </span>
                         )}
 
-                        {job.validation && (
-                          <ul className="check-list mt-2 basis-full">
-                            {job.validation.checks.map((check) => (
-                              <li key={check.id} data-passed={check.passed}>
-                                {check.passed ? <IconCheck size={13} /> : <IconAlert size={13} />}
-                                {check.label}
-                                {check.detail && <span className="meta ml-1">{check.detail}</span>}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
+                        {job.validation && <FileChecks validation={job.validation} />}
                       </div>
                     ))}
                   </div>
@@ -387,7 +379,7 @@ export default function OrderDetail() {
             )}
             {address && <p className="text-ink-secondary">{address}</p>}
             <p className="meta">
-              {String(order.delivery.method)}
+              {deliveryLabel(String(order.delivery.method), isHy)}
               {order.delivery.instructions ? ' — ' + order.delivery.instructions : ''}
             </p>
             {order.customerNote && (
@@ -429,9 +421,7 @@ export default function OrderDetail() {
               </div>
             </div>
             <p className="meta mt-3">
-              {order.paymentProvider}
-              <span className="slash">·</span>
-              {order.paymentStatus}
+              {paymentLabel(order, isHy)}
             </p>
           </div>
         </div>

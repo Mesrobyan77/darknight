@@ -1,7 +1,7 @@
 # Start here: DARKNIGHT.AM
 
 For any person or AI agent taking over this project. Read this file first; it says what is true now.
-Last checked: 25 December 2026. When something here stops being true, change it in the same commit.
+Last checked: 26 December 2026. When something here stops being true, change it in the same commit.
 
 ## What it is
 
@@ -69,6 +69,8 @@ npm run test:e2e        # browser tests; E2E_URL=http://localhost:4000 tests the
 npm run e2e             # the whole order pipeline against the API, 62 checks
 ```
 
+- `e2e/functions.spec.ts` walks one customer and the admin from registration to a delivered order. `e2e/clicks.spec.ts` presses every button and follows every link on every page; it refuses all changes, takes about 8 minutes and is best run alone: `npx playwright test clicks --project=desktop --workers=4`. `CLICKS_LOG=1` prints each press.
+- On a busy computer tests fail on time limits. Run a failed one again alone before believing it.
 - There are no unit tests; `npm test` finds nothing.
 - Sign-in is limited to 20 tries per 15 minutes per server process: restart the API if tests get 429.
 - Never run `admin-manage` or `admin.spec` beside other tests: they hide products and switch settings for a moment.
@@ -87,6 +89,7 @@ npm run e2e             # the whole order pipeline against the API, 62 checks
 | Drawings and ready designs | `web/src/lib/art.ts` (ready designs can also be added in the admin) |
 | Site texts, sections, menus | Admin → Content; defaults in `server/src/modules/content/content.defaults.ts` |
 | Prices | `server/src/services/pricing.service.ts` (the server decides, the browser only shows) |
+| Armenian words for the admin's codes (statuses, stages, payment, permissions) | `web/src/lib/adminLabels.ts`; order statuses in `web/src/components/account/OrderStatus.tsx` |
 | Print files | `server/src/exports/`: `reconstruct.ts` rebuilds the design, `fontLoader.ts` turns text into outlines, `adapters/` write PNG, SVG, PDF |
 | Admin API, staff accounts | `server/src/modules/admin/` |
 | Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, keep-awake ping) |
@@ -118,6 +121,10 @@ Waiting for the owner:
 - Photographs of real printed orders and of a black shirt.
 - A domain name, if wanted. After adding it in Render, set `PUBLIC_BASE_URL` and `CORS_ORIGINS`.
 - Online payment: contracts and keys from Idram, Telcell or ArCa. Without keys they refuse payment on purpose.
+
+Asked for by the synthetic panels of 25 December 2026 (20 customers, 5 staff; `outputs/2026-12-25/`), not built:
+- A table of orders for the accountant, by dates. If built: UTF-8 with BOM, and cells that start with `= + - @` made harmless (phones start with `+`).
+- Saving Admin → Content section by section, with a preview; search in Designs; paying by transfer with an invoice for companies.
 
 Known limits:
 - Typing a word on the home page replaces a picture chosen there; both together are possible in the studio.

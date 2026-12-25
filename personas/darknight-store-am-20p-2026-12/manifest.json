@@ -1,0 +1,39 @@
+{
+  "survey_id": "darknight-store-am-20p-2026-12",
+  "topic": "Custom print clothing online store in Armenia",
+  "category": "Custom Print Clothing / Online Design Studio",
+  "market": "Armenia",
+  "generation_mode": "topic-only",
+  "diversity_dimensions": [
+    "tech_comfort",
+    "age",
+    "purchase_goal",
+    "price_sensitivity",
+    "order_type",
+    "region"
+  ],
+  "total_personas": 20,
+  "created": "2026-12-25",
+  "persona_files": [
+    "Մարիամ_Գրիգորյան.json",
+    "Տիգրան_Ավետիսյան.json",
+    "Անահիտ_Պողոսյան.json",
+    "Արմեն_Հարությունյան.json",
+    "Լիլիթ_Սարգսյան.json",
+    "Գևորգ_Մկրտչյան.json",
+    "Սուրեն_Հակոբյան.json",
+    "Նարե_Բադալյան.json",
+    "Արփինե_Մելիքյան.json",
+    "Ռուբեն_Գասպարյան.json",
+    "Ռուզաննա_Եղիազարյան.json",
+    "Վահե_Դավթյան.json",
+    "Սիրանուշ_Բաբայան.json",
+    "Դավիթ_Խաչատրյան.json",
+    "Նարինե_Օհանյան.json",
+    "Արտակ_Սիմոնյան.json",
+    "Էլեն_Մարտիրոսյան.json",
+    "Կարեն_Ասատրյան.json",
+    "Հասմիկ_Գալստյան.json",
+    "Սամվել_Հովսեփյան.json"
+  ]
+}

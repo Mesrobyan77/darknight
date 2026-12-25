@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
+import { monthLabel } from '../../lib/adminLabels'
 import { useI18n } from '../../lib/i18n'
 import { formatPrice, formatRelative } from '../../lib/format'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
@@ -20,7 +21,7 @@ interface OverviewData {
 }
 
 interface RevenueSeries {
-  series: Array<{ label: string; revenue: number; orders: number }>
+  series: Array<{ label: string; month: number; revenue: number; orders: number }>
 }
 
 interface ProductStats {
@@ -92,7 +93,7 @@ export default function Overview() {
       <section className="kpis">
         <article className="kpi">
           <div className="kpi__head">
-            <span className="kpi__label">{isHy ? 'Ընդհանուր հասույթ' : 'Total revenue'}</span>
+            <span className="kpi__label">{isHy ? 'Հասույթ՝ առանց չեղարկվածների' : 'Revenue, cancelled left out'}</span>
           </div>
           <span className="kpi__value">{formatPrice(data.revenue.total, locale)}</span>
           <Sparkline data={series.map((point) => point.revenue)} />
@@ -167,7 +168,7 @@ export default function Overview() {
               <div className="skeleton h-60 w-full" />
             ) : (
               <AreaChart
-                data={series.map((point) => ({ label: point.label, value: point.revenue }))}
+                data={series.map((point) => ({ label: monthLabel(point, isHy), value: point.revenue }))}
                 label={isHy ? 'Հասույթն ըստ ամիսների' : 'Revenue by month'}
                 formatValue={(value) => (value >= 1000 ? Math.round(value / 1000) + 'k' : String(value))}
               />

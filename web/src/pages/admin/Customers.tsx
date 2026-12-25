@@ -58,10 +58,7 @@ export default function Customers() {
   return (
     <>
       <Toolbar>
-        <SearchInput value={search} onChange={setSearch} placeholder={isHy ? 'Անուն, էլ. փոստ...' : 'Name, email...'} />
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setParam('search', search.trim())}>
-          {isHy ? 'Որոնել' : 'Search'}
-        </button>
+        <SearchInput value={search} onChange={setSearch} onSearch={(text) => setParam('search', text)} placeholder={isHy ? 'Անուն, էլ. փոստ...' : 'Name, email...'} />
         <span className="meta numeric ml-auto">
           {data.total} {isHy ? 'հաճախորդ' : 'customers'}
         </span>

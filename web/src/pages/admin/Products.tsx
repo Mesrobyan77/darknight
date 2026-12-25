@@ -100,10 +100,7 @@ export default function Products() {
   return (
     <>
       <Toolbar>
-        <SearchInput value={search} onChange={setSearch} placeholder={isHy ? 'Անվանում...' : 'Product name...'} />
-        <button type="button" className="btn btn--ghost btn--sm" onClick={() => setParam('search', search.trim())}>
-          {isHy ? 'Որոնել' : 'Search'}
-        </button>
+        <SearchInput value={search} onChange={setSearch} onSearch={(text) => setParam('search', text)} placeholder={isHy ? 'Անվանում...' : 'Product name...'} />
         <span className="meta numeric ml-auto">
           {data.total} {isHy ? 'ապրանք' : 'products'}
         </span>

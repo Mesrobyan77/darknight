@@ -2,10 +2,10 @@ import { useI18n } from '../../lib/i18n'
 import { useThemeStore, type ThemePreference } from '../../store/theme'
 import { IconMoon, IconSun, IconSystem } from '../ui/Icons'
 
-const THEMES: Array<{ value: ThemePreference; label: string; Icon: typeof IconSun }> = [
-  { value: 'dark', label: 'Dark', Icon: IconMoon },
-  { value: 'light', label: 'Light', Icon: IconSun },
-  { value: 'system', label: 'System', Icon: IconSystem },
+const THEMES: Array<{ value: ThemePreference; label: string; hy: string; Icon: typeof IconSun }> = [
+  { value: 'dark', label: 'Dark', hy: 'Մուգ', Icon: IconMoon },
+  { value: 'light', label: 'Light', hy: 'Բաց', Icon: IconSun },
+  { value: 'system', label: 'System', hy: 'Ինչպես սարքում', Icon: IconSystem },
 ]
 
 /**
@@ -17,18 +17,18 @@ const THEMES: Array<{ value: ThemePreference; label: string; Icon: typeof IconSu
 export function ThemeToggle() {
   const preference = useThemeStore((s) => s.preference)
   const setPreference = useThemeStore((s) => s.setPreference)
-  const { t } = useI18n()
+  const { t, isHy } = useI18n()
 
   return (
     <div className="toggle-group" role="group" aria-label={t('nav.theme')}>
-      {THEMES.map(({ value, label, Icon }) => (
+      {THEMES.map(({ value, label, hy, Icon }) => (
         <button
           key={value}
           type="button"
           onClick={() => setPreference(value)}
           aria-pressed={preference === value}
-          aria-label={label}
-          title={label}
+          aria-label={isHy ? hy : label}
+          title={isHy ? hy : label}
         >
           <Icon size={15} />
         </button>

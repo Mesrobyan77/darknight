@@ -15,7 +15,7 @@ test('phone, Armenian: text to cart, then edit without a duplicate', async ({ pa
   await page.goto('/studio/apex-t-shirt')
   await expect(page.getByTestId('studio-howto')).toBeVisible()
   await inside(page, '.studio__hint')
-  await expect(page.locator('.stage__area-label')).toContainText('Տպիր ցանկացած տեղում')
+  await expect(page.locator('.stage__area-label')).toContainText('Տպիր ուր ուզես')
   await expect(page.locator('.side-switch button')).toHaveCount(2) // front and back
 
   const dock = page.locator('.dock button')
@@ -123,4 +123,14 @@ test('phone, Armenian: own picture to a placed cash order', async ({ page }) => 
   await page.goto('/track/' + new URL(page.url()).searchParams.get('token'))
   await expect(page.locator('main')).toContainText(/apex/i)
   expect(problems).toEqual([])
+})
+
+test('the phone menu opens, closes by its button and by Escape', async ({ page }) => {
+  await page.goto('/')
+  for (const close of [() => page.locator('#main-menu').getByRole('button', { name: 'Փակել' }).click(), () => page.keyboard.press('Escape')]) {
+    await page.getByRole('button', { name: 'Մենյու' }).click()
+    await expect(page.locator('#main-menu')).toBeVisible()
+    await close()
+    await expect(page.locator('#main-menu')).toHaveCount(0)
+  }
 })

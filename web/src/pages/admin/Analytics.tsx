@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
+import { monthLabel } from '../../lib/adminLabels'
 import { useI18n } from '../../lib/i18n'
 import { formatPrice } from '../../lib/format'
 import type { OrderStatus } from '../../lib/types'
@@ -10,7 +11,7 @@ import { statusLabel } from '../../components/account/OrderStatus'
 import { useAdminPage } from './AdminLayout'
 
 interface RevenueSeries {
-  series: Array<{ label: string; revenue: number; orders: number }>
+  series: Array<{ label: string; month: number; revenue: number; orders: number }>
 }
 
 interface ProductStats {
@@ -57,7 +58,7 @@ export default function Analytics() {
         </div>
         <div className="chart-card__body">
           <AreaChart
-            data={series.map((point) => ({ label: point.label, value: point.revenue }))}
+            data={series.map((point) => ({ label: monthLabel(point, isHy), value: point.revenue }))}
             label={isHy ? 'Հասույթն ըստ ամիսների' : 'Revenue by month'}
             height={280}
             formatValue={(value) => (value >= 1000 ? Math.round(value / 1000) + 'k' : String(value))}
@@ -71,7 +72,7 @@ export default function Analytics() {
         </div>
         <div className="chart-card__body">
           <BarChart
-            data={series.map((point) => ({ label: point.label, value: point.orders }))}
+            data={series.map((point) => ({ label: monthLabel(point, isHy), value: point.orders }))}
             label={isHy ? 'Պատվերներն ըստ ամիսների' : 'Orders by month'}
             height={220}
           />
