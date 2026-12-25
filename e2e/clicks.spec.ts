@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ADMIN_EMAIL, ADMIN_PASSWORD } from './helpers'
+import { ADMIN_EMAIL, ADMIN_PASSWORD, addDesignToCart, useEnglish } from './helpers'
 
 /**
  * Presses every button on every page, and every button that appears after that, and follows every
@@ -253,6 +253,52 @@ test.describe('on a phone, in Armenian', () => {
   test('phone: the list and the collections', ({ page }) => run(page, ['/shop', '/collections'], 'hy'))
   test('phone: a product, texts, the bag and signing in', ({ page }) => run(page, ['/product/apex-t-shirt', '/story', '/p/how-to-order', ...REST], 'hy'))
   test('phone: the studio', ({ page }) => run(page, ['/studio', '/studio/apex-t-shirt'], 'hy'))
+})
+
+/** A new customer with one order, one saved design and something in the bag. Gives the order's id. */
+const prepareCustomer = async (page: Page) => {
+  await useEnglish(page)
+  const made = await page.request.post('/api/auth/register', {
+    data: { email: 'clicks-' + Date.now() + Math.floor(Math.random() * 1000) + '@example.com', password: 'Testing2026a', firstName: 'Test', lastName: 'Customer', phone: '077123456' },
+  })
+  expect(made.ok(), await made.text()).toBe(true)
+  const headers = { authorization: 'Bearer ' + (await made.json()).accessToken }
+  const design = async (save: boolean) => {
+    await page.goto('/studio/apex-t-shirt')
+    await page.getByRole('tab', { name: 'TEXT' }).click()
+    await page.locator('.studio textarea').first().fill('Click')
+    await page.getByRole('button', { name: 'Add text' }).click()
+    await expect(page.locator('.stage__area')).toHaveAttribute('data-empty', 'false')
+    if (save) {
+      await page.getByRole('button', { name: 'Save', exact: true }).first().click()
+      await expect(page.getByText(/saved/i).first()).toBeVisible()
+    }
+    await addDesignToCart(page)
+  }
+  await design(true)
+  const order = await page.request.post('/api/orders', {
+    headers,
+    data: {
+      customer: { firstName: 'Test', lastName: 'Customer', phone: '077123456' },
+      delivery: { method: 'YEREVAN', city: 'Yerevan', street: 'Abovyan', building: '1' },
+      paymentProvider: 'CASH',
+    },
+  })
+  expect(order.status(), await order.text()).toBe(201)
+  await design(false)
+  const mine = await (await page.request.get('/api/orders', { headers })).json()
+  return (mine.items ?? mine.orders)[0].id as string
+}
+const asCustomer = async (page: Page, locale: 'en' | 'hy') => {
+  await page.setViewportSize({ width: 1440, height: 900 }) // the preparation uses the wide studio; the page that is tested keeps its own size
+  const id = await prepareCustomer(page)
+  const fresh = await page.context().newPage()
+  await run(fresh, ['/cart', '/checkout', '/account', '/account/orders', '/account/orders/' + id, '/account/designs', '/account/profile'], locale)
+}
+test('customer: a full bag, checkout and the account', ({ page }) => asCustomer(page, 'en'))
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true })
+  test('phone customer: a full bag, checkout and the account', ({ page }) => asCustomer(page, 'hy'))
 })
 
 const ADMIN: Record<string, string[]> = {

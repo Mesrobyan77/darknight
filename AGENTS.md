@@ -69,7 +69,7 @@ npm run test:e2e        # browser tests; E2E_URL=http://localhost:4000 tests the
 npm run e2e             # the whole order pipeline against the API, 62 checks
 ```
 
-- `e2e/functions.spec.ts` walks one customer and the admin from registration to a delivered order. `e2e/clicks.spec.ts` presses every button and follows every link on every page; it refuses all changes, takes about 8 minutes and is best run alone: `npx playwright test clicks --project=desktop --workers=4`. `CLICKS_LOG=1` prints each press.
+- `e2e/functions.spec.ts` walks one customer and the admin from registration to a delivered order. `e2e/clicks.spec.ts` presses the buttons and follows the links on every page, as a visitor, a signed-in customer and an admin (of identical buttons on cards and rows only some are pressed); it refuses all changes, takes about 8 minutes and is best run alone: `npx playwright test clicks --project=desktop --workers=4`. `CLICKS_LOG=1` prints each press.
 - On a busy computer tests fail on time limits. Run a failed one again alone before believing it.
 - There are no unit tests; `npm test` finds nothing.
 - Sign-in is limited to 20 tries per 15 minutes per server process: restart the API if tests get 429.
