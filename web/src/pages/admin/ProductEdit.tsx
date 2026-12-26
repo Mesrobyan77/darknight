@@ -304,7 +304,7 @@ export default function ProductEdit() {
 
             <div className="field-grid field-grid--2">
               <label className="field">
-                <span className="field__label">SLUG</span>
+                <span className="field__label">{isHy ? 'Էջի հասցե (լատինատառ)' : 'SLUG'}</span>
                 <input className="input" required value={form.slug} onChange={(e) => set('slug', slugify(e.target.value))} />
               </label>
               <label className="field">

@@ -164,6 +164,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  min-width: 0;
+  white-space: nowrap;
   margin-top: 2px;
   font-family: var(--font-mono);
   font-size: var(--step--2);
@@ -191,7 +193,7 @@
   background: var(--surface-overlay);
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -672,8 +674,7 @@
 
 .row-card__meta dt {
   font-family: var(--font-mono);
-  font-size: 10px;
-  
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -717,7 +718,18 @@
 .board {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: 1fr;
+  /* Stages stand side by side at every width: where they do not fit the board slides, and the next one peeks in. */
+  grid-auto-flow: column;
+  grid-auto-columns: min(82%, 320px);
+  align-items: start;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  overscroll-behavior-x: contain;
+  padding-bottom: var(--space-3);
+}
+
+.board > * {
+  scroll-snap-align: start;
 }
 
 .board__column {
@@ -725,6 +737,7 @@
   border-radius: var(--radius-2);
   background: var(--surface);
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   min-height: 120px;
 }
@@ -749,6 +762,7 @@
 
 .board__list {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   padding: var(--space-3);
   align-content: start;
@@ -756,6 +770,7 @@
 
 .job {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   padding: var(--space-3);
   border: 1px solid var(--line);
@@ -789,8 +804,7 @@
   align-items: center;
   gap: var(--space-2);
   font-family: var(--font-mono);
-  font-size: 10px;
-  
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -838,8 +852,7 @@
   flex: 1;
   min-width: 140px;
   font-family: var(--font-mono);
-  font-size: 10px;
-  
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -899,7 +912,7 @@
 
 @media (min-width: 768px) {
   .board {
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-columns: minmax(230px, 1fr);
   }
 }
 
@@ -977,7 +990,7 @@
   }
 
   .board {
-    grid-template-columns: repeat(6, 1fr);
+    grid-auto-columns: minmax(230px, 1fr);
   }
 }
 
@@ -1040,8 +1053,7 @@
 .admin-login__foot {
   text-align: center;
   font-family: var(--font-mono);
-  font-size: 10px;
-  
+  font-size: 12px;
   color: var(--text-muted);
   padding-top: var(--space-4);
   border-top: 1px solid var(--line-faint);
@@ -1188,4 +1200,31 @@
 .admin__heading h1 {
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* --- Narrow admin: fingers, not a mouse ------------------------------------ */
+@media (max-width: 1023px) {
+  .admin__main .link.meta,
+  .admin__main dd .link,
+  .admin__main .link.w-fit,
+  .file-checks summary {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (max-width: 639px) {
+  /* The page title already says where this is. */
+  .admin__crumbs > :last-child:not(:first-child) {
+    display: none;
+  }
+
+  .save-bar > .meta {
+    display: none;
+  }
+
+  .save-bar > .btn {
+    width: 100%;
+  }
 }

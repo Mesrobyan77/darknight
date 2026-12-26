@@ -83,6 +83,23 @@
   color: var(--action-fg);
 }
 
+/* A phone's header holds five controls: they get slimmer together, none is squeezed to a sliver. */
+@media (max-width: 479px) {
+  .studio__top { gap: 2px; padding-inline: var(--space-1); }
+  /* There is room for one letter of the name here, so for none. */
+  .studio__title { display: none; }
+  .studio__top .icon-btn { width: 38px; }
+  .studio__top .btn { padding-inline: var(--space-2); margin-inline: auto var(--space-1); }
+  .studio__top .side-switch { margin-inline: auto; }
+  .studio__top .side-switch button { padding-inline: 10px; }
+}
+
+@media (max-width: 374px) {
+  .studio__top .icon-btn { width: 32px; }
+  .studio__top .side-switch button { padding-inline: 6px; }
+  .studio__top .btn { padding-inline: 5px; font-size: 0.8rem; }
+}
+
 /* A dot marks a side that already carries artwork. */
 .side-switch button[data-has-art='true']::after {
   content: '';

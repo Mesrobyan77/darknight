@@ -32,7 +32,7 @@ export function SearchInput({
   return (
     <form
       role="search"
-      className="flex flex-1 items-center gap-2 min-w-[180px]"
+      className="flex w-full items-center gap-2 sm:w-auto sm:min-w-[180px] sm:flex-1"
       onSubmit={(event) => {
         event.preventDefault()
         onSearch(value.trim())

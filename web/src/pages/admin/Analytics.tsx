@@ -138,7 +138,7 @@ export default function Analytics() {
         <section className="chart-card">
           <div className="chart-card__head">
             <h2 className="chart-card__title">{isHy ? 'Անհատական ընդդեմ պատրաստի' : 'Custom vs ready-made'}</h2>
-            <span className="meta numeric">{customShare}% custom</span>
+            <span className="meta numeric">{customShare}% {isHy ? 'անհատական' : 'custom'}</span>
           </div>
           <div className="chart-card__body grid gap-4">
             <div className="job__meter h-2">

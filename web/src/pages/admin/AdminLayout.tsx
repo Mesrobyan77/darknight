@@ -17,7 +17,7 @@ import {
   IconLogout,
   IconMenu,
   IconPencil,
-  IconPrinter,
+  IconEye,
   IconScissors,
   IconSettings,
   IconTag,
@@ -142,7 +142,7 @@ export default function AdminLayout() {
 
           <div className="admin__rail-foot">
             <a href="/" className="btn btn--quiet btn--sm justify-start">
-              <IconPrinter size={15} />
+              <IconEye size={15} />
               {isHy ? 'Դիտել կայքը' : 'View site'}
             </a>
             <button

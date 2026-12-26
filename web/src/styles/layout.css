@@ -70,6 +70,7 @@
 .icon-btn {
   display: grid;
   place-items: center;
+  flex: none;
   width: var(--touch);
   height: var(--touch);
   color: var(--text);

@@ -106,6 +106,7 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 
 ## Easy to break
 
+- Whatever slides over a page and the shade behind it share one layer (`--z-sheet`), the shade first in the page. A shade above its own menu makes it look open and swallow every press. `e2e/phone-fit.spec.ts` presses the whole admin menu on narrow screens.
 - `addGarments` puts each new garment into the shop once, hidden and at zero stock, with the price of the cheapest similar product. Do not switch them on in code: only the owner knows what is on the shelf.
 - All colours and both sides of a new garment share one print box; `tools/garments.mts` keeps them in one frame. A photograph framed differently breaks the print size.
 - A home section added later must be in `DEFAULT_CONTENT.sections`: `getContent` slips it into an arrangement saved earlier.

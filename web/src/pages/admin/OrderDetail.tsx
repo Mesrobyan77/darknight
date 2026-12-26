@@ -223,7 +223,7 @@ export default function OrderDetail() {
                       <dd>{item.design.dpi}</dd>
                     </div>
                     <div>
-                      <dt>{isHy ? 'Դիմաց' : 'Front'}</dt>
+                      <dt>{isHy ? 'Դիմացը' : 'Front'}</dt>
                       <dd>
                         {item.design.printConfiguration.front
                           ? item.design.frontObjects + (isHy ? ' տարր' : ' objects')
@@ -231,7 +231,7 @@ export default function OrderDetail() {
                       </dd>
                     </div>
                     <div>
-                      <dt>{isHy ? 'Հետև' : 'Back'}</dt>
+                      <dt>{isHy ? 'Հետևը' : 'Back'}</dt>
                       <dd>
                         {item.design.printConfiguration.back
                           ? item.design.backObjects + (isHy ? ' տարր' : ' objects')
@@ -240,9 +240,9 @@ export default function OrderDetail() {
                     </div>
                     {Object.entries(item.design.printAreas).map(([side, area]) => (
                       <div key={side}>
-                        <dt>{sideLabel(side, isHy)}</dt>
+                        <dt>{isHy ? (side === 'BACK' ? 'Հետևի չափը' : 'Դիմացի չափը') : side === 'BACK' ? 'Back size' : 'Front size'}</dt>
                         <dd>
-                          {Math.round(area.widthMm)} × {Math.round(area.heightMm)} mm
+                          {Math.round(area.widthMm)} × {Math.round(area.heightMm)} {isHy ? 'մմ' : 'mm'}
                         </dd>
                       </div>
                     ))}

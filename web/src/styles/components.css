@@ -523,6 +523,13 @@
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
+/* The dot stays small, the place a finger may land does not. */
+button.swatch::before {
+  content: '';
+  position: absolute;
+  inset: -9px -5px;
+}
+
 .swatch:hover {
   transform: scale(1.12);
 }

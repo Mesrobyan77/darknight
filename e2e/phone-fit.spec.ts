@@ -59,3 +59,23 @@ for (const width of [390, 876]) {
     await expect(page.locator('.sheet-backdrop')).toHaveCount(0)
   })
 }
+
+for (const width of [320, 390]) {
+  test('the studio header keeps every control whole at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 700 })
+    await page.goto('/studio/apex-t-shirt?template=birthday')
+    await expect(page.locator('.studio__top').getByRole('button', { name: 'Պահպանել' })).toBeVisible()
+    for (const box of await page.locator('.studio__top a, .studio__top button').evaluateAll((all) => all.map((el) => el.getBoundingClientRect().toJSON()))) {
+      expect(box.width).toBeGreaterThanOrEqual(32)
+      expect(box.left).toBeGreaterThanOrEqual(0)
+      expect(box.right).toBeLessThanOrEqual(width)
+    }
+  })
+}
+
+test('the first screen of a phone holds the button that goes on', async ({ page }) => {
+  await page.goto('/')
+  const next = (await page.locator('.hero__actions .btn').first().boundingBox())!
+  const bar = (await page.locator('.bottom-nav').boundingBox())!
+  expect(next.y + next.height).toBeLessThanOrEqual(bar.y)
+})
