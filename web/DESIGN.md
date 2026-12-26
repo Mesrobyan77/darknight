@@ -48,7 +48,7 @@ Buttons, fields and photographs 6px, cards 10px (admin 8 and 14). Torn shapes ar
 `BottomNav` has Home, Shop, Create, Bag, Account. It is not in the studio, checkout or admin, and hides while a field is being typed in. Anything that sticks to the bottom adds `--bottom-nav`. Kinds of clothes are pictures to tap, garments slide sideways.
 
 ## Admin
-White desk, grey rail in four groups, the number of waiting orders on the rail. The first page: four figures that lead to the page where they are dealt with, this month's money beside its line, latest orders, what sells. A percentage is shown only when there was a month before to compare with. Never a figure that is not in the data.
+White desk, grey rail in four groups, the number of waiting orders on the rail. The first page: four figures that lead to the page where they are dealt with, this month's money beside its line, latest orders, what sells. Last month stands beside this one as a sum, not a percentage: a month that has just begun would always look like a fall. Never a figure that is not in the data.
 
 ## States
 | | Rest | Hover | Press | Selected | Disabled |

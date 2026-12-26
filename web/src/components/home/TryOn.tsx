@@ -28,8 +28,11 @@ const SHOW = ['heart', 'mountain', 'paw', 'pomegranate']
 
 /** «քո» and "your" are what the shop is about, so they are the word on the lime label. */
 function Title({ text }: { text: string }) {
-  const parts = text.split(/(?<![\p{L}])(քո|your)(?![\p{L}])/iu)
-  return <>{parts.map((part, i) => (i === 1 ? <span key={i} className="hero__mark">{loud(part)}</span> : loud(part)))}</>
+  // Split on spaces rather than with a lookbehind, which iPhones before iOS 16.4 cannot read.
+  const words = text.split(' ')
+  const at = words.findIndex((word) => /^(քո|your)$/i.test(word))
+  if (at < 0) return <>{loud(text)}</>
+  return <>{loud(words.slice(0, at).join(' '))} <span className="hero__mark">{loud(words[at])}</span> {loud(words.slice(at + 1).join(' '))}</>
 }
 
 /** The hero is the product: type a word, pick a drawing, and the shirt already wears it. */

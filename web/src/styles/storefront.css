@@ -89,12 +89,15 @@
 .tryon__art:active { transform: scale(0.94); }
 .tryon__art[aria-pressed='true'] { background: var(--brand-lime); color: var(--brand-ink); }
 .tryon__arrow { display: none; }
+/* Below this width it would lie on the shirt. */
+@media (min-width: 1200px) {
+  .tryon__arrow { display: block; position: absolute; left: calc(100% + 14px); top: -6px; width: 104px; color: var(--brand-lime); }
+}
 
 @media (min-width: 900px) {
   .hero__grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); min-height: min(800px, calc(100svh - var(--header-h) - 66px)); padding-block: var(--space-6); }
   .hero__garment .living { width: min(86%, 500px, calc((100svh - var(--header-h) - 150px) * 0.8)); }
   .poster { width: min(84%, 500px, calc((100svh - var(--header-h) - 150px) * 0.8)); }
-  .tryon__arrow { display: block; position: absolute; left: calc(100% + 14px); top: -6px; width: 104px; color: var(--brand-lime); }
 }
 @media (min-width: 1240px) {
   .hero__garment { justify-items: start; padding-left: 2%; }

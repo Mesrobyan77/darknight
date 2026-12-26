@@ -169,7 +169,7 @@
 
 .checkout__legend::before {
   content: attr(data-step);
-  color: var(--ok);
+  color: var(--text-muted);
   font-weight: 700;
 }
 

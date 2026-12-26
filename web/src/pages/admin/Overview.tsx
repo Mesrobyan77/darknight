@@ -93,10 +93,8 @@ export default function Overview() {
   const series = revenue.data?.series ?? []
 
   const shown = series.slice(-months)
-  const now = series[series.length - 1]?.revenue ?? 0
-  const before = series[series.length - 2]?.revenue ?? 0
-  /** Said only when there was a month before to compare with. */
-  const change = before > 0 ? Math.round(((now - before) / before) * 100) : null
+  /** A sum, not a percentage: a month that has just begun would always look like a disaster. */
+  const before = series[series.length - 2]?.revenue
   const top = products.data?.topProducts ?? []
 
   const tiles = [
@@ -144,12 +142,8 @@ export default function Overview() {
           <div className="sales__sum">
             <span className="meta">{isHy ? 'Այս ամիս' : 'This month'}</span>
             <strong>{formatPrice(data.revenue.month, locale)}</strong>
-            {change !== null && (
-              <span className={'sales__change badge ' + (change < 0 ? 'badge--danger' : 'badge--ok')}>
-                {(change > 0 ? '+' : '') + change + '% ' + (isHy ? 'նախորդ ամսվա համեմատ' : 'against last month')}
-              </span>
-            )}
             <dl className="sales__facts">
+              {before !== undefined && <div><dt>{isHy ? 'Նախորդ ամիս' : 'Last month'}</dt><dd className="numeric">{formatPrice(before, locale)}</dd></div>}
               <div><dt>{isHy ? 'Ընդամենը' : 'All time'}</dt><dd className="numeric">{formatPrice(data.revenue.total, locale)}</dd></div>
               <div><dt>{isHy ? 'Միջին պատվեր' : 'Average order'}</dt><dd className="numeric">{formatPrice(data.revenue.averageOrderValue, locale)}</dd></div>
             </dl>

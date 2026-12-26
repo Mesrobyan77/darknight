@@ -335,6 +335,10 @@
   }
 
   /* Typing needs the room, and the keyboard would push the bar over the field. */
+  body:has(:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea):focus) {
+    --bottom-nav: 0px;
+  }
+
   body:has(:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea):focus) .bottom-nav {
     display: none;
   }
