@@ -70,7 +70,7 @@ export default function Designs() {
           <p className="meta py-12 text-center">{isHy ? 'Դիզայններ չկան' : 'No designs yet'}</p>
         </div>
       ) : (
-        <div className="design-grid">
+        <div className="design-grid design-grid--files">
           {data.items.map((design) => (
             <article key={design.id} className="design-card">
               <div className="design-card__preview">
@@ -97,12 +97,14 @@ export default function Designs() {
                 </p>
                 <p className="meta">{formatRelative(design.updatedAt, locale)}</p>
                 <Originals files={design.originals} base={design.name.trim() || 'design'} />
-                {design.sides.map((side) => (
-                  <button key={side} type="button" className="btn btn--sm" onClick={() => void download(design, side)}>
-                    <IconDownload size={14} />
-                    Illustrator{design.sides.length > 1 && ' · ' + sideLabel(side, isHy)}
-                  </button>
-                ))}
+                <div className="design-card__files">
+                  {design.sides.map((side) => (
+                    <button key={side} type="button" className="btn btn--primary btn--sm" onClick={() => void download(design, side)}>
+                      <IconDownload size={14} />
+                      Illustrator (.ai){design.sides.length > 1 && ' · ' + sideLabel(side, isHy)}
+                    </button>
+                  ))}
+                </div>
               </div>
             </article>
           ))}

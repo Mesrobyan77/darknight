@@ -17,12 +17,12 @@ export default function Originals({ files, base }: { files: OriginalFile[]; base
   const { isHy } = useI18n()
   if (files.length === 0) return null
   return (
-    <div className="flex flex-wrap gap-2" data-testid="originals">
+    <div className="originals flex flex-wrap gap-2" data-testid="originals">
       {files.map((file, i) => (
         <button
           key={file.id}
           type="button"
-          className="btn btn--sm"
+          className="btn btn--ghost btn--sm"
           onClick={() =>
             void saveFile('/admin/design-assets/' + file.id + '/original', base + '-original-' + (i + 1) + '.' + (EXT[file.mime] ?? 'bin')).catch(() =>
               toast.error(isHy ? 'Ներբեռնումը ձախողվեց' : 'The download failed.'),

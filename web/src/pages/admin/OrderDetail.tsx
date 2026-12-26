@@ -192,15 +192,15 @@ export default function OrderDetail() {
           <h2 className="chart-card__title">{isHy ? 'Ապրանքներ' : 'Items'}</h2>
           <span className="meta numeric">{items.length}</span>
         </div>
-        <div className="chart-card__body grid gap-4">
+        <div className="chart-card__body grid grid-cols-[minmax(0,1fr)] gap-4">
           {items.map((item) => (
-            <article key={item.id} className="cart-line">
+            <article key={item.id} className="cart-line min-w-0">
               <span className="cart-line__media">
                 {(item.design?.preview?.front ?? item.snapshot.image) && (
                   <img src={item.design?.preview?.front ?? item.snapshot.image} alt="" loading="lazy" />
                 )}
               </span>
-              <div className="cart-line__body">
+              <div className="cart-line__body min-w-0">
                 <h3 className="cart-line__name">{item.snapshot.productName}</h3>
                 <p className="cart-line__spec">
                   <span className="swatch pointer-events-none" style={{ background: item.snapshot.colorHex }} aria-hidden="true" />

@@ -214,6 +214,32 @@
   grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
 }
 
+/* The admin's cards carry file buttons, which need room. */
+.design-grid--files {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+}
+
+.originals .btn {
+  max-width: 100%;
+  white-space: normal;
+}
+
+.design-card__files {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.design-card__files .btn,
+.design-card .originals .btn {
+  width: 100%;
+  padding-inline: var(--space-2);
+  white-space: normal;
+}
+
+.design-grid--files .design-card__body {
+  align-content: start;
+}
+
 .design-card {
   display: flex;
   flex-direction: column;
@@ -253,6 +279,8 @@
 .design-card__body {
   padding: var(--space-3);
   display: grid;
+  /* Long names and buttons must not push the card wider than itself: it cuts what sticks out. */
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-2);
   flex: 1;
 }

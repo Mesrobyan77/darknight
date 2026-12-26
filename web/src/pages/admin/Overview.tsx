@@ -220,9 +220,9 @@ export default function Overview() {
                         <strong>{item.orderNumber}</strong>
                         <span className="slash">·</span>
                         {item.customer}
-                        {item.hasCustomItems && <span className="badge ml-2">{isHy ? 'Դիզայն' : 'Custom'}</span>}
                       </span>
                       <span className="meta">{formatRelative(item.at, locale)}</span>
+                      {item.hasCustomItems && <span className="badge ml-2">{isHy ? 'Դիզայն' : 'Custom'}</span>}
                     </span>
                     <span className="grid justify-items-end gap-1">
                       <span className="numeric text-step--1">{formatPrice(item.total, locale)}</span>
