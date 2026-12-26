@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { ApiError, api } from '../lib/api'
+import { gone, ApiError, api } from '../lib/api'
 import { DeliveryPrices } from '../components/customizer/ReviewDialog'
 import { badgeLabel, careLabel } from '../lib/badges'
 import { useI18n } from '../lib/i18n'
@@ -13,7 +13,7 @@ import { toast } from '../store/toast'
 import type { Product, DeliveryOption, QuantityTier } from '../lib/types'
 import SizeChart from '../components/product/SizeChart'
 import ProductCard from '../components/product/ProductCard'
-import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
+import { ErrorState, GoneState, LoadingState, Seo } from '../components/ui/Feedback'
 import { Reveal } from '../components/ui/Reveal'
 import { IconChevronDown, IconMinus, IconPencil, IconPlus } from '../components/ui/Icons'
 
@@ -92,7 +92,7 @@ export default function ProductDetail() {
   if (query.isError || !product) {
     return (
       <div className="shell section">
-        <ErrorState error={query.error} onRetry={() => query.refetch()} />
+        {gone(query.error) ? <GoneState to="/shop" /> : <ErrorState error={query.error} onRetry={() => query.refetch()} />}
       </div>
     )
   }

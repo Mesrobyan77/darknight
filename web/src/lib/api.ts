@@ -31,6 +31,9 @@ export class ApiError extends Error {
   }
 }
 
+/** What was asked for is not there, as opposed to a failure worth trying again. */
+export const gone = (error: unknown) => error instanceof ApiError && error.status === 404
+
 let accessToken: string | null = null
 let onUnauthorized: (() => void) | null = null
 

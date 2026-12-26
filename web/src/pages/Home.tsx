@@ -209,7 +209,7 @@ export default function Home() {
             </nav>
           )}
           <div className="looks">
-            {content.hero.map((card, i) => (
+            {content.hero.filter((card) => !empty(card.ctaLink)).map((card, i) => (
               <Link key={i} to={card.ctaLink || '/shop'} className="look" data-testid="hero-card">
                 <span className="look__photo"><img src={card.image} alt="" loading="lazy" /></span>
                 <strong>{tx(card.title)}</strong>

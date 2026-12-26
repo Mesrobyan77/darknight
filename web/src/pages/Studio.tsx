@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { ApiError, api } from '../lib/api'
+import { gone, ApiError, api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
 import { formatPrice } from '../lib/format'
 import { useEditorStore } from '../store/editor'
@@ -30,7 +30,7 @@ import { tryOnTemplate } from '../lib/art'
 import { useTemplates } from '../lib/content'
 import { templateObjects } from '../components/customizer/artwork'
 import { renderPreview } from '../components/customizer/previewRenderer'
-import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
+import { ErrorState, GoneState, LoadingState, Seo } from '../components/ui/Feedback'
 import {
   IconAlert,
   IconArrowLeft,
@@ -372,7 +372,7 @@ export default function Studio() {
   if (productQuery.isError) {
     return (
       <div className="shell section">
-        <ErrorState error={productQuery.error} onRetry={() => productQuery.refetch()} />
+        {gone(productQuery.error) ? <GoneState to="/studio" /> : <ErrorState error={productQuery.error} onRetry={() => productQuery.refetch()} />}
       </div>
     )
   }

@@ -2,6 +2,7 @@ import { BRAND } from '../../lib/brand'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { Helmet } from 'react-helmet-async'
+import { Link } from 'react-router-dom'
 
 import { useI18n } from '../../lib/i18n'
 import { ApiError } from '../../lib/api'
@@ -106,6 +107,18 @@ export function ErrorState({
         </button>
       )}
     </div>
+  )
+}
+
+/** An old link to a garment the shop has stopped selling: say so, and show the way on. */
+export function GoneState({ to }: { to: '/shop' | '/studio' }) {
+  const { isHy } = useI18n()
+  return (
+    <EmptyState
+      title={isHy ? 'Այս հագուստն այլևս չկա' : 'This garment is no longer on sale'}
+      body={isHy ? 'Ընտրիր ուրիշը՝ մեր հիմիկվա հագուստից։' : 'Pick another from what we have now.'}
+      action={<Link to={to} className="btn btn--primary">{isHy ? 'Ընտրել հագուստ' : 'Pick a garment'}</Link>}
+    />
   )
 }
 

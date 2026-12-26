@@ -200,9 +200,6 @@ adminCatalogRouter.post(
       throw conflict('First show at least one of the new garments and give it stock, or the shop would be left empty.', { reason: 'NO_NEW_GARMENT' })
     }
     const result = await Product.updateMany({ slug: { $in: FIRST_PRODUCTS }, active: true }, { $set: { active: false } })
-    const kept = await Product.distinct('categoryId', { active: true })
-    const used = await Product.distinct('categoryId', { slug: { $in: FIRST_PRODUCTS } })
-    await Category.updateMany({ _id: { $in: used, $nin: kept } }, { $set: { active: false } })
     res.json({ hidden: result.modifiedCount })
   }),
 )

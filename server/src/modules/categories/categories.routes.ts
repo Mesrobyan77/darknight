@@ -11,13 +11,13 @@ categoriesRouter.get(
   ah(async (_req, res) => {
     const categories = await Category.find({ active: true }).sort({ sortOrder: 1, name: 1 }).lean()
     const counts = await Product.aggregate([
-      { $match: { active: true } },
-      { $group: { _id: '$categoryId', count: { $sum: 1 } } },
+      { $group: { _id: '$categoryId', count: { $sum: { $cond: ['$active', 1, 0] } } } },
     ])
     const countMap = new Map(counts.map((c) => [String(c._id), c.count as number]))
 
     res.json({
-      items: categories.map((c) => ({
+      // Left out while all its products are hidden. A new one, still without any, is shown.
+      items: categories.filter((c) => countMap.get(String(c._id)) !== 0).map((c) => ({
         id: String(c._id),
         name: c.name,
         nameHy: c.nameHy,
