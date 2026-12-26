@@ -2,7 +2,7 @@ import { getAccessToken, refreshSession } from './api'
 import type { ExportJobView } from './types'
 
 /** What the print shop calls each file. */
-export const formatLabel = (format: string) => (format === 'AI' ? 'Adobe Illustrator' : format)
+export const formatLabel = (format: string) => (format === 'AI' ? 'Adobe Illustrator (.ai)' : format)
 
 export const sideLabel = (side: string, isHy: boolean) => (isHy ? (side === 'BACK' ? 'Հետև' : 'Դիմաց') : side)
 
@@ -10,13 +10,13 @@ export const exportStatus = (status: ExportJobView['status'], isHy: boolean) =>
   isHy ? { QUEUED: 'Հերթում', PROCESSING: 'Պատրաստվում է', COMPLETED: 'Պատրաստ', FAILED: 'Ձախողվեց' }[status] : status
 
 export const formatNotice = (job: Pick<ExportJobView, 'requestedFormat' | 'formatNotice'>, isHy: boolean) =>
-  isHy && job.requestedFormat === 'AI'
-    ? 'Բացիր Illustrator-ում՝ File → Open։ Չափն ու տեղը 1:1 են, ինչպես հաճախորդն է դրել, տեքստը ուրվագիծ է։ Սպիտակ նկարը տեսնելու համար՝ View → Show Transparency Grid։'
-    : job.formatNotice
+  job.requestedFormat !== 'AI'
+    ? job.formatNotice
+    : isHy
+      ? 'Սա .ai ֆայլ է, բացիր Illustrator-ով։ Չափն ու տեղը 1:1 են, ինչպես հաճախորդն է դրել, ձևերը խմբագրվում են, տեքստը ուրվագիծ է։ Սպիտակ նկարը տեսնելու համար՝ View → Show Transparency Grid։'
+      : 'This is an .ai file, open it with Illustrator. Size and place are 1:1 as the customer set them, shapes are editable, text is outlines. To see white artwork: View → Show Transparency Grid.'
 
-/** The Illustrator file is a PDF, so its name says which of the two PDFs it is. */
-const fileName = (base: string, side: string, format: string) =>
-  base + '-' + side.toLowerCase() + (format === 'AI' ? '-illustrator.pdf' : '.' + format.toLowerCase())
+const fileName = (base: string, side: string, format: string) => base + '-' + side.toLowerCase() + '.' + format.toLowerCase()
 
 /** Saves a file the admin is allowed to read; throws when the server refuses. */
 export const saveExport = (path: string, base: string, side: string, format: string) => saveFile(path, fileName(base, side, format))

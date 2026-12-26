@@ -3,15 +3,12 @@ import type { ExportFormat } from '../../types/enums.js'
 import type { ExportOutput, ExportRequest } from './types.js'
 
 /**
- * Adobe Illustrator deliverable.
+ * Adobe Illustrator deliverable: an `.ai` file.
  *
- * This runtime cannot write Adobe's proprietary native .ai container, and a renamed PNG or
- * SVG would be a lie that breaks in the print shop. Instead we produce a fully vector
- * PDF: Illustrator opens it natively with editable paths, separate objects and the correct
- * artboard size, and the file is labelled as the PDF it actually is.
- *
- * The adapter is deliberately replaceable. Connecting a real conversion service later
- * means swapping this class, with no change anywhere else in the export pipeline.
+ * An .ai file has been a PDF inside since Illustrator 9, plus private data only Adobe can write.
+ * Without that data Illustrator reads the PDF part: every shape stays an editable path, every
+ * picture keeps its pixels, and the artboard has the real size. What is lost is only named
+ * layers, so `actualFormat` still says PDF. PDF layers would not help: Illustrator ignores them.
  */
 export class IllustratorExportAdapter extends PdfExportAdapter {
   readonly format: ExportFormat = 'AI'
@@ -27,9 +24,11 @@ export class IllustratorExportAdapter extends PdfExportAdapter {
 
     return {
       ...output,
+      // With application/pdf some browsers would put .pdf back at the end of the name.
+      contentType: 'application/illustrator',
+      extension: 'ai',
       actualFormat: 'PDF',
-      formatNotice:
-        'A vector PDF that opens in Adobe Illustrator with editable shapes. Text is turned into outlines.',
+      formatNotice: 'An Illustrator file (.ai) with a PDF inside: shapes are editable, text is turned into outlines.',
     }
   }
 }

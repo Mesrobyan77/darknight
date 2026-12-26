@@ -143,12 +143,10 @@ Design JSON  ──►  Reconstruction engine  ──►  Vector scene  ──�
 
 ### Adobe Illustrator export
 
-Adobe's native `.ai` container cannot be written from this runtime, and a renamed PNG or
-SVG would break in the print shop. So `IllustratorExportAdapter` produces a **layered
-vector PDF** — which Illustrator opens natively with editable paths — and labels it as the
-PDF it is. The export job records `actualFormat` and a plain-language notice, and the admin
-UI shows both. The adapter is a single replaceable class if a real conversion service is
-ever connected.
+`IllustratorExportAdapter` writes an `.ai` file. Inside it is a vector PDF, as in every `.ai`
+since Illustrator 9, but without Adobe's private data, which only Adobe can write. Illustrator
+then reads the PDF part: paths are editable, pictures keep their pixels, the artboard is 1:1,
+and only named layers are missing. The export job therefore records `actualFormat: PDF`.
 
 ---
 

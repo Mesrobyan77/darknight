@@ -106,7 +106,7 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 - Art cut by the garment's edge (`wrap.ts`) can be shown on the other side three ways: carried on, whole, or mirrored. A piece that covers the garment from seam to seam is never continued from both sides: that put a join down the middle of the back. Images may be mirrored, words may not.
 - The outline a garment cuts art to comes from `outline()` in `lib/garments.ts`: kept, retried, and nothing is drawn until it is there. Loading it anywhere else brings back pictures hanging in the air after one lost request.
 - `reconstruct.ts` copies Fabric's text layout (line height, baseline, letter spacing). `fontLoader.ts` and `web/src/styles/fonts.css` must name the same font files. `e2e/print-matches.spec.ts` compares screen with print: run it after any change to text, fonts or exports.
-- The "Illustrator" file is a layered PDF at 1:1 size, not a native `.ai`. Say so honestly.
+- The Illustrator file is named `.ai` and has a 1:1 vector PDF inside, without Adobe's private data, so it has no named layers. Its content type must not be `application/pdf`, or a browser may name it `.pdf`. Say honestly what it is.
 - Print files are rebuilt from the frozen design at every download, so export fixes also reach old orders.
 - Sessions are changed with atomic database updates in `auth.service.ts`; saving the whole user there brings back failed sign-ins.
 - Motion must stop for `prefers-reduced-motion`, and `LivingTee` must fall back to the plain picture.

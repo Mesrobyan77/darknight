@@ -58,7 +58,7 @@ exportsRouter.post(
 
 /**
  * Reports what each format will actually produce, so the UI can label the Illustrator
- * option honestly instead of promising a native .ai file.
+ * option honestly.
  */
 exportsRouter.get(
   '/formats',
@@ -73,7 +73,7 @@ exportsRouter.get(
           label: 'Adobe Illustrator',
           actual: 'PDF',
           description:
-            'Vector PDF that Illustrator opens natively with editable paths. A native .ai container is not generated.',
+            'An .ai file with a PDF inside: Illustrator opens it with editable paths, without named layers.',
           vector: true,
         },
       ],

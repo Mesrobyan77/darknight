@@ -212,7 +212,7 @@ test('what a customer puts on the shirt reaches the admin as a full-quality Illu
     return { name: file.suggestedFilename(), bytes: readFileSync((await file.path())!) }
   }
   const pdf = await save(card.getByRole('button', { name: /Illustrator/ }))
-  expect(pdf.name).toMatch(/-front-illustrator\.pdf$/)
+  expect(pdf.name).toMatch(/-front\.ai$/)
   const text = pdf.bytes.toString('latin1')
   expect(text.slice(0, 5)).toBe('%PDF-')
   // Both pictures sit in the file with every pixel the customer sent.

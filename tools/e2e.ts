@@ -436,7 +436,7 @@ async function main(): Promise<void> {
 
   const aiJob = exportsReady.find((job) => job.requestedFormat === 'AI')
   check(
-    'the Illustrator export reports its true format rather than faking .ai',
+    'the Illustrator export says that it is a PDF inside',
     aiJob?.actualFormat === 'PDF' && Boolean(aiJob?.formatNotice),
     { actualFormat: aiJob?.actualFormat, notice: aiJob?.formatNotice },
   )
