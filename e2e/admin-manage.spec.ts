@@ -211,7 +211,15 @@ test('what a customer puts on the shirt reaches the admin as a full-quality Illu
     await file.saveAs(test.info().outputPath(file.suggestedFilename()))
     return { name: file.suggestedFilename(), bytes: readFileSync((await file.path())!) }
   }
+  // The first try meets a server that is just restarting; the page tries again by itself.
+  let refused = false
+  await admin.route('**/export?format=AI*', (route) => {
+    if (refused) return route.continue()
+    refused = true
+    return route.abort('connectionrefused')
+  })
   const pdf = await save(card.getByRole('button', { name: /Illustrator/ }))
+  expect(refused).toBe(true)
   expect(pdf.name).toMatch(/-front\.ai$/)
   const text = pdf.bytes.toString('latin1')
   expect(text.slice(0, 5)).toBe('%PDF-')

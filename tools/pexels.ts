@@ -232,14 +232,13 @@ async function harvest(): Promise<void> {
  */
 async function sync(): Promise<void> {
   const key = await apiKey()
-  const { CATALOGUE_PHOTOS, EDITORIAL_PHOTOS } = (await import('../server/src/seed/photos.js')) as typeof import('../server/src/seed/photos.js')
+  const { CATALOGUE_PHOTOS } = (await import('../server/src/seed/photos.js')) as typeof import('../server/src/seed/photos.js')
 
   await fs.mkdir(ASSETS, { recursive: true })
   const force = has('force')
 
   const wanted = [
     ...Object.values(CATALOGUE_PHOTOS).flat(),
-    ...Object.values(EDITORIAL_PHOTOS),
   ]
 
   let downloaded = 0

@@ -26,8 +26,8 @@
 
 /* --- Hero: a shirt that already wears what you type ----------------------- */
 .hero { overflow: hidden; position: relative; isolation: isolate; padding-bottom: 26px;
-  /* A closed shutter at night, lit by one lamp. */
-  background-image: radial-gradient(60% 80% at 72% 38%, rgba(255, 255, 255, 0.17), transparent 70%), repeating-linear-gradient(180deg, rgba(0, 0, 0, 0.55) 0 2px, rgba(255, 255, 255, 0.035) 2px 4px, transparent 4px 30px); }
+  background: #0b0b0a url('/photos/night-tall.webp') 50% 100% / auto 122% no-repeat; }
+@media (min-width: 900px) { .hero { background: #0b0b0a url('/photos/night-wide.webp') 100% 30% / cover no-repeat; } }
 .hero__grid { display: grid; gap: var(--space-5); padding-block: var(--space-6) var(--space-7); align-items: center; }
 .hero__copy { display: grid; gap: var(--space-5); justify-items: start; min-width: 0; }
 .hero__title { font-size: clamp(2.45rem, 1.5rem + 3.35vw, 4.5rem); rotate: -2.5deg; transform-origin: 0 100%; margin-bottom: var(--space-2); }
@@ -173,22 +173,25 @@
 /* Several to a row even on a phone: they are choices to compare, not pages to scroll. */
 @media (max-width: 559px) { .looks { grid-template-columns: 1fr 1fr; gap: var(--space-5) var(--space-3); } .look:first-child:nth-last-child(odd) { grid-column: 1 / -1; } }
 
-/* --- Closing: photographs taped to the wall --------------------------------- */
+/* --- Occasions: one picture, one label -------------------------------------- */
+.occasions { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); margin-top: var(--space-5); }
+.occasion { position: relative; display: block; aspect-ratio: 4 / 5; overflow: hidden; border-radius: var(--radius-1); background: var(--surface-inset); }
+.occasion img { width: 100%; height: 100%; object-fit: cover; transition: transform var(--dur-slow) var(--ease-out); }
+.occasion span { position: absolute; left: 0; bottom: var(--space-4); max-width: calc(100% - var(--space-3)); padding: 0.6rem 1.3rem 0.6rem var(--space-4); font-weight: 700; line-height: 1.2; background: var(--brand-lime); color: var(--brand-ink); clip-path: var(--torn-label); }
+@media (hover: hover) { .occasion:hover img { transform: scale(1.03); } }
+@media (min-width: 900px) { .occasions { grid-template-columns: repeat(4, 1fr); gap: var(--space-4); } .occasion span { font-size: var(--step-1); } }
+
+/* --- Closing: black paper taped to the wall --------------------------------- */
 .closing { padding-block: calc(var(--section-y) + 8px); overflow-x: clip; }
-.closing__grid { display: grid; gap: var(--space-7); align-items: center; }
+.closing.torn { background: #121211 url('/photos/paper-black.webp') 50% 0 / cover no-repeat; }
+.closing.torn::before { background: #121211; }
 .closing__copy { display: grid; gap: var(--space-4); justify-items: start; align-content: start; }
 .closing__title { font-size: var(--step-5); max-width: 11em; rotate: -2deg; }
 .closing__copy p { font-size: var(--step-1); color: var(--text-secondary); max-width: 36ch; }
-.taped { position: relative; display: flex; justify-content: center; padding-block: var(--space-3); }
-.taped span { position: relative; width: 46%; max-width: 240px; padding: 8px; background: #f6f6f1; rotate: -4deg; }
-.taped span + span { rotate: 5deg; margin-left: -4%; top: 26px; }
-.taped span::after { content: ''; position: absolute; left: 50%; top: -14px; width: 84px; height: 28px; margin-left: -42px; rotate: -5deg; background: var(--brand-lime); clip-path: var(--torn-label); }
-.taped img { width: 100%; aspect-ratio: 5 / 6; object-fit: cover; }
 .facts { display: grid; gap: var(--space-5); align-content: start; margin-top: var(--space-7); padding-top: var(--space-6); border-top: 1px solid var(--line); }
 .facts dt { font-weight: 700; line-height: 1.3; }
 .facts dd { margin: 0.35rem 0 0; color: var(--text-secondary); max-width: 34ch; font-size: var(--step--1); }
 @media (min-width: 700px) { .facts { grid-template-columns: 1fr 1fr; } }
-@media (min-width: 900px) { .closing__grid { grid-template-columns: 1.1fr 1fr; } }
 @media (min-width: 1100px) { .facts { grid-template-columns: repeat(4, 1fr); } }
 
 /* --- Choosing a garment for the studio ------------------------------------- */

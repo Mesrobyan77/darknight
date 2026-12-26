@@ -124,6 +124,23 @@ export default function Home() {
         </div>
       </section>
       ),
+    occasions: (title, text) =>
+      content && content.occasions.length > 0 && (
+        <section className="section torn" aria-labelledby="occasions-title">
+          <div className="shell">
+            <h2 id="occasions-title" className="sf-h2">{loud(title)}</h2>
+            {text && <p className="sf-lead">{text}</p>}
+            <div className="occasions">
+              {content.occasions.map((o, i) => (
+                <Link key={i} to={o.link.startsWith('/studio?') ? studio + o.link.slice(7) : o.link || studio} className="occasion" data-testid="occasion">
+                  <img src={o.image} alt="" loading="lazy" />
+                  <span>{tx(o.title)}</span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      ),
     ready: (title, text) =>
       templates.length > 0 && (
         <section className="section ready torn" data-ground="ink" aria-labelledby="ready-title">
@@ -199,17 +216,10 @@ export default function Home() {
       content && (
         <section className="closing torn" data-ground="ink">
           <div className="shell">
-            <div className="closing__grid">
-              <div className="closing__copy">
+            <div className="closing__copy">
                 <h2 className="closing__title loud" lang={locale}>{loud(tx(content.cta.title))}</h2>
                 <p>{tx(content.cta.text)}</p>
                 <Link to={content.cta.link || '/studio'} className="btn btn--primary btn--lg">{tx(content.cta.label)} <IconArrowRight size={18} /></Link>
-              </div>
-              {content.hero.length > 1 && (
-                <div className="taped" aria-hidden="true">
-                  {content.hero.slice(-2).map((card, i) => <span key={i}><img src={card.image} alt="" loading="lazy" /></span>)}
-                </div>
-              )}
             </div>
             {content.benefits.length > 0 && (
               <dl className="facts">

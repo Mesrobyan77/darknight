@@ -29,7 +29,8 @@
 .admin__rail {
   position: fixed;
   inset: 0 auto 0 0;
-  z-index: var(--z-drawer);
+  /* The same layer as the shade behind it, which comes first in the page. */
+  z-index: var(--z-sheet);
   width: min(260px, 82vw);
   display: flex;
   flex-direction: column;
@@ -999,9 +1000,7 @@
   display: grid;
   place-items: center;
   padding: var(--space-5);
-  background:
-    radial-gradient(80% 60% at 50% 0%, color-mix(in srgb, var(--text) 8%, transparent), transparent 70%),
-    var(--bg-deep);
+  background: var(--brand-ink) url('/photos/posters.webp') 50% 50% / cover no-repeat;
 }
 
 .admin-login__card {

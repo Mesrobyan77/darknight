@@ -28,6 +28,7 @@ export default function ContentExtras({ c, upd }: { c: SiteContent; upd: Upd }) 
 
   const names: Record<string, string> = {
     garments: T('Հագուստ տպելու համար', 'Garments to print on'),
+    occasions: T('Առիթներ', 'Occasions'),
     ready: T('Պատրաստի դիզայններ', 'Ready designs'),
     steps: T('Ինչպես պատվիրել', 'How to order'),
     shop: T('Պատրաստի հագուստ', 'Ready to wear'),

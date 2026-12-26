@@ -8,7 +8,7 @@ test('home: hero, tiles, printable products, steps, no console errors', async ({
   await page.goto('/')
   await expect(page.getByTestId('announcement')).toBeVisible()
   await expect(page.getByTestId('home-hero').getByRole('heading', { level: 1 })).toBeVisible()
-  await expect(page.locator('.kind')).toHaveCount(3)
+  await expect(page.locator('.kind')).toHaveCount(6)
   await expect(page.getByTestId('design-card').first()).toBeVisible()
   await expect(page.getByRole('heading', { name: 'How to order' })).toBeVisible()
   // Every image on the page must actually have loaded: no broken photos.
@@ -43,7 +43,7 @@ test('home: a ready design opens in the studio already on the shirt', async ({ p
 
 test('home: photo cards managed in the admin link to the shop', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByTestId('hero-card')).toHaveCount(3)
+  await expect(page.getByTestId('hero-card')).toHaveCount(2)
   await page.getByTestId('hero-card').first().click()
   await expect(page).toHaveURL(/\/shop\//)
 })

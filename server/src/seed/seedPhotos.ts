@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import { createLogger } from '../lib/logger.js'
 import { storage } from '../lib/storage/index.js'
-import { EDITORIAL_PHOTOS, type CataloguePhoto } from './photos.js'
+import type { CataloguePhoto } from './photos.js'
 
 const log = createLogger('seed:photos')
 
@@ -53,8 +53,6 @@ async function publish(photo: CataloguePhoto): Promise<PublishedPhoto> {
 export interface PhotoLibrary {
   /** Product photography keyed by `<garment kind>:<colour key>`. */
   forColourway(kind: string, colorKey: string): PublishedPhoto[]
-  /** Editorial plates keyed by name, for the home, collections and story pages. */
-  editorial: Record<string, PublishedPhoto>
   count: number
 }
 
@@ -68,17 +66,10 @@ export async function publishPhotos(): Promise<PhotoLibrary> {
   const byKey = new Map<string, PublishedPhoto[]>()
   let count = 0
 
-  const editorial: Record<string, PublishedPhoto> = {}
-  for (const [key, photo] of Object.entries(EDITORIAL_PHOTOS)) {
-    editorial[key] = await publish(photo)
-    count++
-  }
-
   log.info('published ' + count + ' photographs')
 
   return {
     forColourway: (kind, colorKey) => byKey.get(kind + ':' + colorKey) ?? [],
-    editorial,
     count,
   }
 }

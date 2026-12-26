@@ -129,7 +129,7 @@ export default function AdminLayout() {
                 <div key={group.en} className="admin__group">
                   <span className="admin__group-name">{isHy ? group.hy : group.en}</span>
                   {items.map(({ to, end, en, hy, Icon }) => (
-                    <NavLink key={to} to={to} end={end}>
+                    <NavLink key={to} to={to} end={end} onClick={() => setRailOpen(false)}>
                       <Icon size={18} />
                       {isHy ? hy : en}
                       {to === '/admin/orders' && Boolean(pending) && <b className="numeric" aria-hidden="true">{pending}</b>}

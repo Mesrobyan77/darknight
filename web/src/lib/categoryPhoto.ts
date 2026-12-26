@@ -1,10 +1,15 @@
 import type { Category } from './types'
 
-/** Studio photographs for the shop's own garments, where a category has no picture of its own. */
+/** Pictures for the kinds of clothes the shop starts with, where a category has none of its own. */
 const OWN: Record<string, string> = {
-  hoodies: '/uploads/photos/base-hoodie-mocha-front.jpg',
-  't-shirts': '/uploads/photos/base-tee-white-front.jpg',
-  oversized: '/uploads/photos/base-oversized-rose-front.jpg',
+  't-shirts': '/photos/kind-tees.webp',
+  oversized: '/photos/kind-oversized.webp',
+  hoodies: '/photos/kind-hoodies.webp',
+  sweatshirts: '/photos/kind-sweatshirts.webp',
+  parkas: '/photos/kind-jackets.webp',
+  jackets: '/photos/rail.webp',
+  coats: '/photos/cotton.webp',
+  knitwear: '/photos/kind-knitwear.webp',
 }
 
 export const categoryPhoto = (category: Category): string | undefined => category.image || OWN[category.slug]

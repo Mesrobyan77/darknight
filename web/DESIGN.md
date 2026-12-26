@@ -5,7 +5,7 @@ Source of truth: `web/src/styles/tokens.css`. Components never hard-code colour,
 The direction comes from three pictures the owner chose on 27 December 2026: a black streetwear shop with a lime marker (the site), a phone shop with a bottom bar and picture categories (the phone), a white dashboard with a grey rail (the admin). Layout ideas were taken from them, not names, slogans or pictures.
 
 ## Idea
-Posters pasted on a night wall. The hero is a dark shutter, a torn poster and a white shirt in front of it that wears what the visitor types. Light and dark sections meet on a torn paper edge. One colour, lime, does the shouting.
+Posters pasted on a night wall. The hero is a photographed shutter at night, a torn poster and a white shirt in front of it that wears what the visitor types. Light and dark sections meet on a torn paper edge. One colour, lime, does the shouting.
 
 ## Colour
 | Token | Light | Dark | Role |
@@ -42,7 +42,7 @@ Titles: Noto Sans Armenian Black, for Armenian and Latin alike, because Anton an
 Sections breathe by `--section-y`; two light sections in a row share it. Content is 1360px at most. Shop: 2 columns on a phone, 3 on a laptop, 4 from 1280px.
 
 ## Shape and depth
-Buttons, fields and photographs 6px, cards 10px (admin 8 and 14). Torn shapes are `--torn`, `--torn-label` and `/torn.svg`. One elevation per element. No glass; the only gradients are the lamp on the shutter and the light behind a garment.
+Buttons, fields and photographs 6px, cards 10px (admin 8 and 14). Torn shapes are `--torn`, `--torn-label` and `/torn.svg`. One elevation per element. No glass; the only gradients are the light behind a garment and the shade that keeps the Story title readable on its photograph.
 
 ## Phone
 `BottomNav` has Home, Shop, Create, Bag, Account. It is not in the studio, checkout or admin, and hides while a field is being typed in. Anything that sticks to the bottom adds `--bottom-nav`. Kinds of clothes are pictures to tap, garments slide sideways.
@@ -61,14 +61,16 @@ White desk, grey rail in four groups, the number of waiting orders on the rail. 
 ## Do and don't
 - Do keep one main action per screen.
 - Do let labels say only what the product or the content says; there are no ratings, hearts, countdowns or promises.
-- Don't turn body text, prices or controls: only titles, labels, posters and taped photographs lean.
+- Don't turn body text, prices or controls: only titles, labels and posters lean.
 - Don't borrow another brand's name, slogan, marks or pictures.
 
 ## Motion
 The garment is what moves. On the home page the shirt is cloth (WebGL): it gives under the finger and a new design is pressed onto it from the collar down, while a new poster is pasted over the last. Ready designs swing on a rail, garments turn to show the back, a shop photograph travels into its product page, a bought garment flies into the bag, and an order throws scraps of poster once. Everything else is a short hover or press. `prefers-reduced-motion` turns all of it off, and slow devices get the plain picture.
 
 ## Assets
-- `web/public/cutouts/`: garments cut out of the studio photographs (`tools/cutouts.mts`).
+- `web/public/photos/`: the owner's generated pictures for the site itself (grounds, kinds of clothes, occasions, story), webp, the largest about 250 KB. They set a mood; never caption one as a real order.
+- `web/src/lib/drawings.ts`: four drawings traced from the owner's pictures.
+- `web/public/cutouts/`: garments cut out of the studio photographs (`tools/cutouts.mts`, `tools/garments.mts`).
 - `web/public/masks/`: garment outlines that clip prints in the studio (`tools/masks.mts`).
 - Garment photographs show clothing only, never people.
 

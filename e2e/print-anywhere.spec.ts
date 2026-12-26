@@ -137,7 +137,7 @@ test('the garment can be changed and the artwork stays', async ({ page }) => {
   await expect(page.getByTestId('garment-choice').first()).toBeVisible()
   await page.locator('[data-testid=garment-choice][href="/studio/apex-t-shirt"]').click()
   await page.getByRole('tab', { name: 'GRAPHICS' }).click()
-  await page.getByTestId('art-grid').getByRole('button', { name: 'Pomegranate' }).click()
+  await page.getByTestId('art-grid').getByRole('button', { name: 'Pomegranate', exact: true }).click()
   await page.getByText('Change the garment').first().click()
   await page.locator('[data-testid=garment-choice][href="/studio/onslaught-hoodie"]').first().click()
   await expect(page.locator('.stage__mockup')).toHaveAttribute('src', /base-hoodie-mocha-front/)

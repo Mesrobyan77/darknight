@@ -4,26 +4,35 @@ import { ADMIN_EMAIL, ADMIN_PASSWORD, useEnglish } from './helpers'
 
 /* The print file must hold the same letters, in the same lines and place, as the customer saw. */
 
-const CASES = [
+const CASES: Array<{ name: string; text?: string; art?: string; garment?: string; size?: number; font?: string; align?: string; spacing?: number }> = [
   { name: 'long text that breaks by itself', text: 'DARKNESS IS OURS', size: 800 },
   { name: 'two Armenian lines', text: 'ԳԻՇԵՐԸ\nՄԵՐՆ Է', size: 600 },
   { name: 'Armenian in a Latin face', text: 'ԱՐԱՄ 10', size: 700, font: 'Anton' },
   { name: 'left aligned serif', text: 'Մնաց և կանք\nsecond line', size: 400, font: 'Noto Serif Armenian', align: 'Left' },
   { name: 'spaced letters', text: 'Երևան', size: 400, font: 'Noto Sans Armenian', spacing: 300 },
+  { name: 'a drawing with holes', art: 'Ornament' },
+  // Hidden until the owner puts them on sale, so skipped where they are not.
+  { name: 'light letters on a black shirt', text: 'ԱՐԱՐԱՏ', size: 700, garment: 'classic-tee' },
+  { name: 'a drawing on a black wide shirt', art: 'Pomegranate seeds', garment: 'wide-tee' },
+  { name: 'a drawing on a black hoodie', art: 'Cat', garment: 'classic-hoodie' },
 ]
 
 for (const c of CASES) {
   test(c.name + ' prints as it looks in the studio', async ({ page }) => {
     await useEnglish(page)
-    await page.goto('/studio/apex-t-shirt')
+    if (c.garment) test.skip(!(await page.request.get('/api/products/' + c.garment)).ok(), 'not on sale here')
+    await page.goto('/studio/' + (c.garment ?? 'apex-t-shirt'))
     const area = page.locator('.stage__area')
     await expect(area).toBeVisible()
-    await page.getByRole('tab', { name: 'TEXT' }).click()
+    await page.getByRole('tab', { name: c.art ? 'Graphics' : 'TEXT' }).click()
     await page.waitForTimeout(500)
     const box = (await area.boundingBox())!
     const bare = await page.screenshot({ clip: box })
-    await page.locator('.studio textarea').first().fill(c.text)
-    await page.getByRole('button', { name: 'Add text' }).click()
+    if (c.art) await page.getByRole('button', { name: c.art, exact: true }).click()
+    else {
+      await page.locator('.studio textarea').first().fill(c.text!)
+      await page.getByRole('button', { name: 'Add text' }).click()
+    }
     const panel = page.locator('.studio__right')
     if (c.font) await panel.locator('select').first().selectOption(c.font)
     if (c.align) await panel.getByRole('button', { name: c.align }).click()
@@ -33,7 +42,7 @@ for (const c of CASES) {
         el.dispatchEvent(new Event('input', { bubbles: true }))
         el.dispatchEvent(new Event('change', { bubbles: true }))
       }, to)
-    await slide(0, c.size)
+    if (c.size) await slide(0, c.size)
     if (c.spacing) {
       await panel.getByText('More options').click()
       const label = panel.locator('.prop-more input[type=range]').first()

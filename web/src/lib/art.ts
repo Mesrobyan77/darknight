@@ -1,3 +1,5 @@
+import { DRAWINGS } from './drawings'
+
 /** Original vector drawings on a 100-unit grid, filled with one ink so they print cleanly. */
 
 const n = (v: number) => Math.round(v * 100) / 100
@@ -54,6 +56,10 @@ export const ART: Art[] = [
   { id: 'flower', hy: 'Ծաղիկ', en: 'Flower', d: flower },
   { id: 'note', hy: 'Նոտա', en: 'Music note', d: 'M34 12 L90 0 V74 C90 86 78 93 68 91 C58 89 55 79 62 71 C67 65 75 64 81 66 V26 L43 34 V86 C43 98 31 104 21 102 C11 100 8 90 15 82 C20 76 28 75 34 77 Z' },
   { id: 'cup', hy: 'Սուրճ', en: 'Coffee', d: 'M10 34 H76 V42 H84 C94 42 100 49 100 58 C100 68 93 75 82 75 H73 C69 87 60 93 50 93 H36 C20 93 10 80 10 62 Z M77 51 V66 H82 C87 66 91 63 91 58 C91 54 88 51 84 51 Z M28 26 C22 18 34 14 28 4 H35 C41 14 29 18 35 26 Z M50 26 C44 18 56 14 50 4 H57 C63 14 51 18 57 26 Z' },
+  { id: 'nur', hy: 'Նուռ՝ հատիկներով', en: 'Pomegranate seeds', d: DRAWINGS.nur },
+  { id: 'ararat', hy: 'Արարատ', en: 'Ararat', d: DRAWINGS.ararat },
+  { id: 'ornament', hy: 'Զարդանախշ', en: 'Ornament', d: DRAWINGS.ornament },
+  { id: 'cat', hy: 'Կատու', en: 'Cat', d: DRAWINGS.cat },
   { id: 'diamond', hy: 'Ադամանդ', en: 'Diamond', d: 'M20 10 H80 L100 38 L50 95 L0 38 Z' },
 ]
 
@@ -72,6 +78,10 @@ export interface Template {
 
 /** Ready layouts. Every word stays editable: tap it on the garment and type your own. */
 export const TEMPLATES: Template[] = [
+  { id: 'ararat', hy: 'Արարատ', en: 'Ararat', parts: [{ art: 'ararat', width: 0.85, y: -0.12 }, { text: 'ԱՐԱՐԱՏ', fit: 0.85, y: 0.36 }] },
+  { id: 'cat', hy: 'Կատու', en: 'Cat', parts: [{ art: 'cat', width: 0.7, y: -0.12 }, { text: 'ՉԵՄ ՈՒԶՈՒՄ', fit: 0.85, y: 0.42 }] },
+  { id: 'nur', hy: 'Նուռ', en: 'Pomegranate', parts: [{ art: 'nur', width: 0.75, y: 0 }] },
+  { id: 'ornament', hy: 'Զարդանախշ', en: 'Ornament', parts: [{ art: 'ornament', width: 0.85, y: 0 }] },
   { id: 'jersey', hy: 'Անուն և համար', en: 'Name and number', parts: [{ text: 'ԱՐԱՄ', fit: 0.7, max: 0.2, y: -0.52 }, { text: '10', fit: 0.85, max: 0.8, y: 0.1, font: 'Anton' }] },
   { id: 'birthday', hy: 'Ծննդյան օր', en: 'Birthday', parts: [{ art: 'crown', width: 0.3, y: -0.4 }, { text: 'ԾՆՈՒՆԴԴ', fit: 0.9, y: -0.12 }, { text: 'ՇՆՈՐՀԱՎՈՐ', fit: 0.9, y: 0.08 }] },
   { id: 'dad', hy: 'Լավագույն պապան', en: 'Best dad', parts: [{ text: 'ԼԱՎԱԳՈՒՅՆ', fit: 0.85, y: -0.22 }, { text: 'ՊԱՊԱՆ', fit: 0.85, y: 0.02 }, { art: 'star', width: 0.14, y: 0.27 }] },

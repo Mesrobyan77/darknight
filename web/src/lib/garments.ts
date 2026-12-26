@@ -13,6 +13,18 @@ const CHEST: Record<string, { x: number; y: number }> = {
   'oversized-rose-back': { x: 0.48, y: 0.44 },
   'hoodie-mocha-front': { x: 0.49, y: 0.42 },
   'hoodie-mocha-back': { x: 0.51, y: 0.4 },
+  'classic-black-front': { x: 0.5, y: 0.366 },
+  'classic-black-back': { x: 0.5, y: 0.35 },
+  'classic-grey-front': { x: 0.5, y: 0.366 },
+  'classic-grey-back': { x: 0.5, y: 0.35 },
+  'wide-black-front': { x: 0.5, y: 0.39 },
+  'wide-black-back': { x: 0.5, y: 0.37 },
+  'wide-beige-front': { x: 0.5, y: 0.39 },
+  'wide-beige-back': { x: 0.5, y: 0.37 },
+  'hood-black-front': { x: 0.5, y: 0.42 },
+  'hood-black-back': { x: 0.5, y: 0.45 },
+  'hood-cream-front': { x: 0.5, y: 0.42 },
+  'hood-cream-back': { x: 0.5, y: 0.45 },
 }
 
 const nameOf = (url?: string) => /base-([a-z0-9-]+)\.jpg/.exec(url ?? '')?.[1]

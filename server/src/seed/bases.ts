@@ -51,6 +51,50 @@ export const BASES: Partial<Record<GarmentKind, Record<string, Partial<Record<Si
   },
 }
 
+/** Both colours and both sides share one frame (tools/garments.mts), so the print area is the same on all four. */
+const pair = (file: string, box: Spot['box'], mmPerUnit: number) => ({
+  FRONT: { file: file + '-front', box, mmPerUnit },
+  BACK: { file: file + '-back', box, mmPerUnit },
+})
+const CLASSIC = { left: 73, top: 95, right: 927, bottom: 1055 }
+const WIDE = { left: 79, top: 145, right: 921, bottom: 1005 }
+const HOOD = { left: 63, top: 55, right: 937, bottom: 1095 }
+
+export interface NewGarment {
+  slug: string
+  name: string
+  nameHy: string
+  type: 'T_SHIRT' | 'OVERSIZED' | 'HOODIE'
+  category: string
+  colours: Array<{ color: string; colorHy: string; colorHex: string; spots: Record<Side, Spot> }>
+}
+
+/** Garments photographed for the owner in December 2026. They enter the shop hidden and with no stock: see addGarments. */
+export const NEW_GARMENTS: NewGarment[] = [
+  {
+    slug: 'classic-tee', name: 'Classic T-shirt', nameHy: 'Դասական շապիկ', type: 'T_SHIRT', category: 't-shirts',
+    colours: [
+      { color: 'Black', colorHy: 'Սև', colorHex: '#161616', spots: pair('classic-black', CLASSIC, 720 / 960) },
+      { color: 'Grey', colorHy: 'Մոխրագույն', colorHex: '#9d9da1', spots: pair('classic-grey', CLASSIC, 720 / 960) },
+    ],
+  },
+  {
+    slug: 'wide-tee', name: 'Wide T-shirt', nameHy: 'Լայն շապիկ', type: 'OVERSIZED', category: 'oversized',
+    colours: [
+      { color: 'Black', colorHy: 'Սև', colorHex: '#161616', spots: pair('wide-black', WIDE, 760 / 860) },
+      { color: 'Beige', colorHy: 'Բեժ', colorHex: '#c8b697', spots: pair('wide-beige', WIDE, 760 / 860) },
+    ],
+  },
+  {
+    // The length of a hoodie is measured without its hood.
+    slug: 'classic-hoodie', name: 'Classic hoodie', nameHy: 'Դասական հուդի', type: 'HOODIE', category: 'hoodies',
+    colours: [
+      { color: 'Black', colorHy: 'Սև', colorHex: '#161616', spots: pair('hood-black', HOOD, 680 / 815) },
+      { color: 'Cream', colorHy: 'Կաթնագույն', colorHex: '#ece5da', spots: pair('hood-cream', HOOD, 680 / 815) },
+    ],
+  },
+]
+
 /** The printable area of one photograph, in real millimetres and 300 DPI pixels. */
 export function areaOf(spot: Spot): PrintAreaSpec {
   const { left, top, right, bottom } = spot.box
@@ -115,9 +159,10 @@ export async function publishBase(spots: Partial<Record<Side, Spot>>): Promise<P
 
 /** Every studio photograph with its storage key and bytes, for refreshing them in place. */
 export async function basePhotos(): Promise<Array<{ key: string; body: Buffer }>> {
-  const names = Object.values(BASES).flatMap((colours) =>
-    Object.values(colours ?? {}).flatMap((sides) => Object.values(sides ?? {}).map((spot) => spot.file)),
-  )
+  const names = [
+    ...Object.values(BASES).flatMap((colours) => Object.values(colours ?? {})),
+    ...NEW_GARMENTS.flatMap((g) => g.colours.map((c) => c.spots)),
+  ].flatMap((sides) => Object.values(sides ?? {}).map((spot) => spot.file))
   return Promise.all(
     [...new Set(names)].map(async (name) => ({
       key: 'photos/base-' + name + '.jpg',

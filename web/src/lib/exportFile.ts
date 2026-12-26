@@ -1,4 +1,5 @@
 import { getAccessToken, refreshSession } from './api'
+import { useLocaleStore } from './i18n'
 import type { ExportJobView } from './types'
 
 /** What the print shop calls each file. */
@@ -18,6 +19,26 @@ export const formatNotice = (job: Pick<ExportJobView, 'requestedFormat' | 'forma
 
 const fileName = (base: string, side: string, format: string) => base + '-' + side.toLowerCase() + '.' + format.toLowerCase()
 
+/** The server is away for a few seconds when it restarts, so a refused connection is tried again before giving up. */
+async function patiently(ask: () => Promise<Response>): Promise<Response> {
+  for (const wait of [1500, 4000]) {
+    try {
+      return await ask()
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+  }
+  try {
+    return await ask()
+  } catch {
+    throw new Error(
+      useLocaleStore.getState().locale === 'hy'
+        ? 'Կայքի հետ կապ չկա։ Ստուգիր ինտերնետը և մեկ րոպեից նորից սեղմիր։'
+        : 'The site cannot be reached. Check the internet and press again in a minute.',
+    )
+  }
+}
+
 /** Saves a file the admin is allowed to read; throws when the server refuses. */
 export const saveExport = (path: string, base: string, side: string, format: string) => saveFile(path, fileName(base, side, format))
 
@@ -26,7 +47,7 @@ export async function saveFile(path: string, name: string) {
     const token = getAccessToken()
     return fetch('/api' + path, { credentials: 'include', headers: token ? { Authorization: 'Bearer ' + token } : {} })
   }
-  let response = await ask()
+  let response = await patiently(ask)
   // The page may have been open longer than a sign-in lasts.
   if (response.status === 401 && (await refreshSession())) response = await ask()
   if (!response.ok) {

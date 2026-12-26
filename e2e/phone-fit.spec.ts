@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { adminLogin } from './helpers'
 
 /**
  * Nothing may be cut off at the right edge of a phone. The page hides sideways overflow, so
@@ -36,5 +37,25 @@ for (const path of PAGES) {
         .map((el) => el.tagName + '.' + String((el as HTMLElement).className?.toString() ?? '').slice(0, 50) + ' ' + Math.round(el.getBoundingClientRect().right))
     })
     expect(cut).toEqual([])
+  })
+}
+
+for (const width of [390, 876]) {
+  test('the admin menu opens above its shade and every line of it can be pressed at ' + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 780 })
+    await adminLogin(page)
+    const links = page.locator('.admin__rail a[href^="/admin"]')
+    const count = await links.count()
+    expect(count).toBeGreaterThan(8)
+    for (let i = 0; i < count; i++) {
+      await page.locator('.admin__menu-btn').click()
+      const href = (await links.nth(i).getAttribute('href'))!
+      await links.nth(i).click({ timeout: 5000 })
+      await expect(page).toHaveURL(new RegExp(href + '$'))
+      await expect(page.locator('.sheet-backdrop')).toHaveCount(0)
+    }
+    await page.locator('.admin__menu-btn').click()
+    await page.locator('.admin__rail-close').click()
+    await expect(page.locator('.sheet-backdrop')).toHaveCount(0)
   })
 }

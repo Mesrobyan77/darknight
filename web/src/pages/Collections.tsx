@@ -55,7 +55,7 @@ export default function Collections() {
             <Link to={'/shop/' + category.slug} className="collection h-full">
               <div className="collection__art">
                 <img
-                  src={categoryPhoto(category) ?? '/uploads/photos/base-tee-white-front.jpg'}
+                  src={categoryPhoto(category) ?? '/photos/rail.webp'}
                   alt=""
                   aria-hidden="true"
                   loading="lazy"

@@ -18,6 +18,7 @@ export interface SiteContent {
   announcement: { enabled: boolean; text: L; link: string }
   hero: Array<{ image: string; eyebrow: L; title: L; subtitle: L; ctaLabel: L; ctaLink: string }>
   tiles: Array<{ image: string; title: L; link: string }>
+  occasions: Array<{ image: string; title: L; link: string }>
   steps: Array<{ title: L; text: L }>
   benefits: Array<{ title: L; text: L }>
   cta: { image: string; title: L; text: L; label: L; link: string }
@@ -117,21 +118,23 @@ export default function Content() {
         </div>
       </section>
 
-      <section className="chart-card">
-        <div className="chart-card__head">
-          <h2 className="chart-card__title">{T('Կատեգորիայի քարտեր', 'Category tiles')}</h2>
-          <button type="button" className="btn btn--sm" onClick={() => upd('tiles', [...c.tiles, { image: '', title: emptyL(), link: '/shop' }])}>+ {T('Ավելացնել', 'Add')}</button>
-        </div>
-        <div className="chart-card__body grid gap-5">
-          {c.tiles.map((t, i) => (
-            <Row first={i === 0} last={i === c.tiles.length - 1} key={i} name={'tile-' + i} onRemove={() => upd('tiles', c.tiles.filter((_, j) => j !== i))} onUp={() => upd('tiles', move(c.tiles, i, Math.max(0, i - 1)))} onDown={() => upd('tiles', move(c.tiles, i, Math.min(c.tiles.length - 1, i + 1)))}>
-              <ImageField label={T('Նկար', 'Image')} value={t.image} onChange={(v) => upd('tiles', c.tiles.map((x, j) => (j === i ? { ...x, image: v } : x)))} />
-              <LField label={T('Անվանում', 'Title')} value={t.title} onChange={(v) => upd('tiles', c.tiles.map((x, j) => (j === i ? { ...x, title: v } : x)))} />
-              <Text label={T('Հղում', 'Link')} value={t.link} onChange={(v) => upd('tiles', c.tiles.map((x, j) => (j === i ? { ...x, link: v } : x)))} />
-            </Row>
-          ))}
-        </div>
-      </section>
+      {(['tiles', 'occasions'] as const).map((key) => (
+        <section className="chart-card" key={key}>
+          <div className="chart-card__head">
+            <h2 className="chart-card__title">{key === 'tiles' ? T('Կատեգորիայի քարտեր', 'Category tiles') : T('Առիթներ', 'Occasions')}</h2>
+            <button type="button" className="btn btn--sm" onClick={() => upd(key, [...c[key], { image: '', title: emptyL(), link: '/shop' }])}>+ {T('Ավելացնել', 'Add')}</button>
+          </div>
+          <div className="chart-card__body grid gap-5">
+            {c[key].map((t, i) => (
+              <Row first={i === 0} last={i === c[key].length - 1} key={i} name={(key === 'tiles' ? 'tile-' : 'occasion-') + i} onRemove={() => upd(key, c[key].filter((_, j) => j !== i))} onUp={() => upd(key, move(c[key], i, Math.max(0, i - 1)))} onDown={() => upd(key, move(c[key], i, Math.min(c[key].length - 1, i + 1)))}>
+                <ImageField label={T('Նկար', 'Image')} value={t.image} onChange={(v) => upd(key, c[key].map((x, j) => (j === i ? { ...x, image: v } : x)))} />
+                <LField label={T('Անվանում', 'Title')} value={t.title} onChange={(v) => upd(key, c[key].map((x, j) => (j === i ? { ...x, title: v } : x)))} />
+                <Text label={T('Հղում', 'Link')} value={t.link} onChange={(v) => upd(key, c[key].map((x, j) => (j === i ? { ...x, link: v } : x)))} />
+              </Row>
+            ))}
+          </div>
+        </section>
+      ))}
 
       {(['steps', 'benefits'] as const).map((key) => (
         <section className="chart-card" key={key}>

@@ -4,13 +4,16 @@ import { env } from './config/env.js'
 import { createLogger } from './lib/logger.js'
 import { escapeRegex } from './lib/regex.js'
 import { ALL_PERMISSIONS, AdminUser } from './models/AdminUser.js'
+import { Category } from './models/Category.js'
+import { Inventory } from './models/Inventory.js'
 import { Product } from './models/Product.js'
 import { ProductVariant } from './models/ProductVariant.js'
 import { SETTING_KEYS, Setting } from './models/Setting.js'
 import { User, hashPassword, verifyPassword } from './models/index.js'
 import { CONTENT_KEY } from './modules/content/content.routes.js'
+import { DEFAULT_CONTENT, type SiteContent } from './modules/content/content.defaults.js'
 import { setSetting } from './modules/settings/settings.service.js'
-import { BASES, basePhotos, publishBase } from './seed/bases.js'
+import { BASES, NEW_GARMENTS, basePhotos, publishBase } from './seed/bases.js'
 
 const log = createLogger('startup')
 
@@ -59,7 +62,10 @@ const STUDIO_KEY = 'studio-bases-version'
  */
 export async function syncStudioBases(): Promise<number> {
   const photos = await basePhotos()
-  const colourways = Object.values(BASES).flatMap((colours) => Object.values(colours ?? {}))
+  const colourways = [
+    ...Object.values(BASES).flatMap((colours) => Object.values(colours ?? {})),
+    ...NEW_GARMENTS.flatMap((g) => g.colours.map((c) => c.spots)),
+  ]
   const hash = createHash('sha256').update(JSON.stringify(colourways))
   for (const photo of photos) hash.update(photo.key).update(photo.body)
   const version = hash.digest('hex')
@@ -94,6 +100,86 @@ export async function syncStudioBases(): Promise<number> {
   await Setting.updateOne({ key: STUDIO_KEY }, { $set: { value: version } }, { upsert: true })
   log.info('studio photos and print areas refreshed for ' + updated + ' products')
   return updated
+}
+
+const GARMENTS_KEY = 'new-garments'
+
+/**
+ * Puts the garments shipped with the code into an existing shop, once each: one the owner deletes
+ * does not come back. They stay hidden and at zero stock until the owner says what there is, and
+ * take their price from the cheapest printable product of the same kind. Nothing else is touched.
+ */
+export async function addGarments(): Promise<number> {
+  const done = ((await Setting.findOne({ key: GARMENTS_KEY }).lean())?.value as string[] | undefined) ?? []
+  let added = 0
+  for (const garment of NEW_GARMENTS) {
+    if (done.includes(garment.slug)) continue
+    const category = await Category.findOne({ slug: garment.category }).lean()
+    const like = await Product.findOne({ type: garment.type, 'customization.enabled': true }).sort({ basePrice: 1 }).lean()
+    if (!category || !like) continue
+    if (!(await Product.exists({ slug: garment.slug }))) {
+      const bases = await Promise.all(garment.colours.map((c) => publishBase(c.spots)))
+      const product = await Product.create({
+        name: garment.name,
+        nameHy: garment.nameHy,
+        slug: garment.slug,
+        categoryId: category._id,
+        type: garment.type,
+        audience: 'UNISEX',
+        basePrice: like.basePrice,
+        images: (['FRONT', 'BACK'] as const).map((side, i) => ({ url: bases[0].mockups[side]!, alt: garment.name, primary: i === 0, sortOrder: i })),
+        mediaStyle: 'MOCKUP',
+        customization: { enabled: true, sides: ['FRONT', 'BACK'], dpi: 300, printAreas: bases[0].areas, pricingRules: like.customization.pricingRules },
+        active: false,
+      })
+      for (const [i, colour] of garment.colours.entries()) {
+        for (const size of ['S', 'M', 'L', 'XL'] as const) {
+          const variant = await ProductVariant.create({
+            productId: product._id,
+            color: colour.color,
+            colorHy: colour.colorHy,
+            colorHex: colour.colorHex,
+            size,
+            sku: [garment.slug, colour.color, size].join('-'),
+            price: like.basePrice,
+            mockups: bases[i].mockups,
+            placements: bases[i].placements,
+            sortOrder: i,
+          })
+          await Inventory.create({ variantId: variant._id, productId: product._id, stock: 0 })
+        }
+      }
+      added++
+    }
+    done.push(garment.slug)
+    await Setting.updateOne({ key: GARMENTS_KEY }, { $set: { value: done } }, { upsert: true })
+  }
+  if (added) log.info(added + ' new garments wait hidden in the admin for their stock')
+  return added
+}
+
+const PICTURES_KEY = 'pictures-december-2026'
+const OLD_PICTURE = /\/uploads\/photos\/(base-(tee-white|oversized-rose|hoodie-mocha)-front|editorial-\w+)\.jpg$/
+
+/** Texts and arrangement stay as saved; only the pictures the site first shipped with give way to the new ones. */
+export function renewPictures(saved: Partial<SiteContent>): Partial<SiteContent> {
+  const old = (image?: string) => OLD_PICTURE.test(image ?? '')
+  const next = { ...saved }
+  if (saved.tiles?.length && saved.tiles.every((t) => old(t.image))) next.tiles = DEFAULT_CONTENT.tiles
+  if (saved.hero?.length && saved.hero.every((h) => old(h.image))) next.hero = DEFAULT_CONTENT.hero
+  if (saved.cta && old(saved.cta.image)) next.cta = { ...saved.cta, image: DEFAULT_CONTENT.cta.image }
+  if (saved.story) {
+    const fresh = DEFAULT_CONTENT.story.chapters
+    next.story = { ...saved.story, chapters: saved.story.chapters.map((c, i) => (old(c.image) ? { ...c, image: fresh[i % fresh.length].image } : c)) }
+  }
+  return next
+}
+
+export async function replacePictures(): Promise<void> {
+  if (await Setting.exists({ key: PICTURES_KEY })) return
+  const content = await Setting.findOne({ key: CONTENT_KEY }).lean()
+  if (content) await setSetting(CONTENT_KEY, renewPictures(content.value as Partial<SiteContent>))
+  await Setting.updateOne({ key: PICTURES_KEY }, { $set: { value: true } }, { upsert: true })
 }
 
 const RENAMED_KEY = 'renamed-from-darknight'

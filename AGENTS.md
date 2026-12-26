@@ -92,18 +92,23 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 | Picture carried from home to the studio | `web/src/lib/handoff.ts` |
 | Studio | `web/src/pages/Studio.tsx`, `web/src/components/customizer/`, state in `web/src/store/editor.ts` |
 | Art that runs off the front and carries on at the back | `web/src/lib/wrap.ts`, `WrapNotice.tsx` |
-| Drawings and ready designs | `web/src/lib/art.ts` (ready designs can also be added in the admin) |
+| Drawings and ready designs | `web/src/lib/art.ts`, `web/src/lib/drawings.ts` (ready designs can also be added in the admin) |
 | Site texts, sections, menus | Admin → Content; defaults in `server/src/modules/content/content.defaults.ts` |
 | Prices | `server/src/services/pricing.service.ts` (the server decides, the browser only shows) |
 | Armenian words for the admin's codes (statuses, stages, payment, permissions) | `web/src/lib/adminLabels.ts`; order statuses in `web/src/components/account/OrderStatus.tsx` |
 | Print files | `server/src/exports/`: `reconstruct.ts` rebuilds the design, `fontLoader.ts` turns text into outlines, `adapters/` write PNG, SVG, PDF |
 | Accountant's Excel table of orders by dates (Yerevan days, built in the browser) | `web/src/components/admin/OrdersReport.tsx`, `web/src/lib/xlsx.ts`, `GET /api/admin/orders/report` |
 | Admin API, staff accounts | `server/src/modules/admin/` |
-| Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, keep-awake ping) |
+| Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, new garments, one-time swap of the old site pictures, keep-awake ping) |
 | Garment photographs, print areas | `server/src/seed/bases.ts`, `web/public/cutouts`, `web/public/masks`, made by `tools/*.mts` |
+| Pictures of the site itself (hero, kinds, occasions, story, admin sign-in) | `web/public/photos`; the owner can replace those of the cards, occasions and story in Admin → Content |
+| Garments added in December 2026 (black/grey tee, black/beige wide tee, black/cream hoodie) | `NEW_GARMENTS` in `server/src/seed/bases.ts`, photographs cut by `tools/garments.mts` |
 
 ## Easy to break
 
+- `addGarments` puts each new garment into the shop once, hidden and at zero stock, with the price of the cheapest similar product. Do not switch them on in code: only the owner knows what is on the shelf.
+- All colours and both sides of a new garment share one print box; `tools/garments.mts` keeps them in one frame. A photograph framed differently breaks the print size.
+- A home section added later must be in `DEFAULT_CONTENT.sections`: `getContent` slips it into an arrangement saved earlier.
 - Lime is never text or a line on a light ground, and text set in capitals goes through `loud()` (`lib/i18n.ts`), or «և» is written wrongly.
 - Art cut by the garment's edge (`wrap.ts`) can be shown on the other side three ways: carried on, whole, or mirrored. A piece that covers the garment from seam to seam is never continued from both sides: that put a join down the middle of the back. Images may be mirrored, words may not.
 - The outline a garment cuts art to comes from `outline()` in `lib/garments.ts`: kept, retried, and nothing is drawn until it is there. Loading it anywhere else brings back pictures hanging in the air after one lost request.
@@ -126,7 +131,8 @@ Not confirmed yet:
 
 Waiting for the owner:
 - Phone, Instagram, return terms, garment measurements in centimetres, true stock and prices.
-- Photographs of real printed orders and of a black shirt.
+- Photographs of real printed orders.
+- Which of the new garments exist, with stock and prices, to switch them on; whether to hide old products.
 - A domain name, if wanted. After adding it in Render, set `PUBLIC_BASE_URL` and `CORS_ORIGINS`.
 - Online payment: contracts and keys from Idram, Telcell or ArCa. Without keys they refuse payment on purpose.
 

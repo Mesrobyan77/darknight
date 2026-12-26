@@ -9,6 +9,8 @@ export interface SiteContent {
   heroIntro: { title: L; subtitle: L; ctaLabel: L; ctaLink: string }
   hero: Array<{ image: string; eyebrow: L; title: L; subtitle: L; ctaLabel: L; ctaLink: string }>
   tiles: Array<{ image: string; title: L; link: string }>
+  /** Who the present is for: pictures that lead to the studio. */
+  occasions: Array<{ image: string; title: L; link: string }>
   steps: Array<{ title: L; text: L }>
   benefits: Array<{ title: L; text: L }>
   cta: { image: string; title: L; text: L; label: L; link: string }
@@ -24,7 +26,7 @@ export interface SiteContent {
   phrases?: string[]
 }
 
-export const SECTION_IDS = ['garments', 'ready', 'steps', 'shop', 'closing'] as const
+export const SECTION_IDS = ['garments', 'occasions', 'ready', 'steps', 'shop', 'closing'] as const
 export type SectionId = (typeof SECTION_IDS)[number]
 
 export type TemplatePart =
@@ -46,14 +48,22 @@ export const DEFAULT_CONTENT: SiteContent = {
     ctaLink: '/studio',
   },
   hero: [
-    { image: '/uploads/photos/base-tee-white-front.jpg', eyebrow: l('Շապիկ', 'T-shirt'), title: l('Սպիտակ շապիկ', 'White tee'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/t-shirts' },
-    { image: '/uploads/photos/base-oversized-rose-front.jpg', eyebrow: l('Լայն շապիկ', 'Oversized'), title: l('Վարդագույն լայն շապիկ', 'Rose oversized tee'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/oversized' },
-    { image: '/uploads/photos/base-hoodie-mocha-front.jpg', eyebrow: l('Հուդի', 'Hoodie'), title: l('Մոկա հուդի', 'Mocha hoodie'), subtitle: l('Դիտել և տպել', 'View and print'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/hoodies' },
+    { image: '/photos/look-tee.webp', eyebrow: l('Շապիկ', 'T-shirt'), title: l('Շապիկ քո նկարով', 'A tee with your picture'), subtitle: l('Ընտրել շապիկ', 'Pick a T-shirt'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/t-shirts' },
+    { image: '/photos/look-hoodie.webp', eyebrow: l('Հուդի', 'Hoodie'), title: l('Հուդի՝ նկարը մեջքին', 'A hoodie printed on the back'), subtitle: l('Ընտրել հուդի', 'Pick a hoodie'), ctaLabel: l('Դիտել', 'View'), ctaLink: '/shop/hoodies' },
   ],
   tiles: [
-    { image: '/uploads/photos/base-tee-white-front.jpg', title: l('Շապիկներ', 'T-shirts'), link: '/shop/t-shirts' },
-    { image: '/uploads/photos/base-oversized-rose-front.jpg', title: l('Լայն շապիկ', 'Oversized'), link: '/shop/oversized' },
-    { image: '/uploads/photos/base-hoodie-mocha-front.jpg', title: l('Հուդիներ', 'Hoodies'), link: '/shop/hoodies' },
+    { image: '/photos/kind-tees.webp', title: l('Շապիկներ', 'T-shirts'), link: '/shop/t-shirts' },
+    { image: '/photos/kind-oversized.webp', title: l('Լայն շապիկներ', 'Oversized'), link: '/shop/oversized' },
+    { image: '/photos/kind-hoodies.webp', title: l('Հուդիներ', 'Hoodies'), link: '/shop/hoodies' },
+    { image: '/photos/kind-sweatshirts.webp', title: l('Սվիտշոթներ', 'Sweatshirts'), link: '/shop/sweatshirts' },
+    { image: '/photos/kind-jackets.webp', title: l('Բաճկոններ', 'Jackets'), link: '/shop/parkas' },
+    { image: '/photos/kind-knitwear.webp', title: l('Տրիկոտաժ', 'Knitwear'), link: '/shop/knitwear' },
+  ],
+  occasions: [
+    { image: '/photos/occasion-birthday.webp', title: l('Ծննդյան նվեր', 'A birthday present'), link: '/studio?template=birthday' },
+    { image: '/photos/occasion-couple.webp', title: l('Զույգի համար', 'For two'), link: '/studio?template=couple' },
+    { image: '/photos/occasion-team.webp', title: l('Թիմի համար', 'For a team'), link: '/studio?template=team' },
+    { image: '/photos/occasion-company.webp', title: l('Ընկերության համար', 'For a company'), link: '/studio' },
   ],
   steps: [
     { title: l('Ընտրիր հագուստը', 'Pick a garment'), text: l('Շապիկ, լայն շապիկ կամ գլխարկով հուդի՝ քո չափսով։', 'A tee, oversized tee or hoodie in your size.') },
@@ -68,7 +78,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     { title: l('Առաքում ամբողջ երկրով', 'Delivery nationwide'), text: l('Երևան, մարզեր կամ ինքնաառաքում։', 'Yerevan, regions or pickup.') },
   ],
   cta: {
-    image: '/uploads/photos/editorial-studio.jpg',
+    image: '/photos/paper-black.webp',
     title: l('Պատրա՞ստ ես ստեղծել', 'Ready to make yours?'),
     text: l('Բացիր դիզայնի ստուդիան և սկսիր առանց գրանցման։', 'Open the design studio and start without an account.'),
     label: l('Բացել ստուդիան', 'Open the studio'),
@@ -84,6 +94,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   },
   sections: [
     { id: 'garments', show: true, title: l('Ընտրիր, թե ինչի վրա տպել', 'Pick what to print on'), text: l('Տպիր ամբողջ հագուստի վրա՝ դիմացից և հետևից, ցանկացած չափով։', 'Print across the whole garment, front and back, at any size.') },
+    { id: 'occasions', show: true, title: l('Ո՞ւմ համար է', 'Who is it for?'), text: l('Ընտրիր առիթը և սկսիր։', 'Pick the occasion and start.') },
     { id: 'ready', show: true, title: l('Չգիտե՞ս ինչից սկսել', 'Not sure where to start?'), text: l('Վերցրու պատրաստին և գրիր քո բառերը։', 'Take a ready design and type your own words.') },
     { id: 'steps', show: true, title: l('Ինչպես պատվիրել', 'How to order'), text: l('', '') },
     { id: 'shop', show: true, title: l('Պատրաստի հագուստ', 'Ready to wear'), text: l('', '') },
@@ -102,22 +113,22 @@ export const DEFAULT_CONTENT: SiteContent = {
       {
         title: l('Երևան, գիշերը', 'Yerevan, at night'),
         text: l('Hagnem-ը սկսվեց մի պարզ բանից՝ քաղաքում վաճառվող հագուստը մերը չէր։ Ուրիշի գաղափարը, ուրիշի տառատեսակը, ուրիշի լեզուն։', 'Hagnem started from something simple: the clothing sold in this city was not ours. Someone else idea, someone else typeface, someone else language.'),
-        image: '/uploads/photos/editorial-yerevan.jpg',
+        image: '/photos/night-wide.webp',
       },
       {
         title: l('Հայերեն տառատեսակ', 'Armenian type'),
         text: l('Հայերենը ոչ թե դեկորացիա է, այլ հիմք։ Գրում ես հայերեն, և շապիկին տպվում են նույն տառերը, որ տեսնում ես էկրանին։', 'Armenian is the foundation, not decoration. You write in Armenian, and the letters you see on the screen are the letters we print.'),
-        image: '/uploads/photos/editorial-fabric.jpg',
+        image: '/photos/cotton.webp',
       },
       {
         title: l('Ինչ տեսնում ես, այն էլ տպում ենք', 'What you see is what we print'),
         text: l('Նկարը և բառերը տպվում են այն տեղում և այն չափով, որ դրել ես ստուդիայում։', 'Your picture and words are printed where you put them and at the size you chose.'),
-        image: '/uploads/photos/editorial-screen.jpg',
+        image: '/photos/print-close.webp',
       },
       {
         title: l('Տպագրություն, ոչ խոստում', 'Printing, not promises'),
         text: l('Յուրաքանչյուր պատվեր անցնում է ստուգում՝ նկարի հստակությունը, տեղը և տառերը։ Եթե ինչ-որ բան կարգին չէ, մենք ասում ենք։', 'Every order is checked: how sharp the picture is, where it sits, and the letters. If something will not print well, we say so before it is made.'),
-        image: '/uploads/photos/editorial-press.jpg',
+        image: '/photos/posters.webp',
       },
     ],
   },

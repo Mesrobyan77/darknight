@@ -436,6 +436,7 @@
 /* --- Story ---------------------------------------------------------------- */
 
 .story-hero {
+  background: linear-gradient(90deg, rgb(11 11 10 / 0.82), rgb(11 11 10 / 0.35)), url('/photos/rail.webp') 50% 45% / cover no-repeat;
   position: relative;
   isolation: isolate;
   padding-block: calc(var(--section-y) + var(--space-6)) var(--section-y);

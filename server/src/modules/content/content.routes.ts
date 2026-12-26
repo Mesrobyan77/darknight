@@ -26,6 +26,7 @@ export const contentSchema = z.object({
   heroIntro: z.object({ title: L(120), subtitle: L(300), ctaLabel: L(60), ctaLink: link }),
   hero: z.array(z.object({ image, eyebrow: L(80), title: L(120), subtitle: L(300), ctaLabel: L(60), ctaLink: link })).max(8),
   tiles: z.array(z.object({ image, title: L(60), link })).max(8),
+  occasions: z.array(z.object({ image, title: L(60), link })).max(8).optional(),
   steps: z.array(z.object({ title: L(80), text: L(300) })).max(8),
   benefits: z.array(z.object({ title: L(80), text: L(300) })).max(8),
   cta: z.object({ image, title: L(120), text: L(300), label: L(60), link }),
@@ -70,7 +71,13 @@ export const contentSchema = z.object({
 export async function getContent(): Promise<SiteContent> {
   const stored = await getSetting<Partial<SiteContent>>(CONTENT_KEY)
   // Merge over defaults so a newly added block never leaves an older database empty.
-  return { ...DEFAULT_CONTENT, ...(stored ?? {}) } as SiteContent
+  const content = { ...DEFAULT_CONTENT, ...(stored ?? {}) } as SiteContent
+  // A section added later takes its place in an arrangement saved before it existed.
+  const sections = [...content.sections]
+  DEFAULT_CONTENT.sections.forEach((section, i) => {
+    if (!sections.some((s) => s.id === section.id)) sections.splice(i, 0, section)
+  })
+  return { ...content, sections }
 }
 
 export const publicContentRouter = Router()
