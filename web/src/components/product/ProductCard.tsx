@@ -41,7 +41,7 @@ export default function ProductCard({ product, variant = 'default', index = 0, p
   const to = '/product/' + product.slug
   /** Asked for as soon as the finger is down, so the page is ready when the photograph lands. */
   const prepare = () => {
-    void import('../../pages/ProductDetail')
+    import('../../pages/ProductDetail').catch(() => undefined)
     void client.prefetchQuery({ queryKey: ['product', product.slug], queryFn: () => api.get('/products/' + product.slug) })
   }
   const open = (e: React.MouseEvent<HTMLElement>) => {

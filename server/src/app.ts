@@ -149,7 +149,7 @@ export function createApp() {
     )
     // Client-side routes: anything that is not the API or an upload gets the app shell.
     app.get('*', (req, res, next) => {
-      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/')) return next()
+      if (req.path.startsWith('/api/') || req.path.startsWith('/uploads/') || req.path.startsWith('/assets/')) return next()
       res.setHeader('Cache-Control', 'no-cache')
       res.type('html').send(shell)
     })

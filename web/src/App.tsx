@@ -1,4 +1,4 @@
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import Header from './components/layout/Header'
@@ -6,49 +6,51 @@ import Footer from './components/layout/Footer'
 import BottomNav from './components/layout/BottomNav'
 import { LoadingState, Toaster } from './components/ui/Feedback'
 import ConfirmHost from './components/ui/ConfirmHost'
+import PageGuard from './components/ui/PageGuard'
 import { useAuthStore } from './store/auth'
 import { useI18n } from './lib/i18n'
+import { page } from './lib/page'
 
 /* Route-level code splitting: the studio and the admin never load on the storefront. */
-const Home = lazy(() => import('./pages/Home'))
-const Shop = lazy(() => import('./pages/Shop'))
-const ProductDetail = lazy(() => import('./pages/ProductDetail'))
-const Collections = lazy(() => import('./pages/Collections'))
-const Story = lazy(() => import('./pages/Story'))
-const Studio = lazy(() => import('./pages/Studio'))
-const Cart = lazy(() => import('./pages/Cart'))
-const Checkout = lazy(() => import('./pages/Checkout'))
-const OrderComplete = lazy(() => import('./pages/OrderComplete'))
-const Track = lazy(() => import('./pages/Track'))
-const Login = lazy(() => import('./pages/Login'))
-const Register = lazy(() => import('./pages/Register'))
-const NotFound = lazy(() => import('./pages/NotFound'))
+const Home = page(() => import('./pages/Home'))
+const Shop = page(() => import('./pages/Shop'))
+const ProductDetail = page(() => import('./pages/ProductDetail'))
+const Collections = page(() => import('./pages/Collections'))
+const Story = page(() => import('./pages/Story'))
+const Studio = page(() => import('./pages/Studio'))
+const Cart = page(() => import('./pages/Cart'))
+const Checkout = page(() => import('./pages/Checkout'))
+const OrderComplete = page(() => import('./pages/OrderComplete'))
+const Track = page(() => import('./pages/Track'))
+const Login = page(() => import('./pages/Login'))
+const Register = page(() => import('./pages/Register'))
+const NotFound = page(() => import('./pages/NotFound'))
 
-const AccountLayout = lazy(() => import('./pages/account/AccountLayout'))
-const AccountOverview = lazy(() => import('./pages/account/Overview'))
-const AccountOrders = lazy(() => import('./pages/account/Orders'))
-const AccountOrderDetail = lazy(() => import('./pages/account/OrderDetail'))
-const AccountDesigns = lazy(() => import('./pages/account/Designs'))
-const AccountProfile = lazy(() => import('./pages/account/Profile'))
+const AccountLayout = page(() => import('./pages/account/AccountLayout'))
+const AccountOverview = page(() => import('./pages/account/Overview'))
+const AccountOrders = page(() => import('./pages/account/Orders'))
+const AccountOrderDetail = page(() => import('./pages/account/OrderDetail'))
+const AccountDesigns = page(() => import('./pages/account/Designs'))
+const AccountProfile = page(() => import('./pages/account/Profile'))
 
-const AdminLogin = lazy(() => import('./pages/admin/AdminLogin'))
-const AdminLayout = lazy(() => import('./pages/admin/AdminLayout'))
-const AdminOverview = lazy(() => import('./pages/admin/Overview'))
-const AdminOrders = lazy(() => import('./pages/admin/Orders'))
-const AdminOrderDetail = lazy(() => import('./pages/admin/OrderDetail'))
-const AdminProducts = lazy(() => import('./pages/admin/Products'))
-const AdminProductEdit = lazy(() => import('./pages/admin/ProductEdit'))
-const AdminCategories = lazy(() => import('./pages/admin/Categories'))
-const AdminInventory = lazy(() => import('./pages/admin/Inventory'))
-const AdminProduction = lazy(() => import('./pages/admin/Production'))
-const AdminProductionDetail = lazy(() => import('./pages/admin/ProductionDetail'))
-const AdminDesigns = lazy(() => import('./pages/admin/Designs'))
-const AdminCustomers = lazy(() => import('./pages/admin/Customers'))
-const AdminAnalytics = lazy(() => import('./pages/admin/Analytics'))
-const ContentPage = lazy(() => import('./pages/ContentPage'))
-const AdminSettings = lazy(() => import('./pages/admin/Settings'))
-const AdminContent = lazy(() => import('./pages/admin/Content'))
-const AdminUsers = lazy(() => import('./pages/admin/Users'))
+const AdminLogin = page(() => import('./pages/admin/AdminLogin'))
+const AdminLayout = page(() => import('./pages/admin/AdminLayout'))
+const AdminOverview = page(() => import('./pages/admin/Overview'))
+const AdminOrders = page(() => import('./pages/admin/Orders'))
+const AdminOrderDetail = page(() => import('./pages/admin/OrderDetail'))
+const AdminProducts = page(() => import('./pages/admin/Products'))
+const AdminProductEdit = page(() => import('./pages/admin/ProductEdit'))
+const AdminCategories = page(() => import('./pages/admin/Categories'))
+const AdminInventory = page(() => import('./pages/admin/Inventory'))
+const AdminProduction = page(() => import('./pages/admin/Production'))
+const AdminProductionDetail = page(() => import('./pages/admin/ProductionDetail'))
+const AdminDesigns = page(() => import('./pages/admin/Designs'))
+const AdminCustomers = page(() => import('./pages/admin/Customers'))
+const AdminAnalytics = page(() => import('./pages/admin/Analytics'))
+const ContentPage = page(() => import('./pages/ContentPage'))
+const AdminSettings = page(() => import('./pages/admin/Settings'))
+const AdminContent = page(() => import('./pages/admin/Content'))
+const AdminUsers = page(() => import('./pages/admin/Users'))
 
 /**
  * Sends the viewport to the top on navigation.
@@ -125,6 +127,7 @@ export default function App() {
       </a>
       <ScrollReset />
 
+      <PageGuard>
       <Suspense fallback={<LoadingState />}>
         <Routes>
           {/* Storefront */}
@@ -197,6 +200,7 @@ export default function App() {
           <Route path="*" element={<Storefront><NotFound /></Storefront>} />
         </Routes>
       </Suspense>
+      </PageGuard>
 
       <Toaster />
       <ConfirmHost />

@@ -47,7 +47,10 @@ import {
   IconUpload,
 } from '../components/ui/Icons'
 
-const StudioSheet = lazy(() => import('../components/customizer/StudioSheet'))
+// Asked for with the studio itself: failing later would cost the customer the design.
+const sheetFile = import('../components/customizer/StudioSheet')
+sheetFile.catch(() => undefined)
+const StudioSheet = lazy(() => sheetFile)
 
 type Tool = 'upload' | 'text' | 'templates' | 'elements' | 'layers' | 'properties' | 'product'
 

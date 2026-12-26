@@ -120,3 +120,19 @@ test('the price of the back is said before the studio, not after a picture is pl
   await page.goto('/product/apex-t-shirt')
   await expect(page.getByTestId('back-price')).toContainText('2,500')
 })
+
+test('a tab left open while the site was updated still opens the next page', async ({ page }) => {
+  test.skip(!process.env.E2E_URL, 'the page files exist only in the built site')
+  await useEnglish(page)
+  await page.goto('/')
+  let asked = 0
+  await page.route(/\/assets\/Login-.*\.js/, (route) => (asked++ ? route.continue() : route.fulfill({ status: 404, body: '' })))
+  await page.locator('a[href="/login"]').first().click()
+  await expect(page.locator('input[type=password]')).toBeVisible()
+  expect(asked).toBeGreaterThan(1)
+
+  // When the file stays away, words and a way out instead of an empty window.
+  await page.route(/\/assets\/Register-.*\.js/, (route) => route.fulfill({ status: 404, body: '' }))
+  await page.locator('a[href="/register"]').first().click()
+  await expect(page.getByTestId('page-broken').getByRole('button', { name: 'Try again' })).toBeVisible()
+})
