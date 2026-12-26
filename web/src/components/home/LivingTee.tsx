@@ -123,7 +123,7 @@ async function weave(canvas: HTMLCanvasElement, first: HTMLCanvasElement, onLost
   photo.src = TEE.src
   await photo.decode()
   const [tee, c] = sheet()
-  c.shadowColor = 'rgba(16, 48, 42, 0.26)'
+  c.shadowColor = 'rgba(14, 15, 12, 0.36)'
   c.shadowBlur = 46
   c.shadowOffsetY = 32
   c.drawImage(photo, PAD, PAD, TEE.w, TEE.h)

@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { api } from '../lib/api'
 import { useContent, useTemplates } from '../lib/content'
 import { priceParts } from '../lib/format'
-import { useI18n } from '../lib/i18n'
+import { loud, useI18n } from '../lib/i18n'
 import { calm } from '../lib/motion'
 import type { Paged, Product } from '../lib/types'
 import Rail from '../components/home/Rail'
@@ -30,8 +30,6 @@ const FIRST_SECTIONS = [
     text: { hy: 'Վերցրու պատրաստին և գրիր քո բառերը։', en: 'Take a ready design and type your own words.' },
   },
 ]
-
-const PAPERS = ['butter', 'pistachio', 'sky', 'rose'] as const
 
 /** Studio garments have a cut-out made from their own photograph. */
 const cutout = (url?: string) => {
@@ -92,17 +90,19 @@ export default function Home() {
   const parts: Record<string, (title: string, text: string) => ReactNode> = {
     garments: (title, text) =>
       printable.isLoading || garments.length > 0 && (
-        <section className="section shell" aria-labelledby="design-title">
-        <h2 id="design-title" className="sf-h2">{title}</h2>
+        <section className="section torn" aria-labelledby="design-title">
+        <div className="shell">
+        <h2 id="design-title" className="sf-h2">{loud(title)}</h2>
         {text && <p className="sf-lead">{text}</p>}
-        <div className="papers" data-count={garments.length}>
-          {printable.isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="paper skeleton" />)}
-          {garments.map((p, i) => {
+        <div className="picks">
+          {printable.isLoading && Array.from({ length: 3 }).map((_, i) => <div key={i} className="pick skeleton" style={{ height: 500 }} />)}
+          {garments.map((p) => {
             const photo = p.colors[0]?.mockups?.FRONT
             const cut = cutout(photo)
             const price = priceParts(p.colors[0]?.fromPrice || p.basePrice, locale)
             return (
-              <Link key={p.id} to={'/studio/' + p.slug} className="paper" ref={showBack} data-paper={PAPERS[i % PAPERS.length]} data-testid="design-card">
+              <Link key={p.id} to={'/studio/' + p.slug} className="pick" ref={showBack} data-testid="design-card">
+                <span className="pick__stage">
                 {cut ? (
                   <span className="turn">
                     <img src={cut} alt="" loading="lazy" />
@@ -111,22 +111,24 @@ export default function Home() {
                 ) : (
                   <img src={photo ?? p.images[0]?.url} alt="" loading="lazy" data-photo />
                 )}
-                <span className="paper__info">
+                </span>
+                <span className="pick__info">
                   <strong>{pick(p, 'name')}</strong>
                   <span className="numeric">{price.value} {price.currency} {isHy ? '+ տպագրություն' : '+ printing'}</span>
                 </span>
-                <span className="paper__go">{isHy ? 'Տպել' : 'Print'} <IconArrowRight size={16} /></span>
+                <span className="pick__go">{isHy ? 'Տպել' : 'Print'} <IconArrowRight size={20} /></span>
               </Link>
             )
           })}
+        </div>
         </div>
       </section>
       ),
     ready: (title, text) =>
       templates.length > 0 && (
-        <section className="section ready" aria-labelledby="ready-title">
+        <section className="section ready torn" data-ground="ink" aria-labelledby="ready-title">
         <div className="shell">
-          <h2 id="ready-title" className="sf-h2">{title}</h2>
+          <h2 id="ready-title" className="sf-h2">{loud(title)}</h2>
           {text && <p className="sf-lead">{text}</p>}
         </div>
         <Rail>
@@ -144,8 +146,9 @@ export default function Home() {
       ),
     steps: (title, text) =>
       content && content.steps.length > 0 && (
-        <section className="section shell how" aria-labelledby="steps-title">
-          <h2 id="steps-title" className="sf-h2">{title}</h2>
+        <section className="section torn" aria-labelledby="steps-title">
+          <div className="shell">
+          <h2 id="steps-title" className="sf-h2">{loud(title)}</h2>
           {text && <p className="sf-lead">{text}</p>}
           <ol className="how__steps">
             {content.steps.map((s, i) => (
@@ -158,14 +161,16 @@ export default function Home() {
               </li>
             ))}
           </ol>
+          </div>
         </section>
       ),
     shop: (title, text) =>
       content && content.hero.length + content.tiles.length > 0 && (
-        <section className="section shell" aria-labelledby="best-title">
+        <section className="section torn" aria-labelledby="best-title">
+          <div className="shell">
           <header className="sf-head">
-            <h2 id="best-title" className="sf-h2">{title}</h2>
-            <Link to="/shop" className="btn btn--ghost">{isHy ? 'Ամբողջ խանութը' : 'The whole shop'}</Link>
+            <h2 id="best-title" className="sf-h2">{loud(title)}</h2>
+            <Link to="/shop" className="btn btn--primary">{isHy ? 'Ամբողջ խանութը' : 'The whole shop'} <IconArrowRight size={18} /></Link>
           </header>
           {text && <p className="sf-lead">{text}</p>}
           {content.tiles.length > 0 && (
@@ -187,16 +192,24 @@ export default function Home() {
               </Link>
             ))}
           </div>
+          </div>
         </section>
       ),
     closing: () =>
       content && (
-        <section className="closing" data-paper="sky">
-          <div className="shell closing__grid">
-            <div className="closing__copy">
-              <h2 className="closing__title" lang={locale}>{tx(content.cta.title)}</h2>
-              <p>{tx(content.cta.text)}</p>
-              <Link to={content.cta.link || '/studio'} className="btn btn--primary btn--lg">{tx(content.cta.label)}</Link>
+        <section className="closing torn" data-ground="ink">
+          <div className="shell">
+            <div className="closing__grid">
+              <div className="closing__copy">
+                <h2 className="closing__title loud" lang={locale}>{loud(tx(content.cta.title))}</h2>
+                <p>{tx(content.cta.text)}</p>
+                <Link to={content.cta.link || '/studio'} className="btn btn--primary btn--lg">{tx(content.cta.label)} <IconArrowRight size={18} /></Link>
+              </div>
+              {content.hero.length > 1 && (
+                <div className="taped" aria-hidden="true">
+                  {content.hero.slice(-2).map((card, i) => <span key={i}><img src={card.image} alt="" loading="lazy" /></span>)}
+                </div>
+              )}
             </div>
             {content.benefits.length > 0 && (
               <dl className="facts">

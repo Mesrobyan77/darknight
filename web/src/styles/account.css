@@ -28,11 +28,6 @@
   letter-spacing: var(--tracking-display);
 }
 
-.account__title:lang(hy) {
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
 
 .account__nav {
   display: flex;

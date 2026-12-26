@@ -25,4 +25,4 @@ The garment itself is the canvas: a real photograph of the shirt that you print 
 
 ## Constraints
 - Free hosting: no heavy media, self-hosted fonts with Armenian glyphs.
-- The look must differ completely from the previous one (cream ground, Anton capitals, red accent, square hairline boxes).
+- The look follows the pictures the owner chose on 27 December 2026 (black, paper white, one lime); see `web/DESIGN.md`.

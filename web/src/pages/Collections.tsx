@@ -2,18 +2,12 @@ import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../lib/api'
-import { useI18n } from '../lib/i18n'
+import { loud, useI18n } from '../lib/i18n'
 import type { Category } from '../lib/types'
+import { categoryPhoto } from '../lib/categoryPhoto'
 import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
 import { Reveal } from '../components/ui/Reveal'
 import { IconArrowRight } from '../components/ui/Icons'
-
-const ART: Record<string, string> = {
-  hoodies: '/uploads/photos/base-hoodie-mocha-front.jpg',
-  't-shirts': '/uploads/photos/base-tee-white-front.jpg',
-  oversized: '/uploads/photos/base-oversized-rose-front.jpg',
-  sweatshirts: '/uploads/catalogue/ridge-hooded-puffer.jpg',
-}
 
 export default function Collections() {
   const { t, locale, pick, isHy } = useI18n()
@@ -47,7 +41,7 @@ export default function Collections() {
       <header className="shop__head mb-6">
         <div>
           <h1 className="shop__title" lang={locale}>
-            {t('home.collectionsTitle')}
+            {loud(t('home.collectionsTitle'))}
           </h1>
         </div>
         <Link to="/shop" className="link meta">
@@ -61,7 +55,7 @@ export default function Collections() {
             <Link to={'/shop/' + category.slug} className="collection h-full">
               <div className="collection__art">
                 <img
-                  src={category.image || (ART[category.slug] ?? ART['t-shirts'])}
+                  src={categoryPhoto(category) ?? '/uploads/photos/base-tee-white-front.jpg'}
                   alt=""
                   aria-hidden="true"
                   loading="lazy"

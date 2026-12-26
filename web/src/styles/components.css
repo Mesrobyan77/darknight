@@ -11,10 +11,9 @@
   padding: var(--space-3) var(--space-5);
   font-family: var(--font-body);
   font-size: var(--step-0);
-  font-weight: 600;
-  
+  font-weight: 700;
   border: 1.5px solid transparent;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-1);
   cursor: pointer;
   position: relative;
   transition:
@@ -321,7 +320,7 @@
   border: 1px solid transparent;
   background: var(--surface-inset);
   color: var(--text);
-  border-radius: var(--radius-pill);
+  border-radius: 4px;
   white-space: nowrap;
 }
 
@@ -357,7 +356,7 @@
   background: transparent;
   color: var(--text);
   font-size: var(--step--1);
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-1);
   cursor: pointer;
   transition: all var(--dur-fast) var(--ease-out);
 }
@@ -454,10 +453,6 @@
   letter-spacing: var(--tracking-display);
 }
 
-.state__title:lang(hy) {
-  font-family: var(--font-body);
-  font-weight: 700;
-}
 
 .state__body {
   color: var(--text-secondary);
@@ -547,7 +542,7 @@
 .toasts {
   position: fixed;
   left: 50%;
-  bottom: calc(var(--space-4) + var(--safe-bottom));
+  bottom: calc(var(--space-4) + var(--safe-bottom) + var(--bottom-nav));
   transform: translateX(-50%);
   z-index: var(--z-toast);
   display: flex;
@@ -571,12 +566,12 @@
 }
 
 .toast--error {
-  background: var(--danger-solid, #b93815);
+  background: var(--danger-solid);
   color: #fff;
 }
 
 .toast--success {
-  background: #0d4a3c;
+  background: #0e0f0c;
   color: #fff;
 }
 

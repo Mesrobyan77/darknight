@@ -83,16 +83,3 @@ export function RevealLines({
     </span>
   )
 }
-
-/** Static film grain. Rendered once as an SVG filter, with no per-frame work. */
-export function Grain({ className, opacity = 0.5 }: { className?: string; opacity?: number }) {
-  return (
-    <svg className={className} style={{ opacity }} aria-hidden="true" focusable="false">
-      <filter id="dn-grain">
-        <feTurbulence type="fractalNoise" baseFrequency="0.82" numOctaves="3" stitchTiles="stitch" />
-        <feColorMatrix type="saturate" values="0" />
-      </filter>
-      <rect width="100%" height="100%" filter="url(#dn-grain)" />
-    </svg>
-  )
-}

@@ -1,8 +1,9 @@
 import { BRAND } from '../../lib/brand'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { useQueryClient } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 
+import { api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { useAuthStore } from '../../store/auth'
 import { Seo } from '../../components/ui/Feedback'
@@ -36,6 +37,14 @@ const NAV = [
   { to: '/admin/users', end: false, en: 'Users', hy: 'Օգտատերեր', Icon: IconLayers, permission: 'users:write' },
   { to: '/admin/content', end: false, en: 'Content', hy: 'Կայքի տեսքը', Icon: IconPencil, permission: 'settings:write' },
   { to: '/admin/settings', end: false, en: 'Settings', hy: 'Կարգավորումներ', Icon: IconSettings, permission: 'settings:write' },
+]
+
+/** The rail in the order a day goes: what has to be done, then the shop, the people, the site. */
+const GROUPS = [
+  { en: 'Every day', hy: 'Ամենօրյա', items: ['/admin', '/admin/orders', '/admin/production', '/admin/designs'] },
+  { en: 'Shop', hy: 'Խանութ', items: ['/admin/products', '/admin/categories', '/admin/inventory'] },
+  { en: 'People', hy: 'Մարդիկ', items: ['/admin/customers', '/admin/users'] },
+  { en: 'Site', hy: 'Կայք', items: ['/admin/analytics', '/admin/content', '/admin/settings'] },
 ]
 
 const CRUMB_HY: Record<string, string> = { New: 'Նոր', 'New product': 'Նոր ապրանք', ...Object.fromEntries(NAV.map((item) => [item.en, item.hy])) }
@@ -81,6 +90,12 @@ export default function AdminLayout() {
 
   // Only the sections this account may actually use are listed.
   const links = NAV.filter((item) => can(item.permission))
+  const pending = useQuery({
+    queryKey: ['admin', 'overview'],
+    queryFn: () => api.get<{ orders: { pending: number } }>('/admin/analytics/overview'),
+    enabled: can('analytics:read'),
+    staleTime: 30_000,
+  }).data?.orders.pending
   const initials = user ? (user.firstName[0] ?? '') + (user.lastName[0] ?? '') : ''
 
   return (
@@ -95,7 +110,7 @@ export default function AdminLayout() {
         <aside className="admin__rail" data-open={railOpen}>
           <div className="admin__brand">
             <strong>
-              {BRAND.toLowerCase()} <span>admin</span>
+              {BRAND}<i className="logo__dot" /> <span>admin</span>
             </strong>
             <button
               type="button"
@@ -108,12 +123,21 @@ export default function AdminLayout() {
           </div>
 
           <nav className="admin__nav" aria-label="Admin">
-            {links.map(({ to, end, en, hy, Icon }) => (
-              <NavLink key={to} to={to} end={end}>
-                <Icon size={17} />
-                {isHy ? hy : en}
-              </NavLink>
-            ))}
+            {GROUPS.map((group) => {
+              const items = links.filter((item) => group.items.includes(item.to))
+              return items.length > 0 && (
+                <div key={group.en} className="admin__group">
+                  <span className="admin__group-name">{isHy ? group.hy : group.en}</span>
+                  {items.map(({ to, end, en, hy, Icon }) => (
+                    <NavLink key={to} to={to} end={end}>
+                      <Icon size={18} />
+                      {isHy ? hy : en}
+                      {to === '/admin/orders' && Boolean(pending) && <b className="numeric" aria-hidden="true">{pending}</b>}
+                    </NavLink>
+                  ))}
+                </div>
+              )
+            })}
           </nav>
 
           <div className="admin__rail-foot">

@@ -63,6 +63,12 @@
 }
 
 .card__badges .badge {
+  background: var(--brand-ink);
+  color: #fff;
+  border-radius: 0;
+  padding: 5px 13px;
+  rotate: -3deg;
+  clip-path: var(--torn-label);
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -116,23 +122,26 @@
   gap: var(--space-2);
 }
 
-/* The pill CTA from the reference: white ground, dark label, pencil mark. */
+/* A full bar under the garment, the way a price tag hangs under it. */
 .card__design {
-  display: inline-flex;
+  flex: 1;
+  display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
-  min-height: 44px;
+  min-height: 46px;
   padding: 0 var(--space-4);
-  background: var(--surface-inset);
-  color: var(--text);
+  background: var(--action-bg);
+  color: var(--action-fg);
   font-size: var(--step--1);
-  font-weight: 600;
-  border-radius: 999px;
-  transition: background-color var(--dur-fast) var(--ease-out);
+  font-weight: 700;
+  border-radius: var(--radius-1);
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .card__design:hover {
-  background: var(--line);
+  background: var(--brand-lime);
+  color: var(--brand-ink);
 }
 
 /* Without a real pointer there is no hover, so nothing may depend on it. */
@@ -147,6 +156,7 @@
 
 .shop {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--space-5);
 }
 
@@ -167,15 +177,12 @@
 
 .shop__title {
   font-family: var(--font-display);
-  font-size: var(--step-4);
+  font-weight: 900;
+  text-transform: uppercase;
+  font-size: var(--step-5);
   letter-spacing: var(--tracking-display);
 }
 
-.shop__title:lang(hy) {
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
 
 .shop__toolbar {
   display: flex;
@@ -187,6 +194,58 @@
   display: grid;
   gap: var(--space-6) var(--space-4);
   grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* --- Kinds of clothes, on a phone ------------------------------------------ */
+
+.shop__kinds {
+  display: flex;
+  gap: var(--space-3);
+  min-width: 0;
+  margin-inline: calc(var(--gutter) * -1);
+  padding-inline: var(--gutter);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.shop__kinds::-webkit-scrollbar {
+  display: none;
+}
+
+.shop__kinds a {
+  flex: 0 0 76px;
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  justify-items: center;
+  font-size: 0.8rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: break-word;
+}
+
+.shop__kinds span {
+  display: grid;
+  place-items: center;
+  width: 76px;
+  height: 76px;
+  overflow: hidden;
+  border-radius: var(--radius-2);
+  background: var(--surface);
+  border: 3px solid transparent;
+}
+
+.shop__kinds img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.shop__kinds a[aria-current='page'] span {
+  color: var(--brand-ink);
+  background: var(--brand-lime);
+  border-color: var(--brand-lime);
 }
 
 /* --- Filter rail ---------------------------------------------------------- */
@@ -282,7 +341,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-sheet);
-  background: rgba(8, 28, 24, 0.5);
+  background: rgba(10, 11, 9, 0.6);
 }
 
 .sheet {
@@ -430,12 +489,6 @@
   letter-spacing: var(--tracking-display);
 }
 
-.pdp__title:lang(hy) {
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.06;
-}
 
 .pdp__price {
   font-size: var(--step-2);
@@ -598,10 +651,10 @@
 /* Sticky purchase bar on mobile, respecting the safe area. */
 .pdp__sticky {
   position: sticky;
-  bottom: 0;
+  bottom: calc(var(--bottom-nav) + var(--safe-bottom));
   z-index: 20;
   margin-inline: calc(var(--gutter) * -1);
-  padding: var(--space-3) var(--gutter) calc(var(--space-3) + var(--safe-bottom));
+  padding: var(--space-3) var(--gutter);
   background: color-mix(in srgb, var(--bg) 94%, transparent);
   backdrop-filter: blur(12px);
   border-top: 1px solid var(--line);
@@ -625,6 +678,10 @@
     grid-template-columns: 220px 1fr;
     gap: var(--space-5) var(--space-6);
     align-items: start;
+  }
+
+  .shop__kinds {
+    display: none;
   }
 
   .shop__head,
@@ -681,13 +738,14 @@
  * inverts only inside the media panel; the card body keeps the page's own palette.
  */
 .card--studio .card__badges .badge {
-  color: var(--brand-ink);
-  background: #ffffff;
+  color: #ffffff;
+  background: var(--brand-ink);
 }
 
+.card__badges .badge--solid,
 .card--studio .card__badges .badge--solid {
-  color: #ffffff;
-  background: #0d4a3c;
+  color: var(--brand-ink);
+  background: var(--brand-lime);
 }
 
 /* The product page stage takes the same ground, and its photograph fills the frame. */
@@ -757,15 +815,19 @@
  * legible on one product and invisible on the next. Over full photography the badge
  * carries its own dark scrim; that reads on a bright studio shot and on a dark one alike.
  */
-.card--lifestyle .card__badges .badge,
+.card--lifestyle .card__badges .badge {
+  color: #ffffff;
+  background: var(--brand-ink);
+}
+
 .pdp--lifestyle .pdp__stage .badge {
-  color: #10302a;
+  color: var(--brand-ink);
   background: #ffffff;
 }
 
 .card--lifestyle .card__badges .badge--solid {
-  color: #10302a;
-  background: var(--paper-apricot);
+  color: var(--brand-ink);
+  background: var(--brand-lime);
 }
 
 /* Two long Armenian labels have to share a phone-wide bar. */

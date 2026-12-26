@@ -18,11 +18,6 @@
   letter-spacing: var(--tracking-display);
 }
 
-.commerce__title:lang(hy) {
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
 
 /* --- Cart lines ----------------------------------------------------------- */
 
@@ -284,7 +279,7 @@
   font-size: var(--step-2);
   
   padding: var(--space-3) var(--space-5);
-  background: var(--paper-butter);
+  background: var(--brand-lime);
   color: var(--brand-ink);
   font-weight: 700;
   border-radius: var(--radius-1);
@@ -391,11 +386,6 @@
   text-align: center;
 }
 
-.auth__title:lang(hy) {
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
 
 /* --- Even grid, for related products and simple listings ------------------ */
 
@@ -449,9 +439,6 @@
   position: relative;
   isolation: isolate;
   padding-block: calc(var(--section-y) + var(--space-6)) var(--section-y);
-  color: var(--brand-ink);
-  --text-secondary: #24453d;
-  background: var(--paper-pistachio);
 }
 
 .story-hero__title {
@@ -461,13 +448,6 @@
   letter-spacing: var(--tracking-display);
 }
 
-.story-hero__title:lang(hy) {
-  font-family: var(--font-body);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.03em;
-  font-size: var(--step-7);
-}
 
 .chapters {
   display: grid;
@@ -497,11 +477,6 @@
   margin-bottom: var(--space-3);
 }
 
-.chapter__h:lang(hy) {
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
 
 .chapter__p {
   color: var(--text-secondary);
@@ -537,11 +512,6 @@
   margin-top: var(--space-3);
 }
 
-.notfound__title:lang(hy) {
-  font-family: var(--font-body);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-}
 
 @media (min-width: 900px) {
   .chapters {

@@ -11,6 +11,9 @@ export function calm(text: string): string {
   return lower.charAt(0).toLocaleUpperCase('hy-AM') + lower.slice(1)
 }
 
+/** For words the page sets in capitals: a browser turns «և» into «ԵՒ», while Armenian writes «ԵՎ». */
+export const loud = (text: string): string => text.replace(/և/g, 'եվ')
+
 const STORAGE_KEY = 'dn.locale'
 
 function readStoredLocale(): Locale {

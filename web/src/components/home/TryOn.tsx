@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { ART, tryOnTemplate } from '../../lib/art'
-import { useI18n } from '../../lib/i18n'
+import { loud, useI18n } from '../../lib/i18n'
 import type { SiteContent } from '../../lib/content'
 import { useContent } from '../../lib/content'
 import { formatPrice } from '../../lib/format'
@@ -11,13 +11,13 @@ import { calm } from '../../lib/motion'
 import { IconArrowRight, IconUpload } from '../ui/Icons'
 import LivingTee from './LivingTee'
 
-/** Each drawing comes with its own sheet of backdrop paper, and a word until the visitor types one. */
+/** Each drawing comes with its own poster to hang on, and a word until the visitor types one. */
 const CHOICES = [
-  { id: 'pomegranate', paper: 'apricot', hy: 'Երևան', en: 'Yerevan' },
-  { id: 'mountain', paper: 'sky', hy: 'Հայաստան', en: 'Armenia' },
-  { id: 'heart', paper: 'rose', hy: 'Մամա', en: 'Mum' },
-  { id: 'sun', paper: 'butter', hy: 'Արև', en: 'Sunny' },
-  { id: 'paw', paper: 'pistachio', hy: 'Բոբիկ', en: 'Rex' },
+  { id: 'pomegranate', poster: 'lime', hy: 'Երևան', en: 'Yerevan' },
+  { id: 'mountain', poster: 'concrete', hy: 'Հայաստան', en: 'Armenia' },
+  { id: 'heart', poster: 'violet', hy: 'Մամա', en: 'Mum' },
+  { id: 'sun', poster: 'orange', hy: 'Արև', en: 'Sunny' },
+  { id: 'paw', poster: 'lime', hy: 'Բոբիկ', en: 'Rex' },
 ]
 const choiceOf = (id: string) => CHOICES.find((c) => c.id === id)!
 
@@ -26,16 +26,21 @@ const MAX = 14
 /** What the shirt tries on by itself, once, until somebody touches anything. */
 const SHOW = ['heart', 'mountain', 'paw', 'pomegranate']
 
+/** «քո» and "your" are what the shop is about, so they are the word on the lime label. */
+function Title({ text }: { text: string }) {
+  const parts = text.split(/(?<![\p{L}])(քո|your)(?![\p{L}])/iu)
+  return <>{parts.map((part, i) => (i === 1 ? <span key={i} className="hero__mark">{loud(part)}</span> : loud(part)))}</>
+}
+
 /** The hero is the product: type a word, pick a drawing, and the shirt already wears it. */
 export default function TryOn({ intro, studio, price }: { intro?: SiteContent['heroIntro']; studio: string; price?: number }) {
   const { isHy, locale } = useI18n()
-  const { tx } = useContent()
-  /** The drawing on the shirt, and the one before it, whose paper opens to let the new one through. */
+  const { content, tx } = useContent()
+  /** The drawing on the shirt, and the one before it, whose poster stays under the new one. */
   const [{ art, from }, setLook] = useState<{ art: string; from?: string }>({ art: CHOICES[0].id })
   const wear = (next: string) => setLook((now) => (now.art === next ? now : { art: next, from: now.art }))
   const [word, setWord] = useState<string | null>(null)
   const [picture, setPicture] = useState<string>()
-  const [spot, setSpot] = useState<string>()
   const touched = useRef(false)
 
   // The shirt tries on a few designs to show what it does, then rests on the first one.
@@ -67,22 +72,24 @@ export default function TryOn({ intro, studio, price }: { intro?: SiteContent['h
     setPicture(undefined)
   }
 
-  const { paper, ...words } = choiceOf(art)
+  const { poster, ...words } = choiceOf(art)
   const sample = isHy ? words.hy : words.en
   const text = (word ?? sample).trim()
   const query = new URLSearchParams({ art, ...(text ? { text } : {}) })
 
   return (
-    <section className="hero" data-testid="home-hero" data-paper={paper}>
-      {from && <span key={art} className="hero__old" data-paper={choiceOf(from).paper} style={spot ? { ['--spot' as string]: spot } : undefined} aria-hidden="true" />}
+    <section className="hero" data-testid="home-hero" data-ground="ink" data-look={art}>
       <div className="shell hero__grid">
         <div className="hero__copy">
-          <h1 className="hero__title" lang={locale}>
-            {intro ? tx(intro.title) : isHy ? 'Տպիր քո գաղափարը հագուստի վրա' : 'Print your idea on real clothes'}
+          <h1 className="hero__title loud" lang={locale}>
+            <Title text={intro ? tx(intro.title) : isHy ? 'Տպիր քո գաղափարը հագուստի վրա' : 'Print your idea on real clothes'} />
           </h1>
           <p className="hero__sub">{intro && tx(intro.subtitle)}</p>
 
           <div className="tryon">
+            <svg className="tryon__arrow" viewBox="0 0 104 60" aria-hidden="true">
+              <path d="M4 50 C22 16 56 6 94 20 M78 8 L96 21 L77 33" fill="none" stroke="currentColor" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
             <label className="tryon__label" htmlFor="tryon-word">
               {isHy ? 'Գրիր մի բառ և տես շապիկի վրա' : 'Type a word and see it on the shirt'}
             </label>
@@ -111,11 +118,7 @@ export default function TryOn({ intro, studio, price }: { intro?: SiteContent['h
                     className="tryon__art"
                     aria-pressed={!picture && art === choice.id}
                     aria-label={isHy ? drawing.hy : drawing.en}
-                    onClick={(e) => {
-                      // The new sheet of paper opens out from the drawing that was chosen.
-                      const dot = e.currentTarget.getBoundingClientRect()
-                      const hero = e.currentTarget.closest('.hero')!.getBoundingClientRect()
-                      setSpot(dot.left + dot.width / 2 - hero.left + 'px ' + (dot.top + dot.height / 2 - hero.top) + 'px')
+                    onClick={() => {
                       take()
                       dropPicture()
                       wear(choice.id)
@@ -163,7 +166,14 @@ export default function TryOn({ intro, studio, price }: { intro?: SiteContent['h
         </div>
 
         <div className="hero__garment" aria-label={isHy ? 'Սպիտակ շապիկ՝ քո տպագրությամբ' : 'White tee with your print'} role="img">
+          {from && <span className="poster" data-poster={choiceOf(from).poster} />}
+          <span key={art} className="poster poster--new" data-poster={poster} />
           <LivingTee template={tryOnTemplate(art, text)} picture={picture} />
+          <div className="stickers">
+            {content?.benefits.slice(0, 3).map((b, i) => (
+              <span key={i} className="sticker" data-poster={i < 2 ? 'paper' : poster === 'lime' ? 'violet' : 'lime'}>{tx(b.title)}</span>
+            ))}
+          </div>
         </div>
       </div>
     </section>

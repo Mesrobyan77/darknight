@@ -25,7 +25,7 @@ test('hero: a typed word and a drawing go onto the shirt and on into the studio'
   await page.getByTestId('tryon-word').fill('Ani 25')
   await expect(hero.locator('.tee text')).toHaveText('Ani 25')
   await hero.getByRole('button', { name: 'Heart' }).click()
-  await expect(hero).toHaveAttribute('data-paper', 'rose')
+  await expect(hero).toHaveAttribute('data-look', 'heart')
   await page.getByTestId('tryon-continue').click()
   await expect(page).toHaveURL(/\/studio\/apex-t-shirt$/)
   // The drawing and the word arrive as two separate, editable pieces.

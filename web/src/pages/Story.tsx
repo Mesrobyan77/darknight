@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 
 import { useContent } from '../lib/content'
-import { useI18n } from '../lib/i18n'
+import { loud, useI18n } from '../lib/i18n'
 import { LoadingState, Seo } from '../components/ui/Feedback'
 import { Reveal } from '../components/ui/Reveal'
 import { IconArrowRight } from '../components/ui/Icons'
@@ -25,10 +25,10 @@ export default function Story() {
         path="/story"
       />
 
-      <section className="story-hero">
+      <section className="story-hero" data-ground="ink">
         <div className="shell">
-          <h1 className="story-hero__title" lang={locale}>
-            {tx(story?.title)}
+          <h1 className="story-hero__title loud" lang={locale}>
+            {loud(tx(story?.title))}
           </h1>
           <p className="lede mt-6">{tx(story?.text)}</p>
         </div>

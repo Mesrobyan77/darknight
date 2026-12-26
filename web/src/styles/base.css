@@ -132,7 +132,7 @@ table {
 /* --- Selection ------------------------------------------------------------ */
 
 ::selection {
-  background: var(--brand-bone);
+  background: var(--brand-lime);
   color: var(--brand-ink);
 }
 
@@ -173,16 +173,6 @@ table {
   line-height: 1.08;
   letter-spacing: var(--tracking-display);
   text-wrap: balance;
-}
-
-/* Armenian display type needs a real weight rather than a condensed Latin face,
-   and slightly more leading so its taller ascenders do not collide. */
-.display:lang(hy),
-.display[data-lang='hy'] {
-  font-family: var(--font-body);
-  font-weight: 700;
-  line-height: 1.02;
-  letter-spacing: -0.02em;
 }
 
 .eyebrow {

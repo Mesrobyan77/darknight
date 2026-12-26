@@ -1,7 +1,7 @@
 # Start here: HAGNEM
 
 For any person or AI agent taking over this project. Read this file first; it says what is true now.
-Last checked: 26 December 2026. When something here stops being true, change it in the same commit.
+Last checked: 27 December 2026. When something here stops being true, change it in the same commit.
 
 ## What it is
 
@@ -28,7 +28,7 @@ the test accounts, and orders numbered `DN-` (new ones are `HG-`). `hagnem.am` i
 | `web/DESIGN.md` | Colours, type, spacing, motion |
 | `README.md` | How the design model, exports, prices and stock work |
 | `BUILD.md` | **History only.** The first brief; its look and many demands were replaced. Do not implement from it |
-| `personas/`, `outputs/` | Synthetic customer research (AI personas, not real people) |
+| `personas/`, `outputs/` | Synthetic customer research (AI personas, not real people); `outputs/2026-12-27/nkarneri-prompter.md` is a list of picture prompts for the owner |
 
 ## Rules from the owner
 
@@ -87,6 +87,7 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 |---|---|
 | The shop's name | `web/src/lib/brand.ts`, `server/src/config/brand.ts`, `web/index.html`, `web/public/share-hagnem.jpg`; saved texts were changed once by `renameShop` in `startup.ts` |
 | Home page and its moving shirt | `web/src/pages/Home.tsx`, `web/src/components/home/` (`LivingTee` WebGL cloth, `TryOn`, `Rail`) |
+| The phone's bottom bar | `web/src/components/layout/BottomNav.tsx`; whatever sticks to the bottom adds `--bottom-nav` |
 | Page transitions, flight into the bag | `web/src/lib/motion.ts` |
 | Picture carried from home to the studio | `web/src/lib/handoff.ts` |
 | Studio | `web/src/pages/Studio.tsx`, `web/src/components/customizer/`, state in `web/src/store/editor.ts` |
@@ -103,6 +104,7 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 
 ## Easy to break
 
+- Lime is never text or a line on a light ground, and text set in capitals goes through `loud()` (`lib/i18n.ts`), or «և» is written wrongly.
 - Art cut by the garment's edge (`wrap.ts`) can be shown on the other side three ways: carried on, whole, or mirrored. A piece that covers the garment from seam to seam is never continued from both sides: that put a join down the middle of the back. Images may be mirrored, words may not.
 - The outline a garment cuts art to comes from `outline()` in `lib/garments.ts`: kept, retried, and nothing is drawn until it is there. Loading it anywhere else brings back pictures hanging in the air after one lost request.
 - `reconstruct.ts` copies Fabric's text layout (line height, baseline, letter spacing). `fontLoader.ts` and `web/src/styles/fonts.css` must name the same font files. `e2e/print-matches.spec.ts` compares screen with print: run it after any change to text, fonts or exports.

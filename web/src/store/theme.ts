@@ -32,8 +32,6 @@ function resolve(preference: ThemePreference): ResolvedTheme {
  */
 function apply(resolved: ResolvedTheme): void {
   document.documentElement.dataset.theme = resolved
-  const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0c1f1b' : '#ffffff')
 }
 
 interface ThemeState {

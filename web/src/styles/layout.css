@@ -12,16 +12,13 @@
   z-index: var(--z-header);
   padding-top: var(--safe-top);
   background: var(--bg);
-  border-bottom: 1px solid transparent;
+  border-bottom: 1px solid var(--line-faint);
   transition:
     background-color var(--dur-normal) var(--ease-out),
     border-color var(--dur-normal) var(--ease-out),
     transform var(--dur-normal) var(--ease-out);
 }
 
-.header[data-scrolled='true'] {
-  border-bottom-color: var(--line);
-}
 
 /* Scrolling down on mobile hides the bar to give the content the full screen. */
 .header[data-hidden='true'] {
@@ -38,20 +35,22 @@
 
 .logo {
   font-family: var(--font-display);
-  font-size: clamp(1.3rem, 4.6vw, 1.6rem);
-  font-weight: 700;
-  letter-spacing: -0.035em;
+  font-size: clamp(1.35rem, 5vw, 1.7rem);
+  font-weight: 900;
+  letter-spacing: -0.03em;
   line-height: 1;
   white-space: nowrap;
   color: var(--text);
 }
 
+/* The full stop is a dab of the lime marker. */
 .logo__dot {
-  color: var(--brand-signal);
-}
-
-[data-theme='dark'] .logo__dot {
-  color: var(--brand-bone);
+  display: inline-block;
+  width: 0.3em;
+  height: 0.3em;
+  margin-left: 0.1em;
+  background: var(--brand-lime);
+  rotate: -8deg;
 }
 
 .header__nav {
@@ -74,7 +73,7 @@
   width: var(--touch);
   height: var(--touch);
   color: var(--text);
-  border-radius: 50%;
+  border-radius: var(--radius-1);
   position: relative;
   transition: background-color var(--dur-fast) var(--ease-out);
 }
@@ -155,7 +154,8 @@
   align-items: baseline;
   gap: var(--space-4);
   padding-block: var(--space-3);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-weight: 900;
   font-size: var(--step-4);
   letter-spacing: var(--tracking-display);
   line-height: 1.2;
@@ -193,29 +193,18 @@
 
 .footer {
   margin-top: auto;
-  background: var(--brand-ink);
-  --text: #ffffff;
-  --text-secondary: #c9dbd4;
-  --text-muted: #a5beb5;
-  --line: rgba(255, 255, 255, 0.24);
-  --line-faint: rgba(255, 255, 255, 0.16);
-  --action-bg: var(--brand-bone);
-  --action-fg: var(--brand-ink);
-  color: var(--text);
-  padding-block: var(--space-7) calc(var(--space-6) + var(--safe-bottom));
+  border-top: 1px solid var(--line-faint);
+  padding-block: var(--space-7) calc(var(--space-6) + var(--safe-bottom) + var(--bottom-nav));
 }
 
 .footer__wordmark {
   display: inline-block;
-  font-size: clamp(2rem, 7vw, 3.5rem);
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: clamp(2.4rem, 9vw, 4.5rem);
+  font-weight: 900;
   line-height: 1.1;
   letter-spacing: -0.035em;
   margin-bottom: var(--space-6);
-}
-
-.footer .logo__dot {
-  color: var(--brand-bone);
 }
 
 .footer__grid {
@@ -261,6 +250,94 @@
   font-size: var(--step--2);
   color: var(--text-muted);
   
+}
+
+/* --- The phone's own bar: the five places a customer goes ------------------- */
+
+.bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  body:has(.bottom-nav) {
+    --bottom-nav: 64px;
+  }
+
+  /* The bar below has it. */
+  body:has(.bottom-nav) .header__account {
+    display: none;
+  }
+
+  .sf-announce {
+    font-size: var(--step--2);
+    padding-block: 0.4rem;
+  }
+
+  .footer__grid {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 90;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    padding: 0 var(--space-2) var(--safe-bottom);
+    border-top: 1px solid var(--line);
+  }
+
+  .bottom-nav a {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    align-content: center;
+    gap: 3px;
+    height: 63px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+    color: var(--text-muted);
+  }
+
+  .bottom-nav a[aria-current='page'] {
+    color: var(--brand-lime);
+  }
+
+  .bottom-nav__make span {
+    display: grid;
+    place-items: center;
+    width: 46px;
+    height: 34px;
+    margin-top: -8px;
+    border-radius: var(--radius-1);
+    background: var(--brand-lime);
+    color: var(--brand-ink);
+  }
+
+  .bottom-nav a.bottom-nav__make {
+    color: var(--text);
+  }
+
+  .bottom-nav b {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 5px);
+    min-width: 17px;
+    height: 17px;
+    padding-inline: 4px;
+    display: grid;
+    place-items: center;
+    border-radius: 999px;
+    font-size: 10px;
+    color: var(--brand-ink);
+    background: var(--brand-lime);
+  }
+
+  /* Typing needs the room, and the keyboard would push the bar over the field. */
+  body:has(:is(input:not([type='checkbox'], [type='radio'], [type='range'], [type='file']), textarea):focus) .bottom-nav {
+    display: none;
+  }
 }
 
 /* --- Theme and language toggles ------------------------------------------- */
@@ -321,8 +398,8 @@
     align-items: center;
     min-height: 42px;
     padding-inline: 1rem;
-    border-radius: 999px;
-    font-weight: 500;
+    border-radius: var(--radius-1);
+    font-weight: 600;
     white-space: nowrap;
     transition: background-color var(--dur-fast) var(--ease-out);
   }
@@ -332,8 +409,8 @@
   }
 
   .header__nav a[aria-current='page'] {
-    background: var(--surface-inset);
-    font-weight: 600;
+    box-shadow: inset 0 -3px 0 var(--brand-lime);
+    border-radius: 0;
   }
 
   .header__cta {

@@ -1,8 +1,8 @@
 /* =============================================================================
    HAGNEM: DESIGN TOKENS
 
-   A photo studio with rolls of coloured backdrop paper. Pages are white; colour arrives in
-   full sheets with a cut-out garment standing on it. Deep green is the ink, apricot the light.
+   Posters pasted on a night wall. Black, warm paper white and one lime. Lime is always a
+   FILL that carries near-black text; it is never text, a line or a chart on a light ground.
 
    These tokens describe the interface only. Garment colour comes from product data and
    artwork colour from the design, so switching theme cannot change what gets printed.
@@ -10,44 +10,49 @@
 
 :root {
   /* --- Brand constants --- */
-  --brand-bone: #ffb877;
-  --brand-ink: #10302a;
-  --brand-signal: #c2410c;
+  --brand-lime: #d6f531;
+  --brand-lime-bright: #e4ff52;
+  --brand-ink: #0e0f0c;
+  --brand-paper: #f3f3ef;
 
-  /* --- Backdrop papers: always carry --brand-ink text, in both themes --- */
-  --paper-apricot: #ffb877;
-  --paper-sky: #b5dcf0;
-  --paper-pistachio: #cce59a;
-  --paper-rose: #f8bfbd;
-  --paper-butter: #ffe08a;
+  /* --- Posters: always carry --brand-ink text, in both themes --- */
+  --poster-lime: #d6f531;
+  --poster-concrete: #c9cac4;
+  --poster-violet: #a58bff;
+  --poster-orange: #ff8a4c;
+  --poster-paper: #f3f3ef;
 
   /* --- Surfaces --- */
-  --bg: #0c1f1b;
-  --bg-deep: #081714;
-  --surface: #12302a;
-  --surface-raised: #183a33;
-  --surface-overlay: #1d443c;
-  --surface-inset: #0f2924;
+  --bg: #121310;
+  --bg-deep: #0a0b09;
+  --surface: #1a1b18;
+  --surface-raised: #242621;
+  --surface-overlay: #2d2f29;
+  --surface-inset: #1f211d;
 
   /* --- Lines -------------------------------------------------------------- */
-  --line: #24493f;
-  --line-strong: #3d6a5e;
-  --line-faint: #1a3a32;
+  --line: #34362f;
+  --line-strong: #64675d;
+  --line-faint: #272923;
 
   /* --- Type --------------------------------------------------------------- */
-  --text: #eef6f2;
-  --text-secondary: #b4cbc2;
-  --text-muted: #8faba0;
-  --text-inverse: #10302a;
+  --text: #f6f6f1;
+  --text-secondary: #c3c5bb;
+  --text-muted: #9a9d91;
+  --text-inverse: #0e0f0c;
 
   /* --- Action --- */
-  --action-bg: #ffb877;
-  --action-fg: #10302a;
-  --action-bg-hover: #ffc793;
-  --action-ghost-border: #3d6a5e;
-  --action-ghost-border-hover: #eef6f2;
+  --action-bg: var(--brand-lime);
+  --action-fg: #0e0f0c;
+  --action-bg-hover: var(--brand-lime-bright);
+  --action-ghost-border: #64675d;
+  --action-ghost-border-hover: #f6f6f1;
+
+  /* --- Charts: read on both grounds, lime only where the ground is dark --- */
+  --chart: var(--brand-lime);
 
   /* --- Feedback ----------------------------------------------------------- */
+  --danger-solid: #b3261e;
   --ok: #6fcf97;
   --warn: #f0b83f;
   --danger: #ff8f70;
@@ -56,7 +61,7 @@
   --danger-bg: rgba(255, 143, 112, 0.14);
 
   /* --- Typography --------------------------------------------------------- */
-  --font-display: 'Google Sans', 'Noto Sans Armenian', system-ui, sans-serif;
+  --font-display: 'Noto Sans Armenian Black', 'Google Sans', system-ui, sans-serif;
   --font-body: 'Google Sans', 'Noto Sans Armenian', system-ui, sans-serif;
   --font-mono: var(--font-body);
 
@@ -72,7 +77,7 @@
   --step-6: clamp(2.4rem, 1.7rem + 3.2vw, 4.5rem);
   --step-7: clamp(2.7rem, 1.8rem + 4vw, 5.25rem);
 
-  --tracking-display: -0.025em;
+  --tracking-display: -0.02em;
   --tracking-tight: -0.015em;
   --tracking-wide: 0;
   --tracking-widest: 0;
@@ -97,8 +102,8 @@
 
   /* --- Radii --- */
   --radius-0: 0;
-  --radius-1: 10px;
-  --radius-2: 16px;
+  --radius-1: 6px;
+  --radius-2: 10px;
   --radius-pill: 999px;
 
   /* --- Motion ------------------------------------------------------------- */
@@ -124,6 +129,7 @@
   --z-toast: 500;
 
   /* --- Safe areas for iOS notches and Android navigation bars ------------- */
+  --bottom-nav: 0px;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
@@ -143,59 +149,82 @@
 }
 
 [data-theme='light'] {
-  --bg: #ffffff;
-  --bg-deep: #eef4f1;
+  --bg: #f3f3ef;
+  --bg-deep: #e7e7e1;
   --surface: #ffffff;
-  --surface-raised: #f3f8f5;
+  --surface-raised: #ecece6;
   --surface-overlay: #ffffff;
-  --surface-inset: #f1f6f3;
+  --surface-inset: #e9e9e3;
 
-  --line: #dce6e1;
-  --line-strong: #a9bbb3;
-  --line-faint: #eaf0ed;
+  --line: #d9d9d1;
+  --line-strong: #8d8f85;
+  --line-faint: #e6e6df;
 
-  --text: #10302a;
-  --text-secondary: #42605a;
-  --text-muted: #5c746d;
+  --text: #0e0f0c;
+  --text-secondary: #45473f;
+  --text-muted: #62645a;
   --text-inverse: #ffffff;
 
-  --action-bg: #0d4a3c;
+  --action-bg: #0e0f0c;
   --action-fg: #ffffff;
-  --action-bg-hover: #136350;
-  --action-ghost-border: #a9bbb3;
-  --action-ghost-border-hover: #0d4a3c;
+  --action-bg-hover: #33352e;
+  --action-ghost-border: #8d8f85;
+  --action-ghost-border-hover: #0e0f0c;
 
-  --ok: #1d7a4a;
-  --warn: #8f5f00;
-  --danger: #b93815;
-  --ok-bg: #e3f4ea;
-  --warn-bg: #fff2cf;
-  --danger-bg: #ffe9e1;
+  --chart: #0e0f0c;
 
-  --shadow-1: 0 1px 2px rgba(16, 48, 42, 0.08);
-  --shadow-2: 0 10px 28px rgba(16, 48, 42, 0.14);
-  --shadow-3: 0 24px 64px rgba(16, 48, 42, 0.2);
+  --ok: #1d6b3a;
+  --warn: #825300;
+  --danger: #b3261e;
+  --ok-bg: #dff3e4;
+  --warn-bg: #ffeec4;
+  --danger-bg: #ffe5e1;
+
+  --shadow-1: 0 1px 2px rgba(14, 15, 12, 0.08);
+  --shadow-2: 0 10px 28px rgba(14, 15, 12, 0.14);
+  --shadow-3: 0 24px 64px rgba(14, 15, 12, 0.22);
 
   color-scheme: light;
 }
 
-/* A sheet of backdrop paper. Everything on it is ink, whatever the theme. */
-[data-paper] {
-  --text: var(--brand-ink);
-  --text-secondary: #24453d;
-  --text-muted: #345249;
-  --action-bg: #0d4a3c;
-  --action-fg: #ffffff;
-  --action-bg-hover: #136350;
-  --action-ghost-border: rgba(16, 48, 42, 0.45);
-  --action-ghost-border-hover: var(--brand-ink);
-  --surface-raised: rgba(255, 255, 255, 0.35);
+/* The night wall. White text and lime actions, whatever the theme. */
+[data-ground='ink'],
+.footer,
+.menu,
+.bottom-nav {
+  --bg: #0e0f0c;
+  --surface: #1a1b18;
+  --surface-raised: rgba(255, 255, 255, 0.1);
+  --surface-overlay: #2d2f29;
+  --surface-inset: rgba(255, 255, 255, 0.1);
+  --line: rgba(255, 255, 255, 0.2);
+  --line-strong: rgba(255, 255, 255, 0.45);
+  --line-faint: rgba(255, 255, 255, 0.13);
+  --text: #f6f6f1;
+  --text-secondary: #cfd1c7;
+  --text-muted: #a9aca0;
+  --action-bg: var(--brand-lime);
+  --action-fg: #0e0f0c;
+  --action-bg-hover: var(--brand-lime-bright);
+  --action-ghost-border: rgba(255, 255, 255, 0.45);
+  --action-ghost-border-hover: #ffffff;
   color: var(--text);
-  background: var(--sheet);
-  transition: background-color 600ms var(--ease-out);
+  background-color: var(--bg);
 }
-[data-paper='apricot'] { --sheet: var(--paper-apricot); }
-[data-paper='sky'] { --sheet: var(--paper-sky); }
-[data-paper='pistachio'] { --sheet: var(--paper-pistachio); }
-[data-paper='rose'] { --sheet: var(--paper-rose); }
-[data-paper='butter'] { --sheet: var(--paper-butter); }
+
+/* A poster. Everything on it is ink, whatever the theme. */
+[data-poster] {
+  --text: var(--brand-ink);
+  --text-secondary: #2f312a;
+  --text-muted: #45473f;
+  --action-bg: #0e0f0c;
+  --action-fg: #ffffff;
+  --action-bg-hover: #33352e;
+  color: var(--text);
+  background-color: var(--sheet);
+}
+[data-poster='lime'] { --sheet: var(--poster-lime); }
+[data-poster='concrete'] { --sheet: var(--poster-concrete); }
+[data-poster='violet'] { --sheet: var(--poster-violet); }
+[data-poster='orange'] { --sheet: var(--poster-orange); }
+[data-poster='paper'] { --sheet: var(--poster-paper); }

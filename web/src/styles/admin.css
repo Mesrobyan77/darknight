@@ -8,10 +8,20 @@
    ============================================================================= */
 
 .admin {
+  --radius-1: 8px;
+  --radius-2: 14px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   min-height: 100dvh;
   background: var(--bg);
+}
+
+/* A desk, not a wall: white to work on, grey for the rail. */
+[data-theme='light'] .admin {
+  --bg: #ffffff;
+  --surface-raised: #f4f4f2;
+  --surface-inset: #f4f4f2;
 }
 
 /* --- Sidebar -------------------------------------------------------------- */
@@ -23,8 +33,8 @@
   width: min(260px, 82vw);
   display: flex;
   flex-direction: column;
-  background: var(--surface);
-  border-right: 1px solid var(--line);
+  background: var(--surface-raised);
+  border-right: 1px solid var(--line-faint);
   transform: translateX(-100%);
   transition: transform var(--dur-normal) var(--ease-out);
   padding-top: var(--safe-top);
@@ -39,8 +49,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
-  padding: var(--space-5) var(--space-4);
-  border-bottom: 1px solid var(--line);
+  padding: var(--space-5) var(--space-5) var(--space-3);
 }
 
 .admin__brand strong {
@@ -60,36 +69,57 @@
   padding: var(--space-3) var(--space-3) var(--space-6);
   display: flex;
   flex-direction: column;
+  gap: var(--space-4);
+}
+
+.admin__group {
+  display: grid;
   gap: 2px;
+}
+
+.admin__group-name {
+  padding: 0 var(--space-3) var(--space-1);
+  font-size: var(--step--2);
+  color: var(--text-muted);
+}
+
+.admin__nav b {
+  margin-left: auto;
+  min-width: 22px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  text-align: center;
+  color: var(--brand-ink);
+  background: var(--brand-lime);
 }
 
 .admin__nav a {
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 46px;
+  min-height: 44px;
   padding-inline: var(--space-3);
-  border-radius: var(--radius-2);
+  border-radius: var(--radius-1);
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: var(--step--2);
-  
-  transition: all var(--dur-fast) var(--ease-out);
+  font-size: var(--step--1);
+  font-weight: 500;
+  transition: background-color var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
 }
 
 .admin__nav a:hover {
   color: var(--text);
-  background: var(--surface-raised);
+  background: var(--line-faint);
 }
 
 .admin__nav a[aria-current='page'] {
-  background: var(--surface-overlay);
+  background: var(--line);
   color: var(--text);
   font-weight: 700;
 }
 
 .admin__nav a[aria-current='page'] svg {
-  color: var(--action-bg);
+  color: var(--text);
 }
 
 .admin__rail-foot {
@@ -110,9 +140,8 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   padding-top: calc(var(--space-3) + var(--safe-top));
-  background: color-mix(in srgb, var(--bg) 92%, transparent);
-  backdrop-filter: blur(12px);
-  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  border-bottom: 1px solid var(--line-faint);
 }
 
 .admin__heading {
@@ -122,9 +151,9 @@
 
 .admin__heading h1 {
   font-family: var(--font-display);
-  font-size: var(--step-3);
+  font-size: var(--step-2);
   letter-spacing: var(--tracking-display);
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -134,7 +163,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
-  margin-top: var(--space-2);
+  margin-top: 2px;
   font-family: var(--font-mono);
   font-size: var(--step--2);
   
@@ -180,6 +209,210 @@
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
 }
 
+/* Four figures, each a way to the page where it is dealt with. */
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+.tile {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: var(--space-4);
+  border-radius: var(--radius-2);
+  background: var(--surface-inset);
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.tile:hover {
+  background: var(--line-faint);
+}
+
+.tile__icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  color: var(--text);
+  background: var(--line);
+}
+
+.tile[data-due='true'] .tile__icon {
+  color: var(--brand-ink);
+  background: var(--brand-lime);
+}
+
+.tile__text {
+  display: grid;
+  min-width: 0;
+  font-size: var(--step--1);
+  line-height: 1.3;
+  color: var(--text-secondary);
+}
+
+.tile__text strong {
+  font-size: var(--step-2);
+  line-height: 1.15;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 1100px) {
+  .tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 599px) {
+  .tile {
+    flex-direction: column;
+    align-items: start;
+  }
+}
+
+.hello h2 {
+  font-family: var(--font-display);
+  font-size: var(--step-3);
+  letter-spacing: var(--tracking-display);
+}
+
+.hello p {
+  color: var(--text-secondary);
+}
+
+/* The month's money beside the line it belongs to. */
+.sales {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-5);
+  padding-block: var(--space-3);
+}
+
+.sales__sum {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+
+.sales__sum > strong {
+  font-size: clamp(2rem, 1.6rem + 1vw, 2.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sales__change {
+  justify-self: start;
+}
+
+.sales__facts {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  font-size: var(--step--1);
+}
+
+.sales__facts div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.sales__facts dt {
+  color: var(--text-secondary);
+}
+
+.sales__facts dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+.periods {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.periods button {
+  min-height: 40px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-1);
+  font-size: var(--step--1);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.periods button:hover {
+  background: var(--surface-inset);
+}
+
+.periods button[aria-pressed='true'] {
+  color: var(--action-fg);
+  background: var(--action-bg);
+}
+
+@media (min-width: 1100px) {
+  .sales {
+    grid-template-columns: 320px minmax(0, 1fr);
+  }
+}
+
+/* What sells: the first one large on a lime ground, the rest in a list. */
+.best {
+  display: grid;
+  gap: var(--space-4);
+  align-content: start;
+  padding: var(--space-5);
+  border-radius: var(--radius-2);
+  color: var(--brand-ink);
+  background: var(--brand-lime);
+}
+
+.best__first {
+  display: grid;
+  gap: 2px;
+  justify-items: center;
+  text-align: center;
+}
+
+.best__first img {
+  width: 160px;
+  height: 184px;
+  object-fit: cover;
+  border-radius: var(--radius-2);
+  margin-bottom: var(--space-3);
+  box-shadow: var(--shadow-2);
+}
+
+.best ol {
+  display: grid;
+}
+
+.best li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding-block: var(--space-2);
+  border-top: 1px solid rgba(14, 15, 12, 0.18);
+  font-size: var(--step--1);
+}
+
+.best li img {
+  width: 34px;
+  height: 40px;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.best li .numeric {
+  margin-left: auto;
+  font-weight: 700;
+}
+
 .kpi {
   display: grid;
   gap: var(--space-3);
@@ -222,11 +455,6 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-2);
-}
-
-.kpi__thumbs {
-  display: flex;
   gap: var(--space-2);
 }
 
@@ -290,20 +518,53 @@
 .chart__axis {
   fill: var(--text-muted);
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.04em;
+  font-size: 12px;
+}
+
+.chart-box {
+  position: relative;
+  touch-action: pan-y;
+}
+
+.chart__guide {
+  stroke: var(--line-strong);
+  stroke-dasharray: 3 4;
+}
+
+.chart__tip {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  display: grid;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-1);
+  color: #fff;
+  background: var(--brand-ink);
+  font-size: var(--step--2);
+  white-space: nowrap;
+  pointer-events: none;
+  translate: -50% 0;
+}
+
+.chart__tip[data-side='start'] {
+  translate: 0 0;
+}
+
+.chart__tip[data-side='end'] {
+  translate: -100% 0;
 }
 
 .chart__line {
   fill: none;
-  stroke: var(--brand-bone);
+  stroke: var(--chart);
   stroke-width: 2;
   stroke-linejoin: round;
   stroke-linecap: round;
 }
 
 .chart__bar {
-  fill: var(--brand-bone);
+  fill: var(--chart);
   transition: opacity var(--dur-fast) var(--ease-out);
 }
 
@@ -312,7 +573,7 @@
 }
 
 .chart__dot {
-  fill: var(--brand-bone);
+  fill: var(--chart);
 }
 
 /* --- Tables that become cards -------------------------------------------- */
@@ -647,7 +908,7 @@
 
 @media (min-width: 1024px) {
   .admin {
-    grid-template-columns: 260px 1fr;
+    grid-template-columns: 250px minmax(0, 1fr);
     grid-template-rows: auto 1fr;
     grid-template-areas:
       'rail top'

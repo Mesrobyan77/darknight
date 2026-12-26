@@ -47,17 +47,17 @@ test('the shirt becomes cloth, and stays a plain picture for people who asked fo
   await calm.goto('/')
   await calm.waitForTimeout(3000)
   await expect(calm.locator('.living canvas')).toHaveCount(0)
-  await expect(calm.getByTestId('home-hero')).toHaveAttribute('data-paper', 'apricot')
+  await expect(calm.getByTestId('home-hero')).toHaveAttribute('data-look', 'pomegranate')
   await context.close()
 })
 
 test('the shirt stops trying designs on once the visitor types', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('tryon-word').fill('Ani')
-  const paper = (await page.getByTestId('home-hero').getAttribute('data-paper'))!
+  const look = (await page.getByTestId('home-hero').getAttribute('data-look'))!
   await page.waitForTimeout(5500)
   await expect(page.locator('.hero .tee text')).toHaveText('Ani')
-  await expect(page.getByTestId('home-hero')).toHaveAttribute('data-paper', paper)
+  await expect(page.getByTestId('home-hero')).toHaveAttribute('data-look', look)
 })
 
 test('pulling the rail moves it without opening a design; a click opens one', async ({ page }) => {

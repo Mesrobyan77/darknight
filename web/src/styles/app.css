@@ -59,8 +59,7 @@
 
   --color-action: var(--action-bg);
   --color-action-fg: var(--action-fg);
-  --color-bone: var(--brand-bone);
-  --color-signal: var(--brand-signal);
+  --color-lime: var(--brand-lime);
 
   --color-ok: var(--ok);
   --color-warn: var(--warn);

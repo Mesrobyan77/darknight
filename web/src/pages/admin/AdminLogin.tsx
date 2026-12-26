@@ -6,7 +6,6 @@ import { ApiError } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { useAuthStore } from '../../store/auth'
 import { Seo } from '../../components/ui/Feedback'
-import { Grain } from '../../components/ui/Reveal'
 import { IconAlert, IconArrowLeft } from '../../components/ui/Icons'
 
 export default function AdminLogin() {
@@ -38,11 +37,10 @@ export default function AdminLogin() {
   return (
     <div className="admin-login">
       <Seo title="Admin sign in" noindex />
-      <Grain className="hero__grain" opacity={0.4} />
 
       <form className="admin-login__card" onSubmit={submit} noValidate>
         <div className="admin-login__brand">
-          {BRAND}<span className="logo__dot">.</span>
+          {BRAND}<span className="logo__dot" />
         </div>
 
         <h1 className="admin-login__title">

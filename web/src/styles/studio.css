@@ -92,7 +92,7 @@
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: var(--brand-signal);
+  background: var(--danger-solid);
 }
 
 .side-switch button[aria-pressed='true'][data-has-art='true']::after {
@@ -162,7 +162,7 @@
   pointer-events: none;
   border-radius: 6px;
   /* Only a hint of the reach, and only until there is something to look at. */
-  outline: 1.5px dashed rgba(16, 48, 42, 0.35);
+  outline: 1.5px dashed rgba(14, 15, 12, 0.4);
   outline-offset: 0;
   transition: outline-color var(--dur-normal) var(--ease-out);
 }
@@ -180,7 +180,7 @@
   font-size: 12px;
   font-weight: 600;
   color: #fff;
-  background: #0d4a3c;
+  background: #0e0f0c;
   padding: 3px 10px;
   border-radius: 999px;
 }
@@ -304,7 +304,7 @@
 
 .purchase .btn {
   flex: 1 0 auto;
-  padding-inline: var(--space-4);
+  padding-inline: var(--space-3);
 }
 
 /* --- Panels --------------------------------------------------------------- */

@@ -22,7 +22,7 @@ export default function Footer() {
     <footer className="footer">
       <div className="shell">
         <Link to="/" className="footer__wordmark" aria-label={BRAND}>
-          {BRAND.toLowerCase()}<span className="logo__dot">.</span>
+          {BRAND}<span className="logo__dot" />
         </Link>
 
         <div className="footer__grid">

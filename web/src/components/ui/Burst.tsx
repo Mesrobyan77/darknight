@@ -1,5 +1,5 @@
-/** Scraps of the shop's coloured paper, thrown once when an order is placed. */
-const PAPERS = ['apricot', 'butter', 'pistachio', 'sky', 'rose']
+/** Scraps of the shop's posters, thrown once when an order is placed. */
+const PAPERS = ['lime', 'concrete', 'violet', 'orange', 'paper']
 
 export default function Burst() {
   return (
@@ -14,7 +14,7 @@ export default function Burst() {
               ['--x' as string]: Math.round(Math.cos(angle) * far) + 'px',
               ['--y' as string]: Math.round(Math.sin(angle) * far * 0.75 - 60) + 'px',
               ['--r' as string]: ((i * 97) % 540) - 270 + 'deg',
-              background: 'var(--paper-' + PAPERS[i % PAPERS.length] + ')',
+              background: 'var(--poster-' + PAPERS[i % PAPERS.length] + ')',
               animationDelay: (i % 5) * 18 + 'ms',
             }}
           />

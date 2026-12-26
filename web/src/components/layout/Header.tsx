@@ -22,7 +22,6 @@ export default function Header() {
   const menu = useMenu()
 
   const [menuOpen, setMenuOpen] = useState(false)
-  const [scrolled, setScrolled] = useState(false)
   const [hidden, setHidden] = useState(false)
   const lastScroll = useRef(0)
 
@@ -46,13 +45,12 @@ export default function Header() {
   }, [itemCount])
 
   /**
-   * Scroll behaviour: the bar gains a ground once it leaves the hero, and on small
-   * screens it retracts while scrolling down so the content owns the viewport.
+   * Scroll behaviour: on small
+   * screens the bar retracts while scrolling down so the content owns the viewport.
    */
   useEffect(() => {
     const onScroll = () => {
       const y = window.scrollY
-      setScrolled(y > 24)
       const goingDown = y > lastScroll.current && y > 220
       setHidden(goingDown && window.innerWidth < 1024 && !menuOpen)
       lastScroll.current = y
@@ -90,10 +88,10 @@ export default function Header() {
           {content.announcement.link ? <MenuLink to={content.announcement.link}>{tx(content.announcement.text)}</MenuLink> : tx(content.announcement.text)}
         </div>
       )}
-      <header className="header" data-scrolled={scrolled} data-hidden={hidden}>
+      <header className="header" data-ground="ink" data-hidden={hidden}>
         <div className="shell header__bar">
           <Link to="/" className="logo" aria-label={BRAND + ' home'}>
-            {BRAND.toLowerCase()}<span className="logo__dot">.</span>
+            {BRAND}<span className="logo__dot" />
           </Link>
 
           <nav className="header__nav" aria-label="Main">
@@ -119,7 +117,7 @@ export default function Header() {
               )}
             </Link>
 
-            <Link to={user ? '/account' : '/login'} className="icon-btn" aria-label={t('nav.account')}>
+            <Link to={user ? '/account' : '/login'} className="icon-btn header__account" aria-label={t('nav.account')}>
               <IconUser />
             </Link>
 

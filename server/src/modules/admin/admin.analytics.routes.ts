@@ -119,10 +119,14 @@ adminAnalyticsRouter.get(
             _id: '$snapshot.productName',
             units: { $sum: '$quantity' },
             revenue: { $sum: '$lineTotal' },
+            nameHy: { $last: '$snapshot.productNameHy' },
+            productId: { $last: '$productId' },
           },
         },
         { $sort: { units: -1 } },
         { $limit: 8 },
+        // The garment's photograph today, not the customer's design on it.
+        { $lookup: { from: 'products', localField: 'productId', foreignField: '_id', pipeline: [{ $project: { slug: 1, colors: 1, images: 1 } }], as: 'product' } },
       ]),
       OrderItem.aggregate([
         { $match: match },
@@ -155,7 +159,10 @@ adminAnalyticsRouter.get(
 
     const sizeOrder = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
     res.json({
-      topProducts: topProducts.map((p) => ({ name: p._id, units: p.units, revenue: p.revenue })),
+      topProducts: topProducts.map((p) => {
+        const color = p.product[0]?.colors?.[0]
+        return { name: p._id, nameHy: p.nameHy, units: p.units, revenue: p.revenue, image: color?.images?.[0] ?? color?.mockups?.FRONT ?? p.product[0]?.images?.[0]?.url }
+      }),
       sizes: sizes
         .map((s) => ({ size: s._id as string, units: s.units as number }))
         .sort((a, b) => sizeOrder.indexOf(a.size) - sizeOrder.indexOf(b.size)),

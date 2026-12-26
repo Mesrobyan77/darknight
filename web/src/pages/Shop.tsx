@@ -1,16 +1,17 @@
 import { BRAND } from '../lib/brand'
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { api } from '../lib/api'
-import { useI18n } from '../lib/i18n'
+import { loud, useI18n } from '../lib/i18n'
+import { categoryPhoto } from '../lib/categoryPhoto'
 import { useShopFilters, type SortKey } from '../hooks/useShopFilters'
 import type { Category, Facets, Paged, Product } from '../lib/types'
 import ProductCard, { ProductCardSkeleton } from '../components/product/ProductCard'
 import { FilterPanel, FilterSheet } from '../components/product/Filters'
 import { EmptyState, ErrorState, Seo } from '../components/ui/Feedback'
-import { IconFilter } from '../components/ui/Icons'
+import { IconFilter, IconGrid, IconTag } from '../components/ui/Icons'
 
 const PAGE_SIZE = 12
 
@@ -100,7 +101,7 @@ export default function Shop() {
         <header className="shop__head">
           <div>
             <h1 className="shop__title" lang={locale}>
-              {title}
+              {loud(title)}
             </h1>
           </div>
 
@@ -137,6 +138,20 @@ export default function Shop() {
             </button>
           </div>
         </header>
+
+        {/* On a phone the kinds of clothes are pictures to tap; the wide page has them in the rail. */}
+        <nav className="shop__kinds" aria-label={isHy ? 'Տեսակներ' : 'Kinds'} data-testid="shop-kinds">
+          <Link to="/shop" aria-current={!category ? 'page' : undefined}>
+            <span><IconGrid size={26} /></span>
+            {isHy ? 'Ամբողջը' : 'Everything'}
+          </Link>
+          {categories.data?.items.filter((c) => c.productCount > 0).map((c) => (
+            <Link key={c.id} to={'/shop/' + c.slug} aria-current={c.slug === category ? 'page' : undefined}>
+              <span>{categoryPhoto(c) ? <img src={categoryPhoto(c)} alt="" loading="lazy" /> : <IconTag size={26} />}</span>
+              {pick(c, 'name')}
+            </Link>
+          ))}
+        </nav>
 
         <nav className="sf-tabs" aria-label={isHy ? 'Ում համար' : 'Audience'} data-testid="audience-tabs">
           {([['', isHy ? 'Բոլորը' : 'All'], ['WOMEN', isHy ? 'Կանանց' : 'Women'], ['MEN', isHy ? 'Տղամարդկանց' : 'Men'], ['KIDS', isHy ? 'Մանկական' : 'Kids']] as const).map(([value, label]) => (

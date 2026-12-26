@@ -3,6 +3,7 @@ import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 
 import Header from './components/layout/Header'
 import Footer from './components/layout/Footer'
+import BottomNav from './components/layout/BottomNav'
 import { LoadingState, Toaster } from './components/ui/Feedback'
 import ConfirmHost from './components/ui/ConfirmHost'
 import { useAuthStore } from './store/auth'
@@ -109,6 +110,7 @@ function Storefront({ children }: { children: React.ReactNode }) {
       <Header />
       <main id="main">{children}</main>
       <Footer />
+      <BottomNav />
     </>
   )
 }
