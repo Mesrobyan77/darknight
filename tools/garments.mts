@@ -2,7 +2,7 @@
  * Prepares the owner's flat garment pictures for the studio: the same frame for every colour and
  * side of a garment, its silhouette, and a cut-out for the home page.
  *
- *   npx tsx tools/garments.mts <folder with 01.png … 12.png>
+ *   npx tsx tools/garments.mts <folder with 01.png … 12.png and 37.png … 40.png>
  *
  * All pictures of one garment are brought to the same height and centre, so its colours share one
  * print area and a design does not move when the colour or the side changes. The boxes printed at
@@ -23,13 +23,15 @@ const K = 1.2
 
 /** Where the garment is put on the stage: its height and the middle of its box. */
 const FRAME = { tee: 960, wide: 860, hood: 1040 }
+/** The widest its first colours came out: a wider one would stick out of the shared print box. */
+const WIDEST = { tee: 855, wide: 843, hood: 875 }
 /** Inside of the neck or hood on the front, on the stage: not cloth anyone prints on. */
 const HOLE: Record<string, string> = {
   tee: 'M398 88 L400 100 C412 150 455 173 501 173 C548 173 590 150 602 100 L604 88 Z',
   wide: 'M413 140 L416 150 C426 186 458 205 501 205 C544 205 578 186 588 150 L591 140 Z',
   hood: 'M338 112 C350 90 420 78 505 78 C590 78 655 90 664 112 C640 150 560 205 505 240 C450 205 365 150 338 112 Z',
 }
-const PICTURES: Array<{ n: string; name: string; kind: keyof typeof FRAME; tolerance: number }> = [
+const PICTURES: Array<{ n: string; name: string; kind: keyof typeof FRAME; tolerance?: number; warmer?: number }> = [
   { n: '01', name: 'classic-black-front', kind: 'tee', tolerance: 60 },
   { n: '02', name: 'classic-black-back', kind: 'tee', tolerance: 60 },
   { n: '03', name: 'classic-grey-front', kind: 'tee', tolerance: 26 },
@@ -42,10 +44,15 @@ const PICTURES: Array<{ n: string; name: string; kind: keyof typeof FRAME; toler
   { n: '10', name: 'hood-black-back', kind: 'hood', tolerance: 60 },
   { n: '11', name: 'hood-cream-front', kind: 'hood', tolerance: 13 },
   { n: '12', name: 'hood-cream-back', kind: 'hood', tolerance: 13 },
+  // The folds of white cloth are as bright as the ground, but the ground is a little warmer.
+  { n: '37', name: 'classic-white-front', kind: 'tee', warmer: 3 },
+  { n: '38', name: 'classic-white-back', kind: 'tee', warmer: 3 },
+  { n: '39', name: 'wide-white-front', kind: 'wide', warmer: 4 },
+  { n: '40', name: 'wide-white-back', kind: 'wide', warmer: 4 },
 ]
 
 /** Everything reachable from the frame without crossing the garment's edge is background. */
-function silhouette(px: Buffer, w: number, h: number, tolerance: number): Uint8Array {
+function silhouette(px: Buffer, w: number, h: number, { tolerance = 0, warmer }: { tolerance?: number; warmer?: number }): Uint8Array {
   // The ground is almost flat; its colour is read along the top and both sides.
   const ground = [0, 1, 2].map((c) => {
     const v: number[] = []
@@ -58,9 +65,10 @@ function silhouette(px: Buffer, w: number, h: number, tolerance: number): Uint8A
     // A change of tint tells pale cloth from pale ground better than brightness does.
     return Math.max(Math.abs(d[0]), Math.abs(d[1]), Math.abs(d[2])) + 1.5 * (Math.max(...d) - Math.min(...d))
   }
+  const isGround = (i: number) => (warmer === undefined ? apart(i) < tolerance : px[i * 3] + px[i * 3 + 1] - 2 * px[i * 3 + 2] >= warmer)
   const out = new Uint8Array(w * h)
   const queue: number[] = []
-  const visit = (i: number) => { if (!out[i] && apart(i) < tolerance) { out[i] = 1; queue.push(i) } }
+  const visit = (i: number) => { if (!out[i] && isGround(i)) { out[i] = 1; queue.push(i) } }
   for (let x = 0; x < w; x++) { visit(x); visit((h - 1) * w + x) }
   for (let y = 0; y < h; y++) { visit(y * w); visit(y * w + w - 1) }
   for (let q = 0; q < queue.length; q++) {
@@ -93,12 +101,16 @@ for (const p of PICTURES) {
   const file = path.join(from, p.n + '.png')
   const { data, info } = await sharp(file).removeAlpha().raw().toBuffer({ resolveWithObject: true })
   const w = info.width, h = info.height
-  const on = silhouette(data, w, h, p.tolerance)
+  // Tint is read from a slightly blurred picture: single pixels carry too much noise for it.
+  const read = p.warmer === undefined ? data : await sharp(file).removeAlpha().blur(2).raw().toBuffer()
+  let on = silhouette(read, w, h, p)
+  // Tint is stored in coarse blocks, which leaves the edge wavy: smooth it.
+  if (p.warmer !== undefined) on = new Uint8Array(await sharp(Buffer.from(on), { raw: { width: w, height: h, channels: 1 } }).blur(5).threshold(128).extractChannel(0).raw().toBuffer())
   let x0 = w, x1 = 0, y0 = h, y1 = 0
   for (let i = 0; i < w * h; i++) if (on[i]) { const x = i % w, y = (i / w) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y) }
 
   // Stage pixels per picture pixel, and where the picture's corner lands on the stage.
-  const scale = Math.min(FRAME[p.kind] / (y1 - y0), 960 / (x1 - x0))
+  const scale = Math.min(FRAME[p.kind] / (y1 - y0), WIDEST[p.kind] / (x1 - x0))
   const left = W / 2 - ((x0 + x1) / 2) * scale
   const top = H / 2 - ((y0 + y1) / 2) * scale
   /** Lays a picture on the stage at `k` times its size, its edge carried outwards where it is too small. */

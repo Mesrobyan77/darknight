@@ -77,6 +77,7 @@ export const NEW_GARMENTS: NewGarment[] = [
       // Grey first: it is the shirt the home page draws on.
       { color: 'Grey', colorHy: 'Մոխրագույն', colorHex: '#9d9da1', spots: pair('classic-grey', CLASSIC, 720 / 960) },
       { color: 'Black', colorHy: 'Սև', colorHex: '#161616', spots: pair('classic-black', CLASSIC, 720 / 960) },
+      { color: 'White', colorHy: 'Սպիտակ', colorHex: '#f6f6f4', spots: pair('classic-white', CLASSIC, 720 / 960) },
     ],
   },
   {
@@ -84,6 +85,7 @@ export const NEW_GARMENTS: NewGarment[] = [
     colours: [
       { color: 'Black', colorHy: 'Սև', colorHex: '#161616', spots: pair('wide-black', WIDE, 760 / 860) },
       { color: 'Beige', colorHy: 'Բեժ', colorHex: '#c8b697', spots: pair('wide-beige', WIDE, 760 / 860) },
+      { color: 'White', colorHy: 'Սպիտակ', colorHex: '#f6f6f4', spots: pair('wide-white', WIDE, 760 / 860) },
     ],
   },
   {

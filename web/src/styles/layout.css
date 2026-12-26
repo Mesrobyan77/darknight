@@ -67,6 +67,107 @@
   display: none;
 }
 
+/* --- Language and look: a list under a button ------------------------------ */
+.dropdown {
+  position: relative;
+  flex: none;
+}
+
+.dropdown__button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: var(--touch);
+  height: var(--touch);
+  padding-inline: 6px;
+  border-radius: var(--radius-1);
+  color: var(--text);
+  font-size: var(--step--1);
+  font-weight: 700;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.dropdown__button:hover,
+.dropdown__button[aria-expanded='true'] {
+  background: var(--surface-raised);
+}
+
+.dropdown__button svg:last-child {
+  color: var(--text-muted);
+  transition: rotate var(--dur-fast) var(--ease-out);
+}
+
+.dropdown__button[aria-expanded='true'] svg:last-child {
+  rotate: 180deg;
+}
+
+.dropdown__list {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 100%;
+  width: max-content;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+  animation: dropdown-in 140ms var(--ease-out);
+}
+
+.dropdown__list button {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--touch);
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-1);
+  color: var(--text);
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dropdown__list button:hover {
+  background: var(--surface-raised);
+}
+
+.dropdown__list button[aria-checked='true'] {
+  background: var(--action-bg);
+  color: var(--action-fg);
+  font-weight: 700;
+}
+
+@keyframes dropdown-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+/* On a phone the list hangs from the bar itself, so it cannot leave the screen. */
+@media (max-width: 479px) {
+  .dropdown {
+    position: static;
+  }
+
+  .dropdown__list {
+    right: var(--gutter);
+    min-width: 11rem;
+  }
+}
+
+@media (max-width: 359px) {
+  .header__actions {
+    gap: 0;
+  }
+
+  .dropdown__button {
+    padding-inline: 2px;
+  }
+}
+
 .icon-btn {
   display: grid;
   place-items: center;
@@ -85,10 +186,11 @@
 
 .icon-btn__count {
   position: absolute;
-  top: 5px;
-  right: 4px;
-  min-width: 17px;
-  height: 17px;
+  /* On the corner of the bag, growing away from it: a long number must not hide the bag. */
+  top: 3px;
+  left: calc(50% + 3px);
+  min-width: 16px;
+  height: 16px;
   padding-inline: 4px;
   display: grid;
   place-items: center;
@@ -238,6 +340,65 @@
   color: var(--text);
 }
 
+/* The address as the shop wrote it in Admin → Content, found on the map. */
+.footer__map {
+  display: flex;
+  flex-direction: column;
+  min-height: 280px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2);
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.footer__map iframe {
+  flex: 1;
+  width: 100%;
+  border: 0;
+}
+
+.footer__map a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding-inline: var(--space-3);
+  font-size: var(--step--1);
+  font-weight: 600;
+}
+
+.footer__main {
+  display: grid;
+  gap: var(--space-6);
+}
+
+.footer__pay {
+  grid-column: 1 / -1;
+}
+
+.footer__pay h3 {
+  font-size: var(--step-0);
+  margin-bottom: var(--space-3);
+}
+
+.footer__pay ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.footer__pay li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--touch);
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-1);
+  font-size: var(--step--1);
+  font-weight: 700;
+}
+
 .footer__bottom {
   margin-top: var(--space-7);
   padding-top: var(--space-4);
@@ -271,7 +432,7 @@
 
   .sf-announce {
     font-size: var(--step--2);
-    padding-block: 0.4rem;
+    padding: 0.4rem 2.75rem 0.4rem 1rem;
   }
 
   .footer__grid {
@@ -322,8 +483,8 @@
 
   .bottom-nav b {
     position: absolute;
-    top: 6px;
-    left: calc(50% + 5px);
+    top: 3px;
+    left: calc(50% + 6px);
     min-width: 17px;
     height: 17px;
     padding-inline: 4px;
@@ -388,7 +549,7 @@
   .header__bar {
     display: grid;
     grid-template-columns: auto 1fr auto;
-    gap: var(--space-6);
+    gap: clamp(var(--space-3), 2.2vw, var(--space-6));
     align-items: center;
   }
 
@@ -402,7 +563,7 @@
     display: inline-flex;
     align-items: center;
     min-height: 42px;
-    padding-inline: 1rem;
+    padding-inline: clamp(0.4rem, 3.2vw - 1.7rem, 1rem);
     border-radius: var(--radius-1);
     font-weight: 600;
     white-space: nowrap;
@@ -431,7 +592,49 @@
     display: none;
   }
 
+  .footer__main {
+    grid-template-columns: 1fr minmax(300px, 27%);
+  }
+
   .footer__grid {
-    grid-template-columns: 2fr repeat(3, 1fr);
+    align-content: start;
+  }
+
+  .footer__grid[data-contact] {
+    grid-template-columns: repeat(4, auto);
+  }
+
+  .footer__col--shop {
+    grid-row: span 2;
+  }
+
+  .footer__pay {
+    grid-column: 2 / -1;
+  }
+}
+
+/* Four Armenian menu words and five controls on a small laptop or a tablet on its side. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .header__actions {
+    gap: 0;
+  }
+
+  .header__cta {
+    padding-inline: 1rem;
+  }
+}
+
+/* Five Armenian words and the buttons need this much room; below it the links wait behind the menu button. */
+@media (min-width: 1024px) and (max-width: 1239px) {
+  .header__bar {
+    grid-template-columns: 1fr auto;
+  }
+
+  .header__nav {
+    display: none;
+  }
+
+  .header__menu-btn {
+    display: inline-flex;
   }
 }

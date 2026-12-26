@@ -134,7 +134,7 @@ test('home sections, menu, ready designs and the story follow the admin', async 
     await visitor.goto('/')
     await expect(visitor.getByRole('heading', { name: 'Choose a garment ' + stamp })).toBeVisible()
     await expect(visitor.locator('.how__steps')).toHaveCount(0)
-    await expect(visitor.locator('.header__nav a', { hasText: 'Story' })).toHaveCount(0)
+    await expect(visitor.locator('.header__nav a', { hasText: original.menu[1].label.en })).toHaveCount(0)
     await visitor.getByTestId('ready-design').filter({ hasText: 'Own design ' + stamp }).click()
     await expect(visitor).toHaveURL(/\/studio\/[a-z0-9-]+$/)
     await expect(visitor.getByRole('button', { name: /ADD TO CART/i }).first()).toBeEnabled()

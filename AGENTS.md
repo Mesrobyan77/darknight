@@ -94,6 +94,7 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 | Art that runs off the front and carries on at the back | `web/src/lib/wrap.ts`, `WrapNotice.tsx` |
 | Drawings and ready designs | `web/src/lib/art.ts`, `web/src/lib/drawings.ts` (ready designs can also be added in the admin) |
 | Site texts, sections, menus | Admin → Content; defaults in `server/src/modules/content/content.defaults.ts` |
+| Collections page: ready designs on chosen garments, by theme; and the washing advice (`/p/washing`) | `web/src/pages/Collections.tsx`, `DesignedGarment.tsx`; edited in Admin → Content (`CollectionsEditor.tsx`), defaults in `content.defaults.ts`. `addNewPages` in `startup.ts` added both once to a menu and pages saved earlier |
 | Prices | `server/src/services/pricing.service.ts` (the server decides, the browser only shows) |
 | Armenian words for the admin's codes (statuses, stages, payment, permissions) | `web/src/lib/adminLabels.ts`; order statuses in `web/src/components/account/OrderStatus.tsx` |
 | Print files | `server/src/exports/`: `reconstruct.ts` rebuilds the design, `fontLoader.ts` turns text into outlines, `adapters/` write PNG, SVG, PDF |
@@ -102,15 +103,19 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 | Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, new garments, one-time swap of the old site pictures, keep-awake ping) |
 | Garment photographs, print areas | `server/src/seed/bases.ts`, `web/public/cutouts`, `web/public/masks`, made by `tools/*.mts` |
 | Pictures of the site itself (hero, kinds, occasions, story, admin sign-in) | `web/public/photos`; the owner can replace those of the cards, occasions and story in Admin → Content |
-| Garments added in December 2026 (black/grey tee, black/beige wide tee, black/cream hoodie) | `NEW_GARMENTS` in `server/src/seed/bases.ts`, photographs cut by `tools/garments.mts` |
+| Garments added in December 2026 (grey/black/white tee, black/beige/white wide tee, black/cream hoodie) | `NEW_GARMENTS` in `server/src/seed/bases.ts`, photographs cut by `tools/garments.mts` |
 
 ## Easy to break
 
 - Whatever slides over a page and the shade behind it share one layer (`--z-sheet`), the shade first in the page. A shade above its own menu makes it look open and swallow every press. `e2e/phone-fit.spec.ts` presses the whole admin menu on narrow screens.
-- `addGarments` puts each new garment into the shop once, hidden and at zero stock, with the price of the cheapest similar product. Do not switch them on in code: only the owner knows what is on the shelf.
+- `addGarments` puts each new garment into the shop once, hidden and at zero stock, with the price of the cheapest similar product. Do not switch them on in code: only the owner knows what is on the shelf. A colour photographed later joins its garment the same way, once, at zero stock (`addGarmentColours`).
 - All colours and both sides of a new garment share one print box; `tools/garments.mts` keeps them in one frame. A photograph framed differently breaks the print size.
-- Admin → Products → «Թաքցնել հին ապրանքները» (`/products/retire-first`) hides the first products (slugs in `seed/catalog.ts` and `seed/outerwear.ts`) once a new garment is on sale with stock. A category whose products are all hidden leaves the shop by itself. Products are hidden, never deleted: orders and designs rebuild their print files from those photographs. After it the shop has no white garment.
+- Admin → Products → «Թաքցնել հին ապրանքները» (`/products/retire-first`) hides the first products (slugs in `seed/catalog.ts` and `seed/outerwear.ts`) once a new garment is on sale with stock. A category whose products are all hidden leaves the shop by itself. Products are hidden, never deleted: orders and designs rebuild their print files from those photographs.
 - The home page draws on the grey tee (`components/home/tee.ts`; its size is repeated in `storefront.css`) and opens the studio with `classic-tee` in grey; until that is on sale it opens the white one, which does not match the picture: do not push before the owner has it ready to switch on.
+- A card of a collection whose garment, colour or design is not on sale disappears, and an empty collection with it: until the new garments are switched on, the Collections page shows only the kinds of clothes. Its designs are ours; do not copy another brand's drawings into it.
+- Only a side with something on it is charged (`printedSides` in `store/editor.ts`): the price on a collection card and in the studio must stay the same.
+- The header's links show from 1240 pixels up; below that they are behind the menu button, because Armenian words do not fit.
+- The footer lists only payment methods `/payments/methods` calls available: a logo for a payment that is refused would be a false promise. The map is Google's free embed of the address in Admin → Content.
 - Every page in `App.tsx` is loaded with `page()` (`lib/page.ts`), never bare `lazy()`: a tab open during a deploy asks for files that are gone, and without the one reload the window went empty. `PageGuard` is what is seen when that does not help.
 - A home section added later must be in `DEFAULT_CONTENT.sections`: `getContent` slips it into an arrangement saved earlier.
 - Lime is never text or a line on a light ground, and text set in capitals goes through `loud()` (`lib/i18n.ts`), or «և» is written wrongly.
@@ -134,6 +139,7 @@ Not confirmed yet:
 - The moving shirt on a real, slow phone (only emulated so far).
 
 Waiting for the owner:
+- To confirm the washing advice (general care for printed clothes, not tested on these prints).
 - Phone, Instagram, return terms, garment measurements in centimetres, true stock and prices.
 - Photographs of real printed orders.
 - Which of the new garments exist, with stock and prices, to switch them on. Then the old products go with one button (Admin → Products).

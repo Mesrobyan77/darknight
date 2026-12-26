@@ -45,6 +45,18 @@ export const contentSchema = z.object({
   menu: z.array(z.object({ label: L(40), link, show: z.boolean() })).max(10).optional(),
   story: z.object({ title: L(120), text: L(400), chapters: z.array(z.object({ title: L(120), text: L(2000), image })).max(12) }).optional(),
   social: z.array(z.object({ label: text(40), link })).max(8).optional(),
+  collections: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1).max(40).regex(/^[a-z0-9-]+$/),
+        title: L(80),
+        text: L(300),
+        show: z.boolean(),
+        items: z.array(z.object({ product: text(120).min(1), color: text(60), template: text(40), side: z.enum(['FRONT', 'BACK']) })).max(24),
+      }),
+    )
+    .max(20)
+    .optional(),
   templates: z
     .array(
       z.object({

@@ -205,10 +205,12 @@ export default function Studio() {
         ? tryOnTemplate(searchParams.get('art') ?? '', (searchParams.get('text') ?? '').slice(0, 40))
         : null)
     const state = useEditorStore.getState()
-    const area = state.printArea()
+    const side = searchParams.get('side') === 'BACK' && state.printArea('BACK') ? 'BACK' : 'FRONT'
+    const area = state.printArea(side)
     if (!template || !area || designId || handedOver.current || state.product?.slug !== productSlug) return
     handedOver.current = true
-    void templateObjects(template, homeSpot(area, state.mockupUrl()), inkFor(state.activeColor()?.colorHex)).then((list) => {
+    state.setSide(side)
+    void templateObjects(template, homeSpot(area, state.mockupUrl(side)), inkFor(state.activeColor()?.colorHex)).then((list) => {
       for (const object of list) useEditorStore.getState().addObject({ ...object, zIndex: undefined })
       navigate('/studio/' + productSlug, { replace: true })
     })

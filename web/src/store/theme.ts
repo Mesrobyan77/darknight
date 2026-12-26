@@ -12,7 +12,7 @@ function readStored(): ThemePreference {
   } catch {
     /* Storage unavailable: fall through to the default. */
   }
-  return 'light'
+  return 'dark'
 }
 
 function systemTheme(): ResolvedTheme {

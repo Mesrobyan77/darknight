@@ -88,6 +88,7 @@ export function useShopFilters() {
     (filters.minPrice !== undefined ? 1 : 0) +
     (filters.maxPrice !== undefined ? 1 : 0) +
     (filters.search ? 1 : 0) +
+    (filters.audience ? 1 : 0) +
     (filters.printable ? 1 : 0)
 
   /** Serialises the current filters into the catalogue API query string. */

@@ -73,6 +73,33 @@ for (const width of [320, 390]) {
   })
 }
 
+for (const locale of ['hy', 'en']) {
+  for (const width of [320, 360, 390]) {
+    test('every tool of the studio is on the screen at ' + width + ' in ' + locale, async ({ page }) => {
+      await page.addInitScript((l) => localStorage.setItem('dn.locale', l), locale)
+      await page.setViewportSize({ width, height: 730 })
+      await page.goto('/studio/apex-t-shirt?template=team')
+      const tools = page.locator('.dock button')
+      await expect(tools).toHaveCount(6)
+      const total = page.locator('.purchase__price strong').filter({ visible: true })
+      await expect(total).toContainText(/\d/)
+      const words = await tools.evaluateAll((all) => all.map((el) => {
+        const range = document.createRange()
+        range.selectNodeContents(el)
+        return range.getBoundingClientRect().toJSON()
+      }))
+      words.forEach((box, i) => {
+        expect(box.left).toBeGreaterThanOrEqual(i ? words[i - 1].right : 0)
+        expect(box.right).toBeLessThanOrEqual(width)
+      })
+      const price = (await total.boundingBox())!
+      const add = (await page.locator('.purchase .btn').filter({ visible: true }).boundingBox())!
+      expect(add.x - (price.x + price.width)).toBeGreaterThanOrEqual(6)
+      expect(add.x + add.width).toBeLessThanOrEqual(width)
+    })
+  }
+}
+
 test('the first screen of a phone holds the button that goes on', async ({ page }) => {
   await page.goto('/')
   const next = (await page.locator('.hero__actions .btn').first().boundingBox())!

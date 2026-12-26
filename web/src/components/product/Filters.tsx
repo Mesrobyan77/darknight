@@ -35,7 +35,7 @@ export function FilterPanel({ facets, categories, filters }: Props) {
           >
             {t('shop.all')}
           </Link>
-          {(categories ?? []).map((category) => (
+          {(categories ?? []).filter((c) => c.productCount > 0).map((category) => (
             <Link
               key={category.id}
               to={'/shop/' + category.slug}

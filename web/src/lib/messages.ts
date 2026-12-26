@@ -13,7 +13,7 @@ export const messages = {
     nav: {
       shop: 'Խանութ',
       create: 'Ստեղծել',
-      collections: 'Կոլեկցիաներ',
+      collections: 'Հավաքածուներ',
       lab: 'Լաբորատորիա',
       story: 'Պատմություն',
       account: 'Հաշիվ',
@@ -33,7 +33,7 @@ export const messages = {
       scroll: 'Ոլորել',
       statement: 'Պետք չէ կրես ուրիշի գաղափարը։',
       statementSub: 'Բեռնիր պատկեր, գրիր հայերեն, տեղափոխիր, պտտիր, տպիր։ Քո ձևով։',
-      collectionsTitle: 'Կոլեկցիաներ',
+      collectionsTitle: 'Հավաքածուներ',
       selectedTitle: 'Ընտրված',
       selectedSub: 'Այն, ինչ ամենաշատն են վերցնում',
       createTitle: 'Ստեղծիր քո սեփականը',

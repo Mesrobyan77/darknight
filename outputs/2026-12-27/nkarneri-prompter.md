@@ -242,3 +242,59 @@ One single bold black drawing on a pure white background, a round ornament of in
 ```text
 One single bold black drawing on a pure white background, a funny fat cat sitting with one raised eyebrow, flat solid shapes, clean smooth edges, thick lines that print well on fabric, no grey, no gradient, no shadow, centred, original design, no text, no letters, no logo, no watermark. Aspect ratio 1:1, very high resolution.
 ```
+
+## Սպիտակ հագուստ (37–40)
+
+Հին սպիտակ շապիկի փոխարեն։ Ֆայլերը կոչիր `37.png` … `40.png`։
+
+### 37. Սպիտակ շապիկ, դիմացից
+
+```
+Ghost mannequin product photograph, a plain white classic crew-neck cotton T-shirt, front view, perfectly centred and upright, whole garment visible with even margin on every side, both sleeves fully visible and hanging naturally, heavy cotton texture and natural soft folds, completely blank fabric with no print, no logo, no label text. Plain seamless light grey background #d9d9d4, soft even studio light, sharp focus, true colours, photorealistic e-commerce photo. No person, no mannequin, no hanger, no props, no text, no watermark. Aspect ratio 4:5, high resolution.
+```
+
+### 38. Սպիտակ շապիկ, հետևից (կցիր 37-ը)
+
+```
+Ghost mannequin product photograph, the same garment as the attached reference image, a plain white classic crew-neck cotton T-shirt, back view, perfectly centred and upright, whole garment visible with even margin on every side, both sleeves fully visible and hanging naturally, heavy cotton texture and natural soft folds, completely blank fabric with no print, no logo, no label text. Plain seamless light grey background #d9d9d4, soft even studio light, sharp focus, true colours, photorealistic e-commerce photo. No person, no mannequin, no hanger, no props, no text, no watermark. Aspect ratio 4:5, high resolution.
+```
+
+### 39. Սպիտակ լայն շապիկ, դիմացից
+
+```
+Ghost mannequin product photograph, a plain white oversized boxy heavyweight T-shirt with dropped shoulders, front view, perfectly centred and upright, whole garment visible with even margin on every side, both sleeves fully visible and hanging naturally, heavy cotton texture and natural soft folds, completely blank fabric with no print, no logo, no label text. Plain seamless light grey background #d9d9d4, soft even studio light, sharp focus, true colours, photorealistic e-commerce photo. No person, no mannequin, no hanger, no props, no text, no watermark. Aspect ratio 4:5, high resolution.
+```
+
+### 40. Սպիտակ լայն շապիկ, հետևից (կցիր 39-ը)
+
+```
+Ghost mannequin product photograph, the same garment as the attached reference image, a plain white oversized boxy heavyweight T-shirt with dropped shoulders, back view, perfectly centred and upright, whole garment visible with even margin on every side, both sleeves fully visible and hanging naturally, heavy cotton texture and natural soft folds, completely blank fabric with no print, no logo, no label text. Plain seamless light grey background #d9d9d4, soft even studio light, sharp focus, true colours, photorealistic e-commerce photo. No person, no mannequin, no hanger, no props, no text, no watermark. Aspect ratio 4:5, high resolution.
+```
+
+## Մանկական շապիկ (41–44)
+
+Միայն եթե մանկական շապիկ իսկապես ունես վաճառելու։ Սրանցով խանութում կհայտնվի «Մանկական» կոճակը։
+
+### 41. Մանկական սպիտակ շապիկ, դիմացից
+
+```text
+Ghost mannequin product photograph, a plain white children's crew-neck cotton T-shirt, front view, perfectly centred and upright, whole garment visible with even margin on every side, both sleeves fully visible and hanging naturally, heavy cotton texture and natural soft folds, completely blank fabric with no print, no logo, no label text. Plain seamless light grey background #d9d9d4, soft even studio light, sharp focus, true colours, photorealistic e-commerce photo. No person, no mannequin, no hanger, no props, no text, no watermark. Aspect ratio 4:5, high resolution.
+```
+
+### 42. Մանկական սպիտակ շապիկ, հետևից (կցիր 41-ը)
+
+```text
+Ghost mannequin product photograph, the same garment as the attached reference image, a plain white children's crew-neck cotton T-shirt, back view, perfectly centred and upright, whole garment visible with even margin on every side, both sleeves fully visible and hanging naturally, heavy cotton texture and natural soft folds, completely blank fabric with no print, no logo, no label text. Plain seamless light grey background #d9d9d4, soft even studio light, sharp focus, true colours, photorealistic e-commerce photo. No person, no mannequin, no hanger, no props, no text, no watermark. Aspect ratio 4:5, high resolution.
+```
+
+### 43. Մանկական սև շապիկ, դիմացից (կցիր 41-ը)
+
+```text
+Ghost mannequin product photograph, a black children's crew-neck cotton T-shirt, front view, perfectly centred and upright, whole garment visible with even margin on every side, both sleeves fully visible and hanging naturally, heavy cotton texture and natural soft folds, completely blank fabric with no print, no logo, no label text. Plain seamless light grey background #d9d9d4, soft even studio light, sharp focus, true colours, photorealistic e-commerce photo. No person, no mannequin, no hanger, no props, no text, no watermark. Aspect ratio 4:5, high resolution.
+```
+
+### 44. Մանկական սև շապիկ, հետևից (կցիր 43-ը)
+
+```text
+Ghost mannequin product photograph, the same garment as the attached reference image, a black children's crew-neck cotton T-shirt, back view, perfectly centred and upright, whole garment visible with even margin on every side, both sleeves fully visible and hanging naturally, heavy cotton texture and natural soft folds, completely blank fabric with no print, no logo, no label text. Plain seamless light grey background #d9d9d4, soft even studio light, sharp focus, true colours, photorealistic e-commerce photo. No person, no mannequin, no hanger, no props, no text, no watermark. Aspect ratio 4:5, high resolution.
+```

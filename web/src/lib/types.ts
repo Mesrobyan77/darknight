@@ -116,6 +116,8 @@ export interface Facets {
   colors: Array<{ color: string; colorHy: string; colorHex: string; count: number }>
   sizes: Size[]
   types: Array<{ type: string; count: number }>
+  audiences: Array<NonNullable<Product['audience']>>
+  printableDiffers: boolean
   price: { min: number; max: number }
 }
 

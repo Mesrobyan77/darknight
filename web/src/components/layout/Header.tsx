@@ -11,7 +11,16 @@ import { useContent, useMenu } from '../../lib/content'
 import type { CartResponse } from '../../lib/types'
 import { IconBag, IconClose, IconMenu, IconUser } from '../ui/Icons'
 import MenuLink from './MenuLink'
-import { ThemeToggle, LocaleToggle } from './Toggles'
+import { LocaleDropdown, LocaleToggle, ThemeDropdown, ThemeToggle } from './Toggles'
+
+const CLOSED_KEY = 'dn.announcement-closed'
+const readClosed = () => {
+  try {
+    return localStorage.getItem(CLOSED_KEY)
+  } catch {
+    return null
+  }
+}
 
 export default function Header() {
   const { t, locale } = useI18n()
@@ -20,6 +29,18 @@ export default function Header() {
   const { content, tx } = useContent()
   const isHy = locale === 'hy'
   const menu = useMenu()
+
+  // Closed until the shop writes something else there.
+  const announcement = content?.announcement.enabled ? content.announcement.text.hy + content.announcement.text.en : ''
+  const [closed, setClosed] = useState(readClosed)
+  const closeAnnouncement = () => {
+    setClosed(announcement)
+    try {
+      localStorage.setItem(CLOSED_KEY, announcement)
+    } catch {
+      /* Private browsing: closed for this visit only. */
+    }
+  }
 
   const [menuOpen, setMenuOpen] = useState(false)
   const [hidden, setHidden] = useState(false)
@@ -83,9 +104,12 @@ export default function Header() {
 
   return (
     <>
-      {content?.announcement.enabled && tx(content.announcement.text) && (
+      {content && announcement !== closed && content.announcement.enabled && tx(content.announcement.text) && (
         <div className="sf-announce" data-testid="announcement">
           {content.announcement.link ? <MenuLink to={content.announcement.link}>{tx(content.announcement.text)}</MenuLink> : tx(content.announcement.text)}
+          <button type="button" className="sf-announce__close" onClick={closeAnnouncement} aria-label={isHy ? 'Փակել հայտարարությունը' : 'Close the announcement'}>
+            <IconClose size={18} />
+          </button>
         </div>
       )}
       <header className="header" data-ground="ink" data-hidden={hidden}>
@@ -104,6 +128,8 @@ export default function Header() {
             <Link to="/studio" className="btn btn--primary header__cta">
               {isHy ? 'Ստեղծել' : 'Create'}
             </Link>
+            <ThemeDropdown />
+            <LocaleDropdown />
             <Link
               to="/cart"
               className="icon-btn"
@@ -173,7 +199,7 @@ export default function Header() {
               {menu.slice(2).map((item) => (
                 <MenuLink key={item.link} to={item.link}>{tx(item.label)}</MenuLink>
               ))}
-              <Link to="/collections">{t('nav.collections')}</Link>
+              {!menu.some((item) => item.link === '/collections') && <Link to="/collections">{t('nav.collections')}</Link>}
             </nav>
             <div className="menu__footer">
               <Link to={user ? '/account' : '/login'} className="btn btn--ghost btn--block">

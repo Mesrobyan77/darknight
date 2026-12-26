@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="hy" data-theme="light">
+<html lang="hy" data-theme="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -35,7 +35,7 @@
       // Applied before first paint so the page never flashes the wrong theme.
       (function () {
         try {
-          var stored = localStorage.getItem('dn.theme') || 'light'
+          var stored = localStorage.getItem('dn.theme') || 'dark'
           var resolved =
             stored === 'system'
               ? window.matchMedia('(prefers-color-scheme: light)').matches
@@ -46,7 +46,7 @@
           var locale = localStorage.getItem('dn.locale')
           if (locale === 'hy' || locale === 'en') document.documentElement.lang = locale
         } catch (e) {
-          document.documentElement.dataset.theme = 'light'
+          document.documentElement.dataset.theme = 'dark'
         }
       })()
     </script>

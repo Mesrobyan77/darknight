@@ -30,7 +30,7 @@ export default function BottomNav() {
         <Link key={en} to={to} aria-current={here ? 'page' : undefined} className={make ? 'bottom-nav__make' : undefined}>
           {make ? <span><Icon size={20} /></span> : <Icon size={22} />}
           {isHy ? hy : en}
-          {Boolean(count) && <b className="numeric">{count}</b>}
+          {Boolean(count) && <b className="numeric">{count! > 99 ? '99+' : count}</b>}
         </Link>
       ))}
     </nav>

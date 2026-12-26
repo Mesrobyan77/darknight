@@ -18,7 +18,7 @@ Posters pasted on a night wall. The hero is a photographed shutter at night, a t
 | `--chart` | #0e0f0c | #d6f531 | charts |
 
 - Lime is a fill that carries near-black text. It is never text, a thin line or a chart on a light ground.
-- `data-ground="ink"` makes any block a piece of the black wall and rebinds text, line and action inside it; the header, footer, phone menu and phone bar are always black, in both themes.
+- `data-ground="ink"` makes any block a piece of the black wall and rebinds text, line and action inside it; the header, footer, phone menu and phone bar are always black, in both themes. Light or dark and the language are chosen in the header from two dropdowns (dark until the visitor chooses), and in the phone menu.
 - `data-poster` makes a block a poster: ink text whatever the theme.
 - `--ok`, `--warn`, `--danger` are for feedback only.
 - Garment colour comes from product data and artwork colour from the design, so switching theme cannot change a print.

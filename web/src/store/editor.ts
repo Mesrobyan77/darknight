@@ -231,15 +231,13 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     object.name = object.name ?? defaultName(object)
 
     get().commit()
+    const next = { ...objects, [side]: [...list, object] }
     set({
-      objects: { ...objects, [side]: [...list, object] },
+      objects: next,
       selectedId: object.id,
       dirty: true,
-      // A side that receives artwork is automatically marked for printing.
-      printConfiguration: {
-        ...get().printConfiguration,
-        [side.toLowerCase() as 'front' | 'back']: true,
-      },
+      // A side that receives artwork is marked for printing; the other one is not charged while it is empty.
+      printConfiguration: printedSides(next, { ...get().printConfiguration, [side.toLowerCase()]: true }),
     })
     return object.id
   },

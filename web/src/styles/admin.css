@@ -1117,6 +1117,11 @@
   gap: var(--space-4);
 }
 
+.template-edit > .designed {
+  width: 140px;
+  align-self: start;
+}
+
 .template-edit > .template-art {
   width: 140px;
   height: 140px;

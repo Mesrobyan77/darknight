@@ -55,6 +55,13 @@ export default function Shop() {
   const items = products.data?.pages.flatMap((page) => page.items) ?? []
   const total = products.data?.pages[0]?.total ?? 0
 
+  // A tab that would show the very same garments looks broken, so only those that choose are shown.
+  const { audience, printable } = filters.filters
+  const kinds = facets.data?.audiences ?? []
+  const audiences = (['WOMEN', 'MEN', 'KIDS'] as const).filter((a) => a === audience || (kinds.includes(a) && kinds.length > 1))
+  const askPrintable = Boolean(printable || facets.data?.printableDiffers)
+  const AUDIENCE = { WOMEN: isHy ? 'Կանանց' : 'Women', MEN: isHy ? 'Տղամարդկանց' : 'Men', KIDS: isHy ? 'Մանկական' : 'Kids' }
+
   const title = activeCategory ? pick(activeCategory, 'name') : t('shop.title')
 
   const sortOptions: Array<{ value: SortKey; label: string }> = [
@@ -153,12 +160,13 @@ export default function Shop() {
           ))}
         </nav>
 
+        {(audiences.length > 0 || askPrintable) && (
         <nav className="sf-tabs" aria-label={isHy ? 'Ում համար' : 'Audience'} data-testid="audience-tabs">
-          {([['', isHy ? 'Բոլորը' : 'All'], ['WOMEN', isHy ? 'Կանանց' : 'Women'], ['MEN', isHy ? 'Տղամարդկանց' : 'Men'], ['KIDS', isHy ? 'Մանկական' : 'Kids']] as const).map(([value, label]) => (
+          {[{ value: '', label: isHy ? 'Բոլորը' : 'All' }, ...audiences.map((a) => ({ value: a, label: AUDIENCE[a] }))].map(({ value, label }) => (
             <a
               key={value}
               href="#"
-              aria-current={(filters.filters.audience ?? '') === value}
+              aria-current={(audience ?? '') === value}
               onClick={(e) => {
                 e.preventDefault()
                 filters.setParam('audience', value || undefined)
@@ -167,17 +175,18 @@ export default function Shop() {
               {label}
             </a>
           ))}
-          <a
+          {askPrintable && <a
             href="#"
-            aria-current={Boolean(filters.filters.printable)}
+            aria-current={Boolean(printable)}
             onClick={(e) => {
               e.preventDefault()
               filters.setParam('printable', filters.filters.printable ? undefined : 'true')
             }}
           >
             {isHy ? 'Տպագրվող' : 'Printable'}
-          </a>
+          </a>}
         </nav>
+        )}
 
         {/* Desktop rail. On mobile the same controls live in a bottom sheet. */}
         <aside className="hidden lg:block">

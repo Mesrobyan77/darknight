@@ -7,6 +7,7 @@ import { adminError } from '../../lib/adminError'
 import { toast } from '../../store/toast'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import ImageField from '../../components/admin/ImageField'
+import CollectionsEditor from '../../components/admin/CollectionsEditor'
 import ContentExtras from '../../components/admin/ContentExtras'
 import { LField, Row, Text, emptyL, move } from '../../components/admin/ContentFields'
 import type { Template } from '../../lib/art'
@@ -28,10 +29,14 @@ export interface SiteContent {
   menu: Array<{ label: L; link: string; show: boolean }>
   story: { title: L; text: L; chapters: Array<{ title: L; text: L; image: string }> }
   social: Array<{ label: string; link: string }>
+  collections: Collection[]
   /** Absent until edited: the site then uses the designs and phrases it ships with. */
   templates?: Template[]
   phrases?: string[]
 }
+
+export interface CollectionItem { product: string; color: string; template: string; side: 'FRONT' | 'BACK' }
+export interface Collection { id: string; title: L; text: L; show: boolean; items: CollectionItem[] }
 
 export default function Content() {
   const { isHy } = useI18n()
@@ -53,6 +58,7 @@ export default function Content() {
         // Half-filled lines are dropped rather than refused.
         phrases: c?.phrases?.map((p) => p.trim()).filter(Boolean),
         social: c?.social.filter((s) => s.label.trim() && s.link.trim() !== 'https://'),
+        collections: c?.collections.map((g) => ({ ...g, items: g.items.filter((i) => i.product) })),
         menu: c?.menu.filter((m) => m.label.hy.trim() || m.label.en.trim()),
       }),
     onSuccess: () => {
@@ -100,6 +106,7 @@ export default function Content() {
       </section>
 
       <ContentExtras c={c} upd={upd} />
+      <CollectionsEditor c={c} upd={upd} />
 
       <section className="chart-card">
         <div className="chart-card__head">

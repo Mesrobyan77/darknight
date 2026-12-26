@@ -21,7 +21,9 @@
 .torn { position: relative; background-color: var(--bg); }
 .torn::before { content: ''; position: absolute; inset: auto 0 calc(100% - 1px); height: 26px; background: var(--bg); -webkit-mask: url('/torn.svg') 0 0 / 1200px 100% repeat-x; mask: url('/torn.svg') 0 0 / 1200px 100% repeat-x; pointer-events: none; }
 
-.sf-announce { background: var(--brand-lime); color: var(--brand-ink); text-align: center; font-size: var(--step--1); font-weight: 600; padding: 0.55rem 1rem; }
+.sf-announce { background: var(--brand-lime); color: var(--brand-ink); text-align: center; font-size: var(--step--1); font-weight: 600; padding: 0.55rem 3rem; position: relative; }
+.sf-announce__close { position: absolute; right: 0; top: 50%; translate: 0 -50%; width: var(--touch); height: 100%; min-height: 36px; display: grid; place-items: center; color: inherit; }
+.sf-announce__close:hover { background: rgba(14, 15, 12, 0.12); }
 .sf-announce a:hover { text-decoration: underline; text-underline-offset: 3px; }
 
 /* --- Hero: a shirt that already wears what you type ----------------------- */

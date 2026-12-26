@@ -21,10 +21,14 @@ export interface SiteContent {
   menu: Array<{ label: L; link: string; show: boolean }>
   story: { title: L; text: L; chapters: Array<{ title: L; text: L; image: string }> }
   social: Array<{ label: string; link: string }>
+  /** Ready designs on chosen garments, grouped by a theme. An item without a design is a garment sold as it is. */
+  collections: Array<{ id: string; title: L; text: L; show: boolean; items: CollectionItem[] }>
   /** Left out until the shop edits them; the site then uses the designs it ships with. */
   templates?: Array<{ id: string; hy: string; en: string; show: boolean; parts: TemplatePart[] }>
   phrases?: string[]
 }
+
+export interface CollectionItem { product: string; color: string; template: string; side: 'FRONT' | 'BACK' }
 
 export const SECTION_IDS = ['garments', 'occasions', 'ready', 'steps', 'shop', 'closing'] as const
 export type SectionId = (typeof SECTION_IDS)[number]
@@ -34,6 +38,7 @@ export type TemplatePart =
   | { art: string; width: number; x?: number; y: number }
 
 const l = (hy: string, en: string): L => ({ hy, en })
+const item = (product: string, color: string, template: string, side: CollectionItem['side'] = 'FRONT'): CollectionItem => ({ product, color, template, side })
 
 export const DEFAULT_CONTENT: SiteContent = {
   announcement: {
@@ -102,6 +107,7 @@ export const DEFAULT_CONTENT: SiteContent = {
   ],
   menu: [
     { label: l('Խանութ', 'Shop'), link: '/shop', show: true },
+    { label: l('Հավաքածուներ', 'Collections'), link: '/collections', show: true },
     { label: l('Պատմություն', 'Story'), link: '/story', show: true },
     { label: l('Ինչպես պատվիրել', 'How to order'), link: '/p/how-to-order', show: true },
     { label: l('Իմ պատվերը', 'Track an order'), link: '/track', show: true },
@@ -133,6 +139,29 @@ export const DEFAULT_CONTENT: SiteContent = {
     ],
   },
   social: [],
+  collections: [
+    {
+      id: 'armenia',
+      show: true,
+      title: l('Հայաստան', 'Armenia'),
+      text: l('Արարատ, նուռ և հին զարդանախշ։', 'Ararat, the pomegranate and an old ornament.'),
+      items: [item('classic-hoodie', 'Black', 'ararat', 'BACK'), item('classic-tee', 'White', 'nur'), item('classic-hoodie', 'Cream', 'ornament', 'BACK'), item('wide-tee', 'Black', 'armenia', 'BACK')],
+    },
+    {
+      id: 'family',
+      show: true,
+      title: l('Ընտանիք', 'Family'),
+      text: l('Նվեր նրանց, ում սիրում ես։ Բառերը կարող ես փոխել։', 'A present for the people you love. The words can be changed.'),
+      items: [item('classic-tee', 'Black', 'dad'), item('classic-tee', 'White', 'mum'), item('wide-tee', 'Beige', 'grandma'), item('classic-tee', 'Grey', 'grandpa')],
+    },
+    {
+      id: 'mood',
+      show: true,
+      title: l('Տրամադրություն', 'Mood'),
+      text: l('Երբ շապիկն ասում է քո փոխարեն։', 'When the shirt says it for you.'),
+      items: [item('wide-tee', 'White', 'cat'), item('classic-hoodie', 'Cream', 'coffee'), item('wide-tee', 'Black', 'couple')],
+    },
+  ],
   pages: [
     {
       slug: 'how-to-order',
@@ -141,6 +170,15 @@ export const DEFAULT_CONTENT: SiteContent = {
       body: l(
         '## Քայլ առ քայլ\n\n1. Ընտրիր հագուստը խանութում։\n2. Բացիր դիզայնի ստուդիան և ավելացրու քո նկարը կամ տեքստը։\n3. Ընտրիր չափսը և ստուգիր, թե ինչպես կերևա տպվածը։\n4. Ավելացրու զամբյուղ և լրացրու հասցեդ։\n\n- Վճարում՝ կանխիկ, առաքման պահին\n- Արտադրություն՝ 1-3 աշխատանքային օր',
         '## Step by step\n\n1. Pick a garment in the shop.\n2. Open the design studio and add your artwork or text.\n3. Choose your size and check how the print will look.\n4. Add to cart and enter your address.\n\n- Payment: cash on delivery\n- Production: 1-3 working days',
+      ),
+    },
+    {
+      slug: 'washing',
+      title: l('Ինչպես լվանալ', 'How to wash it'),
+      published: true,
+      body: l(
+        'Տպվածը երկար կպահպանվի, եթե հագուստը լվանաս այսպես։\n\n## Լվացում\n\n1. Շուռ տուր հագուստը, որ տպվածը ներսի կողմում լինի։\n2. Լվա սառը կամ գոլ ջրով՝ մինչև 30°, նուրբ ռեժիմով։\n3. Մուգը լվա մուգի հետ, բացը՝ բացի։\n4. Սպիտակեցնող միջոց մի օգտագործիր։\n\n## Չորացում\n\n- Չորացրու կախելով, ստվերում\n- Չորացնող մեքենա մի օգտագործիր\n- Տպված մասը մի ոլորիր\n\n## Արդուկ\n\n- Արդուկիր միայն հակառակ կողմից, մեղմ տաքությամբ\n- Արդուկը տպվածի վրա մի դիր',
+        'The print lasts longer when you wash the garment like this.\n\n## Washing\n\n1. Turn it inside out, so the print is on the inside.\n2. Wash in cold or lukewarm water, up to 30°, on a gentle cycle.\n3. Wash dark with dark and light with light.\n4. Do not use bleach.\n\n## Drying\n\n- Hang it to dry, in the shade\n- Do not tumble dry\n- Do not wring the printed part\n\n## Ironing\n\n- Iron only from the inside, on a low heat\n- Never put the iron on the print',
       ),
     },
   ],

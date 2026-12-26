@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto'
 import { BRAND } from './config/brand.js'
+import type { Types } from 'mongoose'
 import { env } from './config/env.js'
 import { createLogger } from './lib/logger.js'
 import { escapeRegex } from './lib/regex.js'
@@ -13,7 +14,7 @@ import { User, hashPassword, verifyPassword } from './models/index.js'
 import { CONTENT_KEY } from './modules/content/content.routes.js'
 import { DEFAULT_CONTENT, type SiteContent } from './modules/content/content.defaults.js'
 import { setSetting } from './modules/settings/settings.service.js'
-import { BASES, NEW_GARMENTS, basePhotos, publishBase } from './seed/bases.js'
+import { BASES, NEW_GARMENTS, type NewGarment, type PublishedBase, basePhotos, publishBase } from './seed/bases.js'
 
 const log = createLogger('startup')
 
@@ -103,6 +104,48 @@ export async function syncStudioBases(): Promise<number> {
 }
 
 const GARMENTS_KEY = 'new-garments'
+const COLOURS_KEY = 'new-garment-colours'
+
+/** All sizes of one colour, with no stock: only the owner knows what is on the shelf. */
+async function addColour(slug: string, product: { _id: Types.ObjectId; basePrice: number }, colour: NewGarment['colours'][number], base: PublishedBase, sortOrder: number) {
+  for (const size of ['S', 'M', 'L', 'XL'] as const) {
+    const variant = await ProductVariant.create({
+      productId: product._id,
+      color: colour.color,
+      colorHy: colour.colorHy,
+      colorHex: colour.colorHex,
+      size,
+      sku: [slug, colour.color, size].join('-'),
+      price: product.basePrice,
+      mockups: base.mockups,
+      placements: base.placements,
+      sortOrder,
+    })
+    await Inventory.create({ variantId: variant._id, productId: product._id, stock: 0 })
+  }
+}
+
+/** Colours photographed after their garment had already entered the shop join it, once each. */
+export async function addGarmentColours(): Promise<number> {
+  const done = ((await Setting.findOne({ key: COLOURS_KEY }).lean())?.value as string[] | undefined) ?? []
+  let added = 0
+  for (const garment of NEW_GARMENTS) {
+    const product = await Product.findOne({ slug: garment.slug }).lean()
+    if (!product) continue
+    for (const [i, colour] of garment.colours.entries()) {
+      const name = garment.slug + '/' + colour.color
+      if (done.includes(name)) continue
+      if (!(await ProductVariant.exists({ productId: product._id, color: colour.color }))) {
+        await addColour(garment.slug, product, colour, await publishBase(colour.spots), i)
+        added++
+      }
+      done.push(name)
+      await Setting.updateOne({ key: COLOURS_KEY }, { $set: { value: done } }, { upsert: true })
+    }
+  }
+  if (added) log.info(added + ' new colours wait in the admin for their stock')
+  return added
+}
 
 /**
  * Puts the garments shipped with the code into an existing shop, once each: one the owner deletes
@@ -132,23 +175,7 @@ export async function addGarments(): Promise<number> {
         customization: { enabled: true, sides: ['FRONT', 'BACK'], dpi: 300, printAreas: bases[0].areas, pricingRules: like.customization.pricingRules },
         active: false,
       })
-      for (const [i, colour] of garment.colours.entries()) {
-        for (const size of ['S', 'M', 'L', 'XL'] as const) {
-          const variant = await ProductVariant.create({
-            productId: product._id,
-            color: colour.color,
-            colorHy: colour.colorHy,
-            colorHex: colour.colorHex,
-            size,
-            sku: [garment.slug, colour.color, size].join('-'),
-            price: like.basePrice,
-            mockups: bases[i].mockups,
-            placements: bases[i].placements,
-            sortOrder: i,
-          })
-          await Inventory.create({ variantId: variant._id, productId: product._id, stock: 0 })
-        }
-      }
+      for (const [i, colour] of garment.colours.entries()) await addColour(garment.slug, product, colour, bases[i], i)
       added++
     }
     done.push(garment.slug)
@@ -180,6 +207,25 @@ export async function replacePictures(): Promise<void> {
   const content = await Setting.findOne({ key: CONTENT_KEY }).lean()
   if (content) await setSetting(CONTENT_KEY, renewPictures(content.value as Partial<SiteContent>))
   await Setting.updateOne({ key: PICTURES_KEY }, { $set: { value: true } }, { upsert: true })
+}
+
+const LINKED_KEY = 'collections-and-washing'
+
+/** Once: a menu and a list of pages saved before these two existed get them; what the owner removes later stays removed. */
+export function linkNewPages(saved: Partial<SiteContent>): Partial<SiteContent> {
+  const next = { ...saved }
+  const collections = DEFAULT_CONTENT.menu.find((m) => m.link === '/collections')!
+  const washing = DEFAULT_CONTENT.pages.find((p) => p.slug === 'washing')!
+  if (saved.menu && saved.menu.length < 10 && !saved.menu.some((m) => m.link === collections.link)) next.menu = [...saved.menu.slice(0, 1), collections, ...saved.menu.slice(1)]
+  if (saved.pages && saved.pages.length < 20 && !saved.pages.some((p) => p.slug === washing.slug)) next.pages = [...saved.pages, washing]
+  return next
+}
+
+export async function addNewPages(): Promise<void> {
+  if (await Setting.exists({ key: LINKED_KEY })) return
+  const content = await Setting.findOne({ key: CONTENT_KEY }).lean()
+  if (content) await setSetting(CONTENT_KEY, linkNewPages(content.value as Partial<SiteContent>))
+  await Setting.updateOne({ key: LINKED_KEY }, { $set: { value: true } }, { upsert: true })
 }
 
 const RENAMED_KEY = 'renamed-from-darknight'

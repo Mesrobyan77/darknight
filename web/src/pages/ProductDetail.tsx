@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { gone, ApiError, api } from '../lib/api'
 import { DeliveryPrices } from '../components/customizer/ReviewDialog'
 import { badgeLabel, careLabel } from '../lib/badges'
+import { useContent } from '../lib/content'
 import { useI18n } from '../lib/i18n'
 import { flyToBag } from '../lib/motion'
 import { formatPrice, priceParts } from '../lib/format'
@@ -68,6 +69,8 @@ export default function ProductDetail() {
     queryKey: ['delivery-options'],
     queryFn: () => api.get<{ methods: DeliveryOption[]; quantityTiers?: QuantityTier[] }>('/settings/delivery'),
   })
+  const { content, tx } = useContent()
+  const washing = content?.pages.find((p) => p.slug === 'washing')
   const printed = printQuote.data?.quote
   const backPrint = product?.customization.pricingRules?.backPrint ?? 0
 
@@ -297,6 +300,7 @@ export default function ProductDetail() {
               ))}
             </div>
             <SizeChart rows={product.sizeChart} />
+            {washing && <Link to="/p/washing" className="link meta w-fit">{tx(washing.title)}</Link>}
             {sizeIndex === null && <p className="field__hint">{t('product.selectSize')}</p>}
           </div>
 

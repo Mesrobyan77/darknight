@@ -349,3 +349,18 @@ export const IconRotate = (p: IconProps) => (
     <path d="M20 4v5h-5" />
   </svg>
 )
+
+export const IconPin = (p: IconProps) => (
+  <svg {...base(p)}>
+    <path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z" />
+    <circle cx="12" cy="9.5" r="2.5" />
+  </svg>
+)
+
+export const IconCash = (p: IconProps) => (
+  <svg {...base(p)}>
+    <rect x="2.5" y="6" width="19" height="12" rx="1.5" />
+    <circle cx="12" cy="12" r="2.8" />
+    <path d="M6 9.5v5M18 9.5v5" />
+  </svg>
+)

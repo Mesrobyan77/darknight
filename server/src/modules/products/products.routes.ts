@@ -17,6 +17,7 @@ const csv = (v: unknown) =>
 
 const listQuerySchema = z.object({
   category: z.string().optional(),
+  slug: z.string().optional().transform(csv),
   audience: z.enum(AUDIENCES).optional(),
   printable: z.enum(['true', 'false']).optional(),
   type: z.string().optional().transform(csv),
@@ -51,8 +52,10 @@ productsRouter.get(
       // An unknown category slug yields an empty result rather than silently ignoring the filter.
       filter.categoryId = category?._id ?? null
     }
+    if (q.slug.length) filter.slug = { $in: q.slug.slice(0, 48) }
     if (q.type.length) filter.type = { $in: q.type.filter((t) => (PRODUCT_TYPES as readonly string[]).includes(t)) }
-    if (q.audience) filter.audience = { $in: [q.audience, 'UNISEX'] }
+    // Unisex is for grown-ups, both of them: a child's size is another garment.
+    if (q.audience) filter.audience = q.audience === 'KIDS' ? 'KIDS' : { $in: [q.audience, 'UNISEX'] }
     if (q.printable) filter['customization.enabled'] = q.printable === 'true'
     if (q.featured) filter.featured = q.featured === 'true'
     if (q.bestseller) filter.bestseller = q.bestseller === 'true'
@@ -121,10 +124,12 @@ productsRouter.get(
   '/facets',
   ah(async (_req, res) => {
     const activeIds = await Product.distinct('_id', { active: true })
-    const [colors, sizes, priceRange, types] = await Promise.all([
+    const [colors, sizes, priceRange, types, audiences, printable] = await Promise.all([
       ProductVariant.aggregate([
         { $match: { productId: { $in: activeIds }, active: true } },
-        { $group: { _id: '$color', colorHy: { $first: '$colorHy' }, colorHex: { $first: '$colorHex' }, count: { $sum: 1 } } },
+        { $group: { _id: '$color', colorHy: { $first: '$colorHy' }, colorHex: { $first: '$colorHex' }, garments: { $addToSet: '$productId' } } },
+        // Garments, as the customer counts them, not their sizes.
+        { $set: { count: { $size: '$garments' } } },
         { $sort: { count: -1 } },
       ]),
       ProductVariant.distinct('size', { productId: { $in: activeIds }, active: true }),
@@ -133,6 +138,8 @@ productsRouter.get(
         { $group: { _id: null, min: { $min: '$price' }, max: { $max: '$price' } } },
       ]),
       Product.aggregate([{ $match: { active: true } }, { $group: { _id: '$type', count: { $sum: 1 } } }]),
+      Product.distinct('audience', { active: true }),
+      Product.distinct('customization.enabled', { active: true }),
     ])
 
     const order = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
@@ -140,6 +147,9 @@ productsRouter.get(
       colors: colors.map((c) => ({ color: c._id, colorHy: c.colorHy, colorHex: c.colorHex, count: c.count })),
       sizes: (sizes as string[]).sort((a, b) => order.indexOf(a) - order.indexOf(b)),
       types: types.map((t) => ({ type: t._id, count: t.count })),
+      audiences,
+      /** Whether some garments can be printed on and some cannot: otherwise asking changes nothing. */
+      printableDiffers: printable.length > 1,
       price: { min: priceRange[0]?.min ?? 0, max: priceRange[0]?.max ?? 0 },
     })
   }),
