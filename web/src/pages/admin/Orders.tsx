@@ -9,6 +9,7 @@ import { formatDateTime, formatPhone, formatPrice } from '../../lib/format'
 import type { OrderStatus } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import { StatusPill, statusLabel } from '../../components/account/OrderStatus'
+import { OrdersReport } from '../../components/admin/OrdersReport'
 import { DataView, Pager, SearchInput, Toolbar } from '../../components/admin/DataView'
 import { useAdminPage } from './AdminLayout'
 
@@ -107,6 +108,7 @@ export default function Orders() {
           {data.total} {isHy ? 'պատվեր' : 'orders'}
         </span>
       </Toolbar>
+      <OrdersReport />
 
       <DataView
         empty={data.items.length === 0}

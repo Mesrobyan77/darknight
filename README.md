@@ -45,7 +45,7 @@ Drives the running API exactly as a browser does — register, upload PNG and SV
 Armenian design, price it, order it, then sign in as admin and download the generated
 production files. It asserts on the real bytes: that the PNG is a PNG at the right pixel
 dimensions, that the SVG keeps its layers and millimetre sizing, that the PDF is a real
-PDF. 62 checks.
+PDF. 66 checks.
 
 ---
 

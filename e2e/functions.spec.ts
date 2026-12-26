@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { expect as base, test, type Page } from '@playwright/test'
 import { addDesignToCart, adminLogin, useEnglish, watchErrors } from './helpers'
 
@@ -190,6 +191,37 @@ test('admin: the order is found, noted and taken all the way to delivered', asyn
   expect(admin.url()).toBe(url)
   await shop.goto('/track/' + token)
   await expect(shop.locator('main')).toContainText(/delivered/i)
+})
+
+test('admin: the accountant gets an Excel table of the orders by dates', async () => {
+  await admin.goto('/admin/orders')
+  await admin.getByRole('button', { name: 'Table for the accountant' }).click()
+  const [from, to] = [admin.getByLabel('From'), admin.getByLabel('To (included)')]
+  const download = admin.getByRole('button', { name: 'Download Excel' })
+
+  const saved = admin.waitForEvent('download')
+  await download.click()
+  const file = await saved
+  expect(file.suggestedFilename()).toBe('darknight-' + (await from.inputValue()) + '_' + (await to.inputValue()) + '.xlsx')
+  // The file is stored without compression, so its text can be read as it is.
+  const text = readFileSync(await file.path(), 'utf8')
+  const row = text.match(new RegExp('<row [^>]*><c [^>]*><is><t[^>]*>' + orderNumber + '<.*?</row>'))?.[0] ?? ''
+  expect(row).toContain('Delivered')
+  expect(row).toContain('+374 77 12 34 56')
+  expect(row).toContain('Cash on delivery')
+  const sums = [...row.matchAll(/<c r="([I-M])\d+" s="2"><v>(\d+)<\/v>/g)].map((m) => Number(m[2]))
+  expect(sums).toHaveLength(5)
+  expect(sums[0] + sums[1] - sums[2] + sums[3]).toBe(sums[4])
+
+  await from.fill('2020-01-31')
+  await to.fill('2020-01-01')
+  await expect(admin.getByRole('alert')).toContainText('The first day is after the last one')
+  await expect(download).toBeDisabled()
+  await from.fill('2020-01-01')
+  await download.click()
+  await expect(admin.getByText('No orders on these days').first()).toBeVisible()
+  await admin.getByRole('button', { name: 'Last month' }).click()
+  expect((await from.inputValue()).slice(0, 7)).toBe((await to.inputValue()).slice(0, 7))
 })
 
 test('admin: a printing job changes stage and takes a note', async () => {

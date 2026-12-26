@@ -389,6 +389,19 @@ async function main(): Promise<void> {
   const adminOrders = await admin.get<{ items: Array<{ id: string; orderNumber: string }> }>('/api/admin/orders')
   check('admin sees the new order', adminOrders.data.items.some((o) => o.orderNumber === order.data.order.orderNumber))
 
+  const day = (ms: number) => new Date(Date.now() + 4 * 3_600_000 + ms).toISOString().slice(0, 10)
+  const report = '/api/admin/orders/report?from=' + day(0) + '&to='
+  const rows = await admin.get<{ orders: Array<{ orderNumber: string; totals: Record<string, number>; items: unknown[] }> }>(report + day(0))
+  const mine = rows.data.orders?.find((o) => o.orderNumber === order.data.order.orderNumber)
+  check('the accountant report holds today\'s order with its items', (mine?.items.length ?? 0) > 0, rows.status)
+  check(
+    'the report adds up to the total',
+    Boolean(mine) && mine!.totals.subtotal + mine!.totals.printTotal - mine!.totals.discount + mine!.totals.delivery === mine!.totals.total,
+    mine?.totals,
+  )
+  check('a reversed range is refused', (await admin.get(report + day(-86_400_000))).status === 422)
+  check('a customer cannot read the report', (await customer.get(report + day(0))).status === 403)
+
   const orderId = adminOrders.data.items.find((o) => o.orderNumber === order.data.order.orderNumber)!.id
   const adminOrder = await admin.get<{
     items: Array<{ design: { name: string; fonts: string[] } | null }>

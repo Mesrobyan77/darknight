@@ -66,7 +66,7 @@ Local sign-ins are in `README.md`. The server refuses that public password as `A
 npm run typecheck
 npm run build
 npm run test:e2e        # browser tests; E2E_URL=http://localhost:4000 tests the built site
-npm run e2e             # the whole order pipeline against the API, 62 checks
+npm run e2e             # the whole order pipeline against the API, 66 checks
 ```
 
 - `e2e/functions.spec.ts` walks one customer and the admin from registration to a delivered order. `e2e/clicks.spec.ts` presses the buttons and follows the links on every page, as a visitor, a signed-in customer and an admin (of identical buttons on cards and rows only some are pressed); it refuses all changes, takes about 8 minutes and is best run alone: `npx playwright test clicks --project=desktop --workers=4`. `CLICKS_LOG=1` prints each press.
@@ -91,6 +91,7 @@ npm run e2e             # the whole order pipeline against the API, 62 checks
 | Prices | `server/src/services/pricing.service.ts` (the server decides, the browser only shows) |
 | Armenian words for the admin's codes (statuses, stages, payment, permissions) | `web/src/lib/adminLabels.ts`; order statuses in `web/src/components/account/OrderStatus.tsx` |
 | Print files | `server/src/exports/`: `reconstruct.ts` rebuilds the design, `fontLoader.ts` turns text into outlines, `adapters/` write PNG, SVG, PDF |
+| Accountant's Excel table of orders by dates (Yerevan days, built in the browser) | `web/src/components/admin/OrdersReport.tsx`, `web/src/lib/xlsx.ts`, `GET /api/admin/orders/report` |
 | Admin API, staff accounts | `server/src/modules/admin/` |
 | Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, keep-awake ping) |
 | Garment photographs, print areas | `server/src/seed/bases.ts`, `web/public/cutouts`, `web/public/masks`, made by `tools/*.mts` |
@@ -123,10 +124,11 @@ Waiting for the owner:
 - Online payment: contracts and keys from Idram, Telcell or ArCa. Without keys they refuse payment on purpose.
 
 Asked for by the synthetic panels of 25 December 2026 (20 customers, 5 staff; `outputs/2026-12-25/`), not built:
-- A table of orders for the accountant, by dates. If built: UTF-8 with BOM, and cells that start with `= + - @` made harmless (phones start with `+`).
 - Saving Admin → Content section by section, with a preview; search in Designs; paying by transfer with an invoice for companies.
 
 Known limits:
+- Nothing records that cash was handed over: `paymentStatus` of a delivered cash order stays `PENDING`. The accountant's table therefore shows the method and the delivery date, never "not paid".
+- "Today" and "this month" on the dashboard follow the server's clock (UTC on Render), the accountant's table follows Yerevan.
 - Typing a word on the home page replaces a picture chosen there; both together are possible in the studio.
 - Products that already have orders can be hidden, not deleted.
 - Site colours, fonts, logo and the built-in drawings are in code, not in the admin.

@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { Types } from 'mongoose'
 import { ah } from '../../lib/asyncHandler.js'
-import { notFound } from '../../lib/errors.js'
+import { badRequest, notFound } from '../../lib/errors.js'
 import { requirePermission } from '../../middleware/auth.js'
 import { query, validateBody, validateQuery } from '../../middleware/validate.js'
 import { ExportJob } from '../../models/ExportJob.js'
@@ -62,6 +62,67 @@ adminOrdersRouter.get(
       limit: q.limit,
       total,
       totalPages: Math.max(1, Math.ceil(total / q.limit)),
+    })
+  }),
+)
+
+const reportSchema = z
+  .object({ from: z.iso.date(), to: z.iso.date() })
+  .refine((r) => r.from <= r.to, { message: 'The first day must not be after the last day.' })
+
+const REPORT_LIMIT = 5000
+const DAY_MS = 86_400_000
+/** A day in the shop starts at midnight in Yerevan, wherever the server runs. */
+const yerevanMidnight = (day: string) => new Date(day + 'T00:00:00+04:00')
+
+/** Every order placed between two days, for the accountant's table. The browser turns it into a spreadsheet. */
+adminOrdersRouter.get(
+  '/report',
+  requirePermission('orders:read'),
+  validateQuery(reportSchema),
+  ah(async (req, res) => {
+    const q = query<z.infer<typeof reportSchema>>(req)
+    const orders = await Order.find({
+      createdAt: { $gte: yerevanMidnight(q.from), $lt: new Date(yerevanMidnight(q.to).getTime() + DAY_MS) },
+    })
+      .sort({ createdAt: 1 })
+      .limit(REPORT_LIMIT + 1)
+      .select('orderNumber customer totals status paymentProvider paymentStatus itemCount createdAt deliveredAt')
+      .lean()
+    if (orders.length > REPORT_LIMIT) throw badRequest('Too many orders for one file. Choose fewer days.')
+
+    // The frozen designs are heavy and are not needed here.
+    const items = await OrderItem.find({ orderId: { $in: orders.map((o) => o._id) } })
+      .select('orderId quantity snapshot.productName snapshot.productNameHy snapshot.color snapshot.colorHy snapshot.size')
+      .lean()
+    const byOrder = new Map<string, typeof items>()
+    for (const item of items) {
+      const key = String(item.orderId)
+      byOrder.set(key, [...(byOrder.get(key) ?? []), item])
+    }
+
+    res.set('Cache-Control', 'no-store')
+    res.json({
+      orders: orders.map((o) => ({
+        orderNumber: o.orderNumber,
+        customer: o.customer.firstName + ' ' + o.customer.lastName,
+        phone: o.customer.phone,
+        totals: o.totals,
+        status: o.status,
+        paymentProvider: o.paymentProvider,
+        paymentStatus: o.paymentStatus,
+        itemCount: o.itemCount,
+        createdAt: o.createdAt,
+        deliveredAt: o.deliveredAt,
+        items: (byOrder.get(String(o._id)) ?? []).map((i) => ({
+          name: i.snapshot.productName,
+          nameHy: i.snapshot.productNameHy,
+          color: i.snapshot.color,
+          colorHy: i.snapshot.colorHy,
+          size: i.snapshot.size,
+          quantity: i.quantity,
+        })),
+      })),
     })
   }),
 )
