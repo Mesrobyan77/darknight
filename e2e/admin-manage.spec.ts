@@ -262,3 +262,15 @@ test('another admin can be added and signs in; the same address is not added twi
   const id = items.find((u: { email: string }) => u.email === email).id
   expect((await call('PATCH', '/admin/users/' + id, { role: 'CUSTOMER', isActive: false })).ok()).toBe(true)
 })
+
+test('the old products are not hidden while nothing new is on sale', async () => {
+  const fresh = await Promise.all(['classic-tee', 'wide-tee', 'classic-hoodie'].map((s) => visitor.request.get('/api/products/' + s)))
+  test.skip(fresh.some((r) => r.ok()), 'a new garment is on sale here, so the button would really hide the old ones')
+  const total = async () => (await (await visitor.request.get('/api/products')).json()).total as number
+  const before = await total()
+  await admin.goto('/admin/products')
+  await admin.getByTestId('retire-first').click()
+  await admin.getByRole('button', { name: 'Hide', exact: true }).last().click()
+  await expect(admin.getByText(/the shop would be left empty/)).toBeVisible()
+  expect(await total()).toBe(before)
+})

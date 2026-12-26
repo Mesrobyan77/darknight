@@ -109,6 +109,8 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 - Whatever slides over a page and the shade behind it share one layer (`--z-sheet`), the shade first in the page. A shade above its own menu makes it look open and swallow every press. `e2e/phone-fit.spec.ts` presses the whole admin menu on narrow screens.
 - `addGarments` puts each new garment into the shop once, hidden and at zero stock, with the price of the cheapest similar product. Do not switch them on in code: only the owner knows what is on the shelf.
 - All colours and both sides of a new garment share one print box; `tools/garments.mts` keeps them in one frame. A photograph framed differently breaks the print size.
+- Admin → Products → «Թաքցնել հին ապրանքները» (`/products/retire-first`) hides the first products (slugs in `seed/catalog.ts` and `seed/outerwear.ts`) and the categories left empty, once a new garment is on sale with stock. They are hidden, never deleted: orders and designs rebuild their print files from those photographs. After it the shop has no white garment.
+- The home page draws on the grey tee (`components/home/tee.ts`; its size is repeated in `storefront.css`) and opens the studio with `classic-tee` in grey; until that is on sale it opens the white one, which does not match the picture.
 - A home section added later must be in `DEFAULT_CONTENT.sections`: `getContent` slips it into an arrangement saved earlier.
 - Lime is never text or a line on a light ground, and text set in capitals goes through `loud()` (`lib/i18n.ts`), or «և» is written wrongly.
 - Art cut by the garment's edge (`wrap.ts`) can be shown on the other side three ways: carried on, whole, or mirrored. A piece that covers the garment from seam to seam is never continued from both sides: that put a join down the middle of the back. Images may be mirrored, words may not.
@@ -133,7 +135,7 @@ Not confirmed yet:
 Waiting for the owner:
 - Phone, Instagram, return terms, garment measurements in centimetres, true stock and prices.
 - Photographs of real printed orders.
-- Which of the new garments exist, with stock and prices, to switch them on; whether to hide old products.
+- Which of the new garments exist, with stock and prices, to switch them on. Then the old products go with one button (Admin → Products).
 - A domain name, if wanted. After adding it in Render, set `PUBLIC_BASE_URL` and `CORS_ORIGINS`.
 - Online payment: contracts and keys from Idram, Telcell or ArCa. Without keys they refuse payment on purpose.
 

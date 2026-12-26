@@ -5,7 +5,7 @@ Source of truth: `web/src/styles/tokens.css`. Components never hard-code colour,
 The direction comes from three pictures the owner chose on 27 December 2026: a black streetwear shop with a lime marker (the site), a phone shop with a bottom bar and picture categories (the phone), a white dashboard with a grey rail (the admin). Layout ideas were taken from them, not names, slogans or pictures.
 
 ## Idea
-Posters pasted on a night wall. The hero is a photographed shutter at night, a torn poster and a white shirt in front of it that wears what the visitor types. Light and dark sections meet on a torn paper edge. One colour, lime, does the shouting.
+Posters pasted on a night wall. The hero is a photographed shutter at night, a torn poster and a grey shirt in front of it that wears what the visitor types. Light and dark sections meet on a torn paper edge. One colour, lime, does the shouting.
 
 ## Colour
 | Token | Light | Dark | Role |

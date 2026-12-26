@@ -74,8 +74,9 @@ export const NEW_GARMENTS: NewGarment[] = [
   {
     slug: 'classic-tee', name: 'Classic T-shirt', nameHy: 'Դասական շապիկ', type: 'T_SHIRT', category: 't-shirts',
     colours: [
-      { color: 'Black', colorHy: 'Սև', colorHex: '#161616', spots: pair('classic-black', CLASSIC, 720 / 960) },
+      // Grey first: it is the shirt the home page draws on.
       { color: 'Grey', colorHy: 'Մոխրագույն', colorHex: '#9d9da1', spots: pair('classic-grey', CLASSIC, 720 / 960) },
+      { color: 'Black', colorHy: 'Սև', colorHex: '#161616', spots: pair('classic-black', CLASSIC, 720 / 960) },
     ],
   },
   {

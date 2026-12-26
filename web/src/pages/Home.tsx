@@ -8,9 +8,10 @@ import { useContent, useTemplates } from '../lib/content'
 import { priceParts } from '../lib/format'
 import { loud, useI18n } from '../lib/i18n'
 import { calm } from '../lib/motion'
-import type { Paged, Product } from '../lib/types'
+import type { Category, Paged, Product } from '../lib/types'
 import Rail from '../components/home/Rail'
 import PrintedTee from '../components/home/PrintedTee'
+import { withQuery } from '../components/home/tee'
 import TryOn from '../components/home/TryOn'
 import { Seo } from '../components/ui/Feedback'
 import { IconArrowRight } from '../components/ui/Icons'
@@ -78,10 +79,17 @@ export default function Home() {
     queryFn: () => api.get<Paged<Product>>('/products?printable=true&limit=24'),
   })
   const { templates } = useTemplates()
-  // The white tee is the one the page draws on; if the shop hides it, any printable garment will do.
+  const categories = useQuery({ queryKey: ['categories'], queryFn: () => api.get<{ items: Category[] }>('/categories'), staleTime: 60_000 })
+  /** A picture that would lead to a kind of clothes the shop does not show now. */
+  const empty = (link: string) => {
+    const slug = /^\/shop\/([a-z0-9-]+)$/.exec(link)?.[1]
+    return Boolean(slug && categories.data && !categories.data.items.some((c) => c.slug === slug && c.productCount > 0))
+  }
+  // The grey tee is the one the page draws on; until it is on sale, the white one, then any printable garment.
   const all = printable.data?.items ?? []
-  const start = all.find((p) => p.slug === 'apex-t-shirt') ?? all.find((p) => p.colors.some((c) => c.mockups?.FRONT?.includes('base-tee-white-front'))) ?? all[0]
-  const studio = start ? '/studio/' + start.slug : '/studio'
+  const start = all.find((p) => p.slug === 'classic-tee') ?? all.find((p) => p.slug === 'apex-t-shirt') ?? all.find((p) => p.colors.some((c) => c.mockups?.FRONT?.includes('base-tee-white-front'))) ?? all[0]
+  // Opened in the colour the page shows, when the garment has it.
+  const studio = (start ? '/studio/' + start.slug : '/studio') + (start?.colors.some((c) => c.color === 'Grey') ? '?color=Grey' : '')
   /** Said only when the garment itself carries the price: the shop's own default is not known here. */
   const print = start?.customization.pricingRules?.frontPrint
   const garments = byGarment(all).slice(0, 4)
@@ -132,7 +140,7 @@ export default function Home() {
             {text && <p className="sf-lead">{text}</p>}
             <div className="occasions">
               {content.occasions.map((o, i) => (
-                <Link key={i} to={o.link.startsWith('/studio?') ? studio + o.link.slice(7) : o.link || studio} className="occasion" data-testid="occasion">
+                <Link key={i} to={o.link.startsWith('/studio?') ? withQuery(studio, o.link.slice(8)) : o.link || studio} className="occasion" data-testid="occasion">
                   <img src={o.image} alt="" loading="lazy" />
                   <span>{tx(o.title)}</span>
                 </Link>
@@ -151,7 +159,7 @@ export default function Home() {
         <Rail>
           {templates.map((template) => (
             <li key={template.id}>
-              <Link to={studio + '?template=' + template.id} className="ready__item" data-testid="ready-design">
+              <Link to={withQuery(studio, 'template=' + template.id)} className="ready__item" data-testid="ready-design">
                 <Hanger />
                 <PrintedTee template={template} />
                 <span>{isHy ? template.hy : template.en}</span>
@@ -192,7 +200,7 @@ export default function Home() {
           {text && <p className="sf-lead">{text}</p>}
           {content.tiles.length > 0 && (
             <nav className="kinds" aria-label={isHy ? 'Տեսակներ' : 'Kinds'}>
-              {content.tiles.map((tile, i) => (
+              {content.tiles.filter((tile) => !empty(tile.link)).map((tile, i) => (
                 <Link key={i} to={tile.link || '/shop'} className="kind">
                   <img src={tile.image} alt="" loading="lazy" />
                   <span>{tx(tile.title)}</span>

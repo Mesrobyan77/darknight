@@ -16,6 +16,9 @@ import { adjustStock } from '../../services/inventory.service.js'
 import { isPhotoUrl } from '../../lib/photoUrl.js'
 import { containsRegex } from '../../lib/regex.js'
 import { groupVariants, serializeProduct } from '../products/products.service.js'
+import { NEW_GARMENTS } from '../../seed/bases.js'
+import { PRODUCTS } from '../../seed/catalog.js'
+import { OUTERWEAR } from '../../seed/outerwear.js'
 import type { Types } from 'mongoose'
 
 export const adminCatalogRouter = Router()
@@ -178,6 +181,29 @@ adminCatalogRouter.get(
       })),
       colors: await groupVariants(product._id),
     })
+  }),
+)
+
+/** What the shop was first filled with, photographed by others. */
+const FIRST_PRODUCTS = [...PRODUCTS, ...OUTERWEAR].map((p) => p.slug)
+
+/**
+ * Takes the first products and their pictures out of the shop at once. They are hidden, not
+ * deleted: orders and saved designs still need their photographs for the print files.
+ */
+adminCatalogRouter.post(
+  '/products/retire-first',
+  requirePermission('products:write'),
+  ah(async (_req, res) => {
+    const fresh = await Product.distinct('_id', { slug: { $in: NEW_GARMENTS.map((g) => g.slug) }, active: true })
+    if (!(await Inventory.exists({ productId: { $in: fresh }, stock: { $gt: 0 } }))) {
+      throw conflict('First show at least one of the new garments and give it stock, or the shop would be left empty.', { reason: 'NO_NEW_GARMENT' })
+    }
+    const result = await Product.updateMany({ slug: { $in: FIRST_PRODUCTS }, active: true }, { $set: { active: false } })
+    const kept = await Product.distinct('categoryId', { active: true })
+    const used = await Product.distinct('categoryId', { slug: { $in: FIRST_PRODUCTS } })
+    await Category.updateMany({ _id: { $in: used, $nin: kept } }, { $set: { active: false } })
+    res.json({ hidden: result.modifiedCount })
   }),
 )
 

@@ -10,6 +10,7 @@ import { givePicture } from '../../lib/handoff'
 import { calm } from '../../lib/motion'
 import { IconArrowRight, IconUpload } from '../ui/Icons'
 import LivingTee from './LivingTee'
+import { withQuery } from './tee'
 
 /** Each drawing comes with its own poster to hang on, and a word until the visitor types one. */
 const CHOICES = [
@@ -137,7 +138,7 @@ export default function TryOn({ intro, studio, price }: { intro?: SiteContent['h
           </div>
 
           <div className="hero__actions">
-            <Link to={picture ? studio : studio + '?' + query} className="btn btn--primary btn--lg" data-testid="tryon-continue">
+            <Link to={picture ? studio : withQuery(studio, String(query))} className="btn btn--primary btn--lg" data-testid="tryon-continue">
               {isHy ? 'Շարունակել ստուդիայում' : 'Continue in the studio'} <IconArrowRight size={18} />
             </Link>
             {intro?.ctaLink && intro.ctaLink !== '/studio' ? (
@@ -168,7 +169,7 @@ export default function TryOn({ intro, studio, price }: { intro?: SiteContent['h
           )}
         </div>
 
-        <div className="hero__garment" aria-label={isHy ? 'Սպիտակ շապիկ՝ քո տպագրությամբ' : 'White tee with your print'} role="img">
+        <div className="hero__garment" aria-label={isHy ? 'Շապիկ՝ քո տպագրությամբ' : 'T-shirt with your print'} role="img">
           {from && <span className="poster" data-poster={choiceOf(from).poster} />}
           <span key={art} className="poster poster--new" data-poster={poster} />
           <LivingTee template={tryOnTemplate(art, text)} picture={picture} />

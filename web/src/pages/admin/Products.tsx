@@ -6,6 +6,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { adminError } from '../../lib/adminError'
 import { toast } from '../../store/toast'
+import { confirmDialog } from '../../store/confirm'
 import { TYPE_HY, askDelete, deleteError } from './ProductEdit'
 import { useI18n } from '../../lib/i18n'
 import { formatPrice } from '../../lib/format'
@@ -74,6 +75,20 @@ export default function Products() {
     },
     onError: (error) => toast.error(deleteError(error, isHy)),
   })
+  const retire = useMutation({
+    mutationFn: () => api.post<{ hidden: number }>('/admin/products/retire-first'),
+    onSuccess: ({ hidden }) => {
+      refresh()
+      void queryClient.invalidateQueries({ queryKey: ['categories'] })
+      toast.success(isHy ? hidden + ' հին ապրանք թաքցված է' : hidden + ' old products hidden')
+    },
+    onError: (error) =>
+      toast.error(
+        isHy && (error as { status?: number }).status === 409
+          ? 'Նախ ցույց տուր նոր հագուստից գոնե մեկը և գրիր դրա քանակը, այլապես խանութը դատարկ կմնա։'
+          : adminError(error, isHy),
+      ),
+  })
   const actions = (product: AdminProduct) => (
     <div className="flex gap-2">
       <button type="button" className="btn btn--sm" disabled={toggle.isPending} onClick={() => toggle.mutate(product)}>
@@ -101,6 +116,25 @@ export default function Products() {
     <>
       <Toolbar>
         <SearchInput value={search} onChange={setSearch} onSearch={(text) => setParam('search', text)} placeholder={isHy ? 'Անվանում...' : 'Product name...'} />
+        <button
+          type="button"
+          className="btn btn--sm btn--ghost"
+          data-testid="retire-first"
+          disabled={retire.isPending}
+          onClick={async () => {
+            const sure = await confirmDialog({
+              title: isHy ? 'Թաքցնե՞լ բոլոր հին ապրանքները' : 'Hide all the old products?',
+              message: isHy
+                ? 'Խանութից կանհետանան առաջին ապրանքներն իրենց լուսանկարներով և դատարկ մնացած բաժինները։ Պատվերներն ու տպագրական ֆայլերը կմնան։ Ցանկացածը հետո կարող ես նորից ցույց տալ։'
+                : 'The first products, their photographs and the sections left empty go from the shop. Orders and print files stay. Any of them can be shown again.',
+              confirmLabel: isHy ? 'Թաքցնել' : 'Hide',
+              cancelLabel: isHy ? 'Չեղարկել' : 'Cancel',
+            })
+            if (sure) retire.mutate()
+          }}
+        >
+          {isHy ? 'Թաքցնել հին ապրանքները' : 'Hide old products'}
+        </button>
         <span className="meta numeric ml-auto">
           {data.total} {isHy ? 'ապրանք' : 'products'}
         </span>

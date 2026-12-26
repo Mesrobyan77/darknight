@@ -3,14 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 import { ART, type Template } from '../../lib/art'
 import { calm } from '../../lib/motion'
 import PrintedTee from './PrintedTee'
+import { TEE } from './tee'
 
-/** The cut-out, and the room around it for the cloth to move and its shadow to fall. */
-const TEE = { src: '/cutouts/tee-white-front.webp', w: 774, h: 914 }
+/** The room around the cut-out for the cloth to move and its shadow to fall. */
 const PAD = 90
 const W = TEE.w + 2 * PAD
 const H = TEE.h + 2 * PAD
 /** Where TemplateArt puts a chest print, as in storefront.css. */
-const CHEST = { x: PAD + TEE.w * 0.453, y: PAD + TEE.h * 0.336, unit: (TEE.w * 0.5) / 120 }
+const CHEST = { x: PAD + TEE.w * 0.5, y: PAD + TEE.h * 0.36, unit: (TEE.w * 0.44) / 120 }
 const FACE = '"Noto Sans Armenian Black"'
 
 const VERTEX = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x, 1.0 - p.y); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`
