@@ -45,8 +45,8 @@ for (const width of [390, 876]) {
     await page.setViewportSize({ width, height: 780 })
     await adminLogin(page)
     const links = page.locator('.admin__rail a[href^="/admin"]')
+    await expect.poll(() => links.count()).toBeGreaterThan(8) // they appear once the rights are known
     const count = await links.count()
-    expect(count).toBeGreaterThan(8)
     for (let i = 0; i < count; i++) {
       await page.locator('.admin__menu-btn').click()
       const href = (await links.nth(i).getAttribute('href'))!
