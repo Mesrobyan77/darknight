@@ -1,3 +1,4 @@
+import { BRAND } from '../lib/brand'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -114,7 +115,7 @@ export default function ProductDetail() {
           name: product.name,
           description: product.description,
           image: gallery,
-          brand: { '@type': 'Brand', name: 'DARKNIGHT.AM' },
+          brand: { '@type': 'Brand', name: BRAND },
           sku: size?.sku ?? color?.sizes[0]?.sku,
           offers: {
             '@type': 'AggregateOffer',

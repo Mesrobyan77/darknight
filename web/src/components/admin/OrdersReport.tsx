@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { paymentLabel } from '../../lib/adminLabels'
 import { api, ApiError } from '../../lib/api'
+import { BRAND } from '../../lib/brand'
 import { saveBlob } from '../../lib/exportFile'
 import { formatPhone } from '../../lib/format'
 import { useI18n } from '../../lib/i18n'
@@ -105,7 +106,7 @@ export function OrdersReport() {
         toast.info(isHy ? 'Այս օրերին պատվեր չկա' : 'No orders on these days')
         return
       }
-      saveBlob(table(orders, isHy), `darknight-${range.from}_${range.to}.xlsx`)
+      saveBlob(table(orders, isHy), `${BRAND.toLowerCase()}-${range.from}_${range.to}.xlsx`)
       toast.success(isHy ? `Աղյուսակը պատրաստ է՝ ${orders.length} պատվեր` : `The table is ready: ${orders.length} orders`)
     } catch (error) {
       const tooMany = error instanceof ApiError && error.status === 400

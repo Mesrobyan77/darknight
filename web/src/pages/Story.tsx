@@ -19,8 +19,8 @@ export default function Story() {
         title={t('nav.story')}
         description={
           isHy
-            ? 'Darknight.am-ի պատմությունը՝ հայերեն տառատեսակ, վեկտորային դիզայն և իրական տպագրություն Երևանից։'
-            : 'The Darknight.am story: Armenian type, vector design and real production printing from Yerevan.'
+            ? 'Hagnem-ի պատմությունը՝ հայերեն տառատեսակ, վեկտորային դիզայն և իրական տպագրություն Երևանից։'
+            : 'The Hagnem story: Armenian type, vector design and real production printing from Yerevan.'
         }
         path="/story"
       />

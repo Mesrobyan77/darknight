@@ -80,7 +80,7 @@ export function createApp() {
   app.use('/', seoRouter)
 
   app.get('/api/health', (_req, res) => {
-    res.json({ ok: true, service: 'darknight-api', env: env.NODE_ENV, time: new Date().toISOString() })
+    res.json({ ok: true, service: 'shop-api', env: env.NODE_ENV, time: new Date().toISOString() })
   })
 
   // Only intentionally public objects are served directly. Customer artwork and production
@@ -135,7 +135,7 @@ export function createApp() {
   if (fs.existsSync(path.join(WEB_DIST, 'index.html'))) {
     const shell = fs
       .readFileSync(path.join(WEB_DIST, 'index.html'), 'utf8')
-      .replace('content="/share.jpg"', 'content="' + env.PUBLIC_BASE_URL + '/share.jpg"')
+      .replace('content="/share-hagnem.jpg"', 'content="' + env.PUBLIC_BASE_URL + '/share-hagnem.jpg"')
     app.use(
       express.static(WEB_DIST, {
         index: false,

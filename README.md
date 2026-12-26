@@ -1,4 +1,4 @@
-# DARKNIGHT.AM
+# HAGNEM
 
 **Taking over the project? Start with [AGENTS.md](AGENTS.md)**: current state, rules and open work.
 

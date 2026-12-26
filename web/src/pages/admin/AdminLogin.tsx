@@ -1,3 +1,4 @@
+import { BRAND } from '../../lib/brand'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 
@@ -41,7 +42,7 @@ export default function AdminLogin() {
 
       <form className="admin-login__card" onSubmit={submit} noValidate>
         <div className="admin-login__brand">
-          DARKNIGHT<span className="logo__dot">.AM</span>
+          {BRAND}<span className="logo__dot">.</span>
         </div>
 
         <h1 className="admin-login__title">
@@ -94,7 +95,7 @@ export default function AdminLogin() {
         </Link>
 
         <p className="admin-login__foot">
-          © DARKNIGHT.AM <span className="slash">·</span> <span lang="hy">Աշխատակազմի մուտք</span>
+          © {BRAND} <span className="slash">·</span> <span lang="hy">Աշխատակազմի մուտք</span>
         </p>
       </form>
     </div>

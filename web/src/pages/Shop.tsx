@@ -1,3 +1,4 @@
+import { BRAND } from '../lib/brand'
 import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
@@ -66,7 +67,7 @@ export default function Shop() {
   return (
     <div className="shell shop-page">
       <Seo
-        title={title + ' — DARKNIGHT.AM'}
+        title={title + ' — ' + BRAND}
         description={
           activeCategory
             ? pick(activeCategory, 'description')
@@ -79,15 +80,15 @@ export default function Shop() {
           '@context': 'https://schema.org',
           '@type': 'BreadcrumbList',
           itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://darknight.am/' },
-            { '@type': 'ListItem', position: 2, name: 'Shop', item: 'https://darknight.am/shop' },
+            { '@type': 'ListItem', position: 1, name: 'Home', item: window.location.origin + '/' },
+            { '@type': 'ListItem', position: 2, name: 'Shop', item: window.location.origin + '/shop' },
             ...(activeCategory
               ? [
                   {
                     '@type': 'ListItem',
                     position: 3,
                     name: activeCategory.name,
-                    item: 'https://darknight.am/shop/' + activeCategory.slug,
+                    item: window.location.origin + '/shop/' + activeCategory.slug,
                   },
                 ]
               : []),

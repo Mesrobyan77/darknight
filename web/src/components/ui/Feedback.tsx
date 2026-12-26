@@ -1,3 +1,4 @@
+import { BRAND } from '../../lib/brand'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { ReactNode } from 'react'
 import { Helmet } from 'react-helmet-async'
@@ -140,8 +141,8 @@ export interface SeoProps {
 }
 
 export function Seo({ title, description, image, path, noindex, jsonLd }: SeoProps) {
-  const fullTitle = title.includes('DARKNIGHT') ? title : title + ' — DARKNIGHT.AM'
-  const canonical = path ? 'https://darknight.am' + path : undefined
+  const fullTitle = title.includes(BRAND) ? title : title + ' — ' + BRAND
+  const canonical = path ? window.location.origin + path : undefined
 
   return (
     <Helmet>

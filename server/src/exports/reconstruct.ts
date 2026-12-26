@@ -1,3 +1,4 @@
+import { BRAND } from '../config/brand.js'
 import type { DesignObject } from '../types/design.js'
 import type { DesignSnapshot } from '../models/OrderItem.js'
 import { faceFile, loadFont, measureText, outlineText, wrapLine } from './fontLoader.js'
@@ -124,7 +125,7 @@ export async function reconstructSide(
     'height="' + (heightMm ? heightMm + 'mm' : canvas.height) + '" ' +
     'viewBox="0 0 ' + canvas.width + ' ' + canvas.height + '">\n' +
     '  <title>' + escapeXml(snapshot.name) + ' - ' + side + '</title>\n' +
-    '  <desc>DARKNIGHT.AM production artwork. ' + snapshot.dpi + ' DPI. ' +
+    '  <desc>' + BRAND + ' production artwork. ' + snapshot.dpi + ' DPI. ' +
     canvas.width + 'x' + canvas.height + ' px (' + widthMm + 'x' + heightMm + ' mm).</desc>\n' +
     '  <g id="' + side + '" inkscape:groupmode="layer" inkscape:label="' + side + '">\n' +
     layers +

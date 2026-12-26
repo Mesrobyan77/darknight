@@ -160,7 +160,7 @@ test('an order is tracked by its code; a wrong code says so', async () => {
   await shop.getByLabel('Tracking code').fill('https://example.com/track/' + token)
   await shop.locator('main form button[type=submit]').click()
   await expect(shop.locator('main')).toContainText(/apex/i)
-  orderNumber = (await shop.locator('main').innerText()).match(/DN-[\w-]+/)?.[0] ?? ''
+  orderNumber = (await shop.locator('main').innerText()).match(/HG-[\w-]+/)?.[0] ?? ''
   expect(orderNumber).not.toBe('')
 })
 
@@ -202,7 +202,7 @@ test('admin: the accountant gets an Excel table of the orders by dates', async (
   const saved = admin.waitForEvent('download')
   await download.click()
   const file = await saved
-  expect(file.suggestedFilename()).toBe('darknight-' + (await from.inputValue()) + '_' + (await to.inputValue()) + '.xlsx')
+  expect(file.suggestedFilename()).toBe('hagnem-' + (await from.inputValue()) + '_' + (await to.inputValue()) + '.xlsx')
   // The file is stored without compression, so its text can be read as it is.
   const text = readFileSync(await file.path(), 'utf8')
   const row = text.match(new RegExp('<row [^>]*><c [^>]*><is><t[^>]*>' + orderNumber + '<.*?</row>'))?.[0] ?? ''

@@ -101,7 +101,7 @@ export const DEFAULT_CONTENT: SiteContent = {
     chapters: [
       {
         title: l('Երևան, գիշերը', 'Yerevan, at night'),
-        text: l('Darknight-ը սկսվեց մի պարզ բանից՝ քաղաքում վաճառվող հագուստը մերը չէր։ Ուրիշի գաղափարը, ուրիշի տառատեսակը, ուրիշի լեզուն։', 'Darknight started from something simple: the clothing sold in this city was not ours. Someone else idea, someone else typeface, someone else language.'),
+        text: l('Hagnem-ը սկսվեց մի պարզ բանից՝ քաղաքում վաճառվող հագուստը մերը չէր։ Ուրիշի գաղափարը, ուրիշի տառատեսակը, ուրիշի լեզուն։', 'Hagnem started from something simple: the clothing sold in this city was not ours. Someone else idea, someone else typeface, someone else language.'),
         image: '/uploads/photos/editorial-yerevan.jpg',
       },
       {

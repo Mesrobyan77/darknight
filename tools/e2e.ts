@@ -98,7 +98,7 @@ const TEST_SVG =
   '</svg>'
 
 async function main(): Promise<void> {
-  console.log('\x1b[1mDARKNIGHT.AM — end-to-end pipeline verification\x1b[0m')
+  console.log('\x1b[1mHAGNEM — end-to-end pipeline verification\x1b[0m')
   console.log('target: ' + BASE)
 
   const customer = new Session()
@@ -355,7 +355,7 @@ async function main(): Promise<void> {
   check('order is created', order.status === 201, order.data)
   check(
     'order number is human readable, not an ObjectId',
-    /^DN-\d{4}-\d{6}$/.test(order.data.order?.orderNumber ?? ''),
+    /^HG-\d{4}-\d{6}$/.test(order.data.order?.orderNumber ?? ''),
     order.data.order?.orderNumber,
   )
   check('cash on delivery is not reported as a simulated payment', order.data.payment?.simulated === false)

@@ -1,3 +1,4 @@
+import { BRAND } from '../../lib/brand'
 import { createContext, useContext, useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
@@ -94,7 +95,7 @@ export default function AdminLayout() {
         <aside className="admin__rail" data-open={railOpen}>
           <div className="admin__brand">
             <strong>
-              darknight <span>admin</span>
+              {BRAND.toLowerCase()} <span>admin</span>
             </strong>
             <button
               type="button"

@@ -1,7 +1,7 @@
 import { Schema, model } from 'mongoose'
 
 /**
- * Atomic sequence generator. Used for human-readable order numbers (DN-2026-000001)
+ * Atomic sequence generator. Used for human-readable order numbers (HG-2026-000001)
  * so customers never see a raw ObjectId.
  */
 const counterSchema = new Schema(

@@ -1,3 +1,4 @@
+import { BRAND } from '../../lib/brand'
 import { Link } from 'react-router-dom'
 import { useI18n } from '../../lib/i18n'
 import { LocaleToggle, ThemeToggle } from './Toggles'
@@ -20,8 +21,8 @@ export default function Footer() {
   return (
     <footer className="footer">
       <div className="shell">
-        <Link to="/" className="footer__wordmark" aria-label="DARKNIGHT.AM">
-          darknight<span className="logo__dot">.am</span>
+        <Link to="/" className="footer__wordmark" aria-label={BRAND}>
+          {BRAND.toLowerCase()}<span className="logo__dot">.</span>
         </Link>
 
         <div className="footer__grid">
@@ -108,7 +109,7 @@ export default function Footer() {
         </div>
 
         <div className="footer__bottom">
-          <span>© {year} DARKNIGHT.AM — {tx(contact?.address)}</span>
+          <span>© {year} {BRAND} — {tx(contact?.address)}</span>
           <div className="menu__utilities">
             <ThemeToggle />
             <LocaleToggle />

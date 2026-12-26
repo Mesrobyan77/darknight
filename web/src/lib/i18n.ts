@@ -1,3 +1,4 @@
+import { BRAND } from './brand'
 import { create } from 'zustand'
 import { messages, type Messages } from './messages'
 
@@ -5,7 +6,7 @@ export type Locale = 'hy' | 'en'
 
 /** Names stored in capitals are shown in sentence case; ordinary text is left alone. */
 export function calm(text: string): string {
-  if (/\p{Ll}/u.test(text) || !/\p{Lu}{4}/u.test(text) || /DARKNIGHT/.test(text)) return text
+  if (/\p{Ll}/u.test(text) || !/\p{Lu}{4}/u.test(text) || text.includes(BRAND)) return text
   const lower = text.toLocaleLowerCase('hy-AM').replace(/եւ|եվ/g, 'և')
   return lower.charAt(0).toLocaleUpperCase('hy-AM') + lower.slice(1)
 }

@@ -1,4 +1,4 @@
-# DARKNIGHT.AM: design system
+# HAGNEM: design system
 
 Custom-print clothing store for Armenia. Mode: **Persuade** on the storefront, **Operate** in the studio and admin.
 Source of truth: `web/src/styles/tokens.css`. Components never hard-code colour, radius, motion or z-index.

@@ -1,3 +1,4 @@
+import { BRAND } from '../../lib/brand'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
@@ -91,8 +92,8 @@ export default function Header() {
       )}
       <header className="header" data-scrolled={scrolled} data-hidden={hidden}>
         <div className="shell header__bar">
-          <Link to="/" className="logo" aria-label="DARKNIGHT.AM home">
-            darknight<span className="logo__dot">.am</span>
+          <Link to="/" className="logo" aria-label={BRAND + ' home'}>
+            {BRAND.toLowerCase()}<span className="logo__dot">.</span>
           </Link>
 
           <nav className="header__nav" aria-label="Main">

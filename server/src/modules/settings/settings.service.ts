@@ -1,3 +1,4 @@
+import { BRAND } from '../../config/brand.js'
 import { Setting, SETTING_KEYS, type DeliverySettings, type PaymentSettings, type PrintPricingSettings } from '../../models/Setting.js'
 import { env } from '../../config/env.js'
 
@@ -61,7 +62,7 @@ export const DEFAULT_PAYMENTS: PaymentSettings = {
 }
 
 export const DEFAULT_STORE = {
-  name: 'DARKNIGHT.AM',
+  name: BRAND,
   currency: 'AMD',
   supportEmail: '',
   supportPhone: '',

@@ -1,3 +1,4 @@
+import { BRAND } from '../../config/brand.js'
 import PDFDocument from 'pdfkit'
 import SVGtoPDF from 'svg-to-pdfkit'
 import { reconstructSide } from '../reconstruct.js'
@@ -37,9 +38,9 @@ export class PdfExportAdapter implements ExportAdapter {
       compress: !this.illustratorMode,
       info: {
         Title: request.snapshot.name + ' - ' + request.side,
-        Author: 'DARKNIGHT.AM',
+        Author: BRAND,
         Subject: 'Production artwork, ' + request.dpi + ' DPI, ' + widthMm.toFixed(1) + 'x' + heightMm.toFixed(1) + ' mm',
-        Creator: 'DARKNIGHT.AM Export Engine',
+        Creator: BRAND + ' Export Engine',
         Keywords: [request.side, 'production', 'vector', request.dpi + 'dpi'].join(', '),
       },
     })

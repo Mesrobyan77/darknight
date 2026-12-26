@@ -5,5 +5,3 @@ Disallow: /account
 Disallow: /checkout
 Disallow: /studio
 Disallow: /track/
-
-Sitemap: https://darknight.am/sitemap.xml

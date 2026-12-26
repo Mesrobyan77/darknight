@@ -1,3 +1,4 @@
+import { BRAND } from '../lib/brand'
 import { Fragment, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
@@ -215,7 +216,7 @@ export default function Home() {
   return (
     <>
       <Seo
-        title={isHy ? 'DARKNIGHT.AM — տպիր քո գաղափարը հագուստի վրա' : 'DARKNIGHT.AM — print your idea on clothes'}
+        title={BRAND + (isHy ? ' — տպիր քո գաղափարը հագուստի վրա' : ' — print your idea on clothes')}
         description={
           isHy
             ? 'Ընտրիր հագուստը, դիր քո նկարը կամ տեքստը ցանկացած տեղում և տես արդյունքը մինչև պատվիրելը։'

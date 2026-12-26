@@ -1,12 +1,15 @@
 import { createHash } from 'node:crypto'
+import { BRAND } from './config/brand.js'
 import { env } from './config/env.js'
 import { createLogger } from './lib/logger.js'
 import { escapeRegex } from './lib/regex.js'
 import { ALL_PERMISSIONS, AdminUser } from './models/AdminUser.js'
 import { Product } from './models/Product.js'
 import { ProductVariant } from './models/ProductVariant.js'
-import { Setting } from './models/Setting.js'
+import { SETTING_KEYS, Setting } from './models/Setting.js'
 import { User, hashPassword, verifyPassword } from './models/index.js'
+import { CONTENT_KEY } from './modules/content/content.routes.js'
+import { setSetting } from './modules/settings/settings.service.js'
 import { BASES, basePhotos, publishBase } from './seed/bases.js'
 
 const log = createLogger('startup')
@@ -91,6 +94,30 @@ export async function syncStudioBases(): Promise<number> {
   await Setting.updateOne({ key: STUDIO_KEY }, { $set: { value: version } }, { upsert: true })
   log.info('studio photos and print areas refreshed for ' + updated + ' products')
   return updated
+}
+
+const RENAMED_KEY = 'renamed-from-darknight'
+/** The old name as a word, also with an Armenian ending ("Darknight-ը"), but not inside an address. */
+const OLD_NAME = /(?<![\w@/.-])darknight(?:\.am)?(?!-?\w|\.\w|@|\/)/gi
+const newName = (text: string) => text.replace(OLD_NAME, (old) => (old === old.toUpperCase() ? BRAND : BRAND[0] + BRAND.slice(1).toLowerCase()))
+
+/** Only what people read (`hy`, `en`) is changed: links and picture addresses stay as they are. */
+export function renameTexts(value: unknown, key = ''): unknown {
+  if (typeof value === 'string') return key === 'hy' || key === 'en' ? newName(value) : value
+  if (Array.isArray(value)) return value.map((item) => renameTexts(item))
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, renameTexts(v, k)]))
+  return value
+}
+
+/** Once, after the shop was renamed: the old name leaves the texts saved in the admin. */
+export async function renameShop(): Promise<void> {
+  if (await Setting.exists({ key: RENAMED_KEY })) return
+  const content = await Setting.findOne({ key: CONTENT_KEY }).lean()
+  if (content) await setSetting(CONTENT_KEY, renameTexts(content.value))
+  await Setting.updateOne({ key: SETTING_KEYS.STORE, 'value.name': /^darknight(\.am)?$/i }, { $set: { 'value.name': BRAND } })
+  await User.updateMany({ firstName: /^darknight$/i, role: { $ne: 'CUSTOMER' } }, { $set: { firstName: newName('Darknight') } })
+  await Setting.updateOne({ key: RENAMED_KEY }, { $set: { value: true } }, { upsert: true })
+  log.info('the old shop name was replaced in the saved texts')
 }
 
 let keepAwake: NodeJS.Timeout | undefined

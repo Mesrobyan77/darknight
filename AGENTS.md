@@ -1,4 +1,4 @@
-# Start here: DARKNIGHT.AM
+# Start here: HAGNEM
 
 For any person or AI agent taking over this project. Read this file first; it says what is true now.
 Last checked: 26 December 2026. When something here stops being true, change it in the same commit.
@@ -9,6 +9,10 @@ A live online shop in Armenia that prints the customer's own picture or words on
 The customer picks a garment, designs it in a browser studio, sees the full price and orders with
 cash on delivery. The owner runs everything from an admin panel and downloads print files for
 Adobe Illustrator.
+
+The shop was called DARKNIGHT.AM until 26 December 2026; the owner does not want that name shown. It stays only where
+changing it would break things: the repository, the Render service and its address, the database name, the sign-in token issuer,
+the test accounts, and orders numbered `DN-` (new ones are `HG-`). `hagnem.am` is **not** bought: do not print it as an address.
 
 - Live site: https://darknight-mv7h.onrender.com
 - Hosting: Render (one service runs the API and serves the built site), MongoDB Atlas, Cloudinary. All on free plans.
@@ -81,6 +85,7 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 
 | Subject | Place |
 |---|---|
+| The shop's name | `web/src/lib/brand.ts`, `server/src/config/brand.ts`, `web/index.html`, `web/public/share-hagnem.jpg`; saved texts were changed once by `renameShop` in `startup.ts` |
 | Home page and its moving shirt | `web/src/pages/Home.tsx`, `web/src/components/home/` (`LivingTee` WebGL cloth, `TryOn`, `Rail`) |
 | Page transitions, flight into the bag | `web/src/lib/motion.ts` |
 | Picture carried from home to the studio | `web/src/lib/handoff.ts` |

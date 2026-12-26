@@ -89,7 +89,7 @@ async function seed(): Promise<void> {
   const admin = await User.create({
     email: env.SEED_ADMIN_EMAIL,
     passwordHash,
-    firstName: 'Darknight',
+    firstName: 'Hagnem',
     lastName: 'Admin',
     role: 'ADMIN',
     phone: '+37477000000',

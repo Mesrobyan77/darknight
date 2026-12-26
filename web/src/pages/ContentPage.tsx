@@ -1,3 +1,4 @@
+import { BRAND } from '../lib/brand'
 import { Fragment } from 'react'
 import { useParams } from 'react-router-dom'
 import { useI18n } from '../lib/i18n'
@@ -34,7 +35,7 @@ export default function ContentPage() {
   if (!page) return <NotFound />
   return (
     <article className="shell sf-page" data-testid="content-page">
-      <Seo title={tx(page.title) + ' — DARKNIGHT.AM'} description={tx(page.title)} path={'/p/' + page.slug} />
+      <Seo title={tx(page.title) + ' — ' + BRAND} description={tx(page.title)} path={'/p/' + page.slug} />
       <h1 lang={isHy ? 'hy' : 'en'}>{tx(page.title)}</h1>
       {renderBody(isHy ? page.body.hy || page.body.en : page.body.en || page.body.hy)}
     </article>
