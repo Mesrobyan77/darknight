@@ -42,6 +42,8 @@ export interface RegionReport {
 }
 
 export interface Place {
+  /** The middle of the print and its width, as shares of the width of the garment's photograph. */
+  onPhoto?: { x: number; y: number; width: number }
   fromCollarMm?: number
   /** Minus is to the left as one looks at the garment. */
   fromCentreMm?: number
@@ -94,6 +96,21 @@ export function withEnhanced(snapshot: DesignSnapshot, production?: ItemProducti
   }
 }
 
+/** Finding where every piece lies means reading the pictures, and the admin's screen, each small
+ *  picture on it and the ZIP all ask. An ordered design never changes, so the last answers are kept. */
+const planned = new Map<string, ReturnType<typeof planRegions>>()
+function plansOf(snapshot: DesignSnapshot) {
+  const key = createHash('sha1').update(JSON.stringify(snapshot)).digest('hex')
+  let plans = planned.get(key)
+  if (!plans) {
+    plans = planRegions(snapshot)
+    plans.catch(() => planned.delete(key))
+    planned.set(key, plans)
+    if (planned.size > 8) planned.delete(planned.keys().next().value!)
+  }
+  return plans
+}
+
 const cm = (mm: number) => (Math.round(mm) / 10).toLocaleString('en', { maximumFractionDigits: 1 })
 const percent = (share: number) => Math.max(1, Math.round(share * 100)) + '%'
 
@@ -136,17 +153,21 @@ const round = (v: number) => Math.round(v * 10) / 10
 function placeOf(plan: RegionPlan): Place {
   const { cut, at } = plan
   if (!cut || !at) return {}
+  // The photograph is 1000 units wide in this drawing; shares of its width hold for a copy of any size.
+  const share = (v: number) => Math.round(v * 10) / 10_000
+  const onPhoto = { x: share(at.x), y: share(at.y), width: share(plan.widthMm / cut.mmPerUnit) }
   if (!plan.region.endsWith('SLEEVE')) {
     return {
+      onPhoto,
       fromCollarMm: cut.neck === undefined ? undefined : round((at.y - cut.neck) * cut.mmPerUnit - plan.heightMm / 2),
       fromCentreMm: round((at.x - cut.centre) * cut.mmPerUnit),
     }
   }
   const home = cut.homes[plan.region]
-  if (!home) return {}
+  if (!home) return { onPhoto }
   const r = (home.angle * Math.PI) / 180
   const down = -(at.x - home.x) * Math.sin(r) + (at.y - home.y) * Math.cos(r)
-  return { fromCuffMm: round((home.cuff - down) * cut.mmPerUnit - plan.heightMm / 2) }
+  return { onPhoto, fromCuffMm: round((home.cuff - down) * cut.mmPerUnit - plan.heightMm / 2) }
 }
 
 function checkRegion(plan: RegionPlan, original: DesignSnapshot, production: ItemProduction | undefined, profile: ProductionProfile, size: string): RegionReport {
@@ -304,7 +325,7 @@ export async function preflight(item: Pick<IOrderItem, 'designSnapshot' | 'produ
     findings.push({ code: 'MISSING_ASSET', severity: 'ERROR', hy: 'Դիզայնի նկարներից մեկը չկա։', en: 'A picture of the design is missing.', actual: missing.length + '', expected: '0' })
   }
 
-  const { plans, empty } = await planRegions(withEnhanced(original, item.production))
+  const { plans, empty } = await plansOf(withEnhanced(original, item.production))
   const regions = plans.map((plan) => checkRegion(plan, original, item.production, profile, item.snapshot.size))
 
   for (const e of empty) findings.push({ code: 'EMPTY', severity: 'WARNING', hy: 'Մի տարր դատարկ է և չի տպվի՝ ' + e.name, en: 'A piece is empty and will not print: ' + e.name })

@@ -61,11 +61,33 @@ async function cutOut(picture: HTMLImageElement, ownUrl: string, frontUrl: strin
   c.globalCompositeOperation = 'destination-in'
   c.drawImage(mine, 0, 0, w, h)
 
+  // Colour runs on past the outline, with no holes in it: seen from the side the picture is read very
+  // coarsely, and a see-through edge used to open small holes along the seam. The mesh does the cutting.
+  const [dot, one] = sheet()
+  dot.width = dot.height = 1
+  one.drawImage(cut, 0, 0, 1, 1)
+  const [red, green, blue] = one.getImageData(0, 0, 1, 1).data
   const [cloth, k] = sheet()
+  k.fillStyle = `rgb(${red},${green},${blue})`
+  k.fillRect(0, 0, w, h)
   for (const grow of [1.1, 1.06, 1.03, 1]) k.drawImage(cut, (w - w * grow) / 2, (h - h * grow) / 2, w * grow, h * grow)
-  k.globalCompositeOperation = 'destination-in'
-  k.drawImage(shape, 0, 0)
   return { cloth, shape }
+}
+
+/** The outline as white on black, which is how a material reads where to end. */
+function ending(shape: Picture): HTMLCanvasElement {
+  const canvas = document.createElement('canvas')
+  canvas.width = shape.width
+  canvas.height = shape.height
+  const c = canvas.getContext('2d')!
+  c.drawImage(shape, 0, 0)
+  c.globalCompositeOperation = 'source-in'
+  c.fillStyle = '#fff'
+  c.fillRect(0, 0, canvas.width, canvas.height)
+  c.globalCompositeOperation = 'destination-over'
+  c.fillStyle = '#000'
+  c.fillRect(0, 0, canvas.width, canvas.height)
+  return canvas
 }
 
 /** One face of the garment as a fine grid, pushed out more the further it is from the edge. */
@@ -108,6 +130,7 @@ function face(picture: Picture, back: boolean): THREE.BufferGeometry {
   const position: number[] = []
   const uv: number[] = []
   const index: number[] = []
+  const border: number[] = []
   for (let y = 0; y <= NY; y++)
     for (let x = 0; x <= NX; x++) {
       const u = x / NX
@@ -129,13 +152,17 @@ function face(picture: Picture, back: boolean): THREE.BufferGeometry {
       const e = d + 1
       if (!(inside[a] || inside[b] || inside[d] || inside[e])) continue
       // The same winding for both: laying the back the other way round already turns it outwards.
-      index.push(a, d, b, b, d, e)
+      const whole = inside[a] && inside[b] && inside[d] && inside[e]
+      ;(whole ? index : border).push(a, d, b, b, d, e)
     }
 
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  geometry.setIndex(index)
+  geometry.setIndex([...index, ...border])
+  // Only the outermost cells are cut to the outline.
+  geometry.addGroup(0, index.length, 0)
+  geometry.addGroup(index.length, border.length, 1)
   geometry.computeVertexNormals()
   return geometry
 }
@@ -171,7 +198,7 @@ interface Scene {
   stop: () => void
 }
 
-function build(holder: HTMLElement): Scene {
+function build(holder: HTMLElement, onTurned: () => void): Scene {
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
@@ -193,7 +220,7 @@ function build(holder: HTMLElement): Scene {
   controls.maxDistance = 40
 
   const cotton = weave()
-  const meshes: Partial<Record<SideKey, THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>>> = {}
+  const meshes: Partial<Record<SideKey, THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial[]>>> = {}
 
   let waiting = 0
   const draw = () => {
@@ -204,6 +231,7 @@ function build(holder: HTMLElement): Scene {
       })
   }
   controls.addEventListener('change', draw)
+  controls.addEventListener('start', onTurned) // turned by hand: it is none of the named views any more
 
   /** Far enough for the whole garment in a box of this shape. */
   const whole = () => Math.max(TALL, WIDE / camera.aspect) / (2 * Math.tan((camera.fov * Math.PI) / 360)) + 1
@@ -237,6 +265,12 @@ function build(holder: HTMLElement): Scene {
   watch.observe(holder)
   resize()
 
+  const outlineMap = (shape: Picture) => {
+    const map = new THREE.CanvasTexture(ending(shape))
+    map.anisotropy = renderer.capabilities.getMaxAnisotropy()
+    return map
+  }
+
   return {
     dress: (side, picture, shape) => {
       const map = new THREE.Texture(picture)
@@ -247,13 +281,15 @@ function build(holder: HTMLElement): Scene {
       const mesh = meshes[side]
       if (mesh) {
         mesh.geometry.dispose()
-        mesh.material.map?.dispose()
+        mesh.material[0]!.map?.dispose()
         mesh.geometry = geometry
-        mesh.material.map = map
-        mesh.material.needsUpdate = true
+        for (const material of mesh.material) material.map = map
+        mesh.material[1]!.alphaMap?.dispose()
+        mesh.material[1]!.alphaMap = outlineMap(shape)
       } else {
-        const material = new THREE.MeshStandardMaterial({ map, roughness: 0.95, alphaTest: 0.5, bumpMap: cotton, bumpScale: 0.6 })
-        meshes[side] = new THREE.Mesh(geometry, material)
+        const paint = { map, roughness: 0.95, bumpMap: cotton, bumpScale: 0.6 }
+        const edge = new THREE.MeshStandardMaterial({ ...paint, alphaMap: outlineMap(shape), alphaTest: 0.5 })
+        meshes[side] = new THREE.Mesh(geometry, [new THREE.MeshStandardMaterial(paint), edge])
         scene.add(meshes[side])
       }
       draw()
@@ -265,8 +301,9 @@ function build(holder: HTMLElement): Scene {
       controls.dispose()
       for (const mesh of Object.values(meshes)) {
         mesh.geometry.dispose()
-        mesh.material.map?.dispose()
-        mesh.material.dispose()
+        mesh.material[0]!.map?.dispose()
+        mesh.material[1]!.alphaMap?.dispose()
+        for (const material of mesh.material) material.dispose()
       }
       cotton.dispose()
       renderer.dispose()
@@ -283,6 +320,7 @@ export default function Garment3D({ pictures }: { pictures?: Record<SideKey, { g
   const scene = useRef<Scene | null>(null)
   const [failed, setFailed] = useState(false)
   const [ready, setReady] = useState(false)
+  const [view, setView] = useState<string>(VIEWS[0]!.id)
   const root = useRef<HTMLDivElement>(null)
 
   const objects = useEditorStore((s) => s.objects)
@@ -295,7 +333,7 @@ export default function Garment3D({ pictures }: { pictures?: Record<SideKey, { g
 
   useEffect(() => {
     try {
-      scene.current = build(holder.current!)
+      scene.current = build(holder.current!, () => setView(''))
     } catch {
       setFailed(true)
     }
@@ -341,9 +379,19 @@ export default function Garment3D({ pictures }: { pictures?: Record<SideKey, { g
       <div className="three__stage" ref={holder} />
       {!ready && <p className="three__note">{isHy ? 'Պատրաստում ենք…' : 'Getting it ready…'}</p>}
       <div className="three__views">
-        {VIEWS.map((view) => (
-          <button key={view.id} type="button" className="three__view" data-testid={'view-' + view.id} onClick={() => scene.current?.look(view)}>
-            {isHy ? view.hy : view.en}
+        {VIEWS.map((v) => (
+          <button
+            key={v.id}
+            type="button"
+            className="three__view"
+            data-testid={'view-' + v.id}
+            aria-pressed={view === v.id}
+            onClick={() => {
+              scene.current?.look(v)
+              setView(v.id)
+            }}
+          >
+            {isHy ? v.hy : v.en}
           </button>
         ))}
         {document.fullscreenEnabled && (

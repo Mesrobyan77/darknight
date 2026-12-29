@@ -5,6 +5,7 @@ import { homeSpot } from '../../lib/garments'
 import { useTemplates } from '../../lib/content'
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
+import { toast } from '../../store/toast'
 import { templateObjects, type Template } from './artwork'
 import TemplateArt from './TemplateArt'
 
@@ -19,9 +20,14 @@ export default function TemplatesPanel() {
     const area = store.printArea()
     if (!area || busy) return
     setBusy(true)
-    const objects = await templateObjects(template, homeSpot(area, store.mockupUrl()), inkFor(store.activeColor()?.colorHex))
-    for (const object of objects) useEditorStore.getState().addObject({ ...object, zIndex: undefined })
-    setBusy(false)
+    try {
+      const objects = await templateObjects(template, homeSpot(area, store.mockupUrl()), inkFor(store.activeColor()?.colorHex))
+      for (const object of objects) useEditorStore.getState().addObject({ ...object, zIndex: undefined })
+    } catch {
+      toast.error(isHy ? 'Չստացվեց բացել այս դիզայնը։ Փորձիր նորից։' : 'This design could not be opened. Please try again.')
+    } finally {
+      setBusy(false)
+    }
   }
 
   return (

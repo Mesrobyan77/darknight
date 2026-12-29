@@ -1145,6 +1145,10 @@
   border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
   font-size: 13px;
 }
+.three__view[aria-pressed='true'] {
+  border-color: currentColor;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+}
 @media (min-width: 1240px) {
   .studio__mode-btn[data-mode='split'] { display: block; }
   .studio__canvas[data-mode='split'] { padding-right: calc(50% + var(--space-4)); }

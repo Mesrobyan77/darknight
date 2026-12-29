@@ -7,6 +7,7 @@ import { finished } from 'node:stream/promises'
 import sharp from 'sharp'
 import yazl from 'yazl'
 import { BRAND } from '../config/brand.js'
+import { env } from '../config/env.js'
 import { inTurn } from '../lib/inTurn.js'
 import { createLogger } from '../lib/logger.js'
 import { storage } from '../lib/storage/index.js'
@@ -30,7 +31,8 @@ export interface PackageOptions {
 }
 
 /** Made files wait here to be fetched. The disk is wiped at every restart, and then they are made again. */
-const HOME = path.join(tmpdir(), 'hagnem-packages')
+// One folder for each running server: at its start a server empties its own, not a neighbour's.
+const HOME = path.join(tmpdir(), 'hagnem-packages-' + env.PORT)
 const KEEP_MS = 60 * 60_000
 export const packageFile = (id: string) => path.join(HOME, id + '.zip')
 
@@ -179,7 +181,7 @@ async function build(job: IProductionPackage): Promise<void> {
       }
       if (bigger.length) {
         await add(p.folder + '/05-ENHANCED-ASSETS/enhancement-report.json', json(bigger.map((e) => ({
-          assetId: e.assetId, method: e.method, meaning: 'Resized by calculation (Lanczos). No detail was added and no AI was used.', factor: e.factor, width: e.width, height: e.height, usedForPrint: e.use, by: e.by, at: e.at,
+          assetId: e.assetId, method: e.method, meaning: 'Resized by calculation (Lanczos). No detail was added and no AI was used.', factor: e.factor, width: e.width, height: e.height, usedForPrint: e.use, at: e.at,
         }))))
       }
 
@@ -207,7 +209,7 @@ async function build(job: IProductionPackage): Promise<void> {
         method: profile.method, targetPpi: profile.ppi, mirrored: profile.mirrored, whiteUnderbase: profile.whiteUnderbase, colour: 'sRGB (profile embedded in PNG and TIFF)', copies: p.item.quantity,
         maxWidthMm: profile.maxWidthMm ?? null, maxHeightMm: profile.maxHeightMm ?? null, edgeBleedMm: p.report.plans[0]?.cut?.bleedMm ?? null,
       }))
-      await add(data + 'quality-report.json', json({ status: p.report.status, approved: p.report.approved ?? null, findings: p.report.findings, regions: p.report.regions }))
+      await add(data + 'quality-report.json', json({ status: p.report.status, approved: p.report.approved ? { at: p.report.approved.at } : null, findings: p.report.findings, regions: p.report.regions }))
       if (p.report.seams.length) await add(data + 'seam-mapping.json', json(p.report.seams))
       await add(data + 'placement-guide.pdf', await inTurn(() => placementGuide(job.orderNumber, [p])))
     }

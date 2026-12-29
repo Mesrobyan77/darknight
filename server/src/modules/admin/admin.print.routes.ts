@@ -50,7 +50,7 @@ adminPrintRouter.get(
     const out = []
     for (const [index, item] of items.entries()) {
       if (!item.designSnapshot) continue
-      const report = await inTurn(() => check(item))
+      const report = await inTurn(() => preflight(item))
       out.push({
         id: String(item._id), index, folder: itemFolder(item, index), name: item.snapshot.productName, nameHy: item.snapshot.productNameHy, color: item.snapshot.color, colorHy: item.snapshot.colorHy,
         colorHex: item.snapshot.colorHex, size: item.snapshot.size, quantity: item.quantity, enhanced: (item.production?.enhanced ?? []).map(({ storageKey: _, ...e }) => e), report: withoutPlans(report),
@@ -139,24 +139,9 @@ adminPrintRouter.get(
   }),
 )
 
-/** Finding where every piece lies means reading the pictures, and the screen asks for each part by
- *  itself. An ordered design never changes, so the last few answers are kept. */
-const checked = new Map<string, Promise<Awaited<ReturnType<typeof preflight>>>>()
-function check(item: IOrderItem) {
-  const key = String(item._id) + JSON.stringify(item.production ?? null)
-  let report = checked.get(key)
-  if (!report) {
-    report = preflight(item)
-    report.catch(() => checked.delete(key))
-    checked.set(key, report)
-    if (checked.size > 8) checked.delete(checked.keys().next().value!)
-  }
-  return report
-}
-
 async function regionOf(req: { params: Record<string, string> }) {
   const item = await itemOf(req.params.itemId)
-  const report = await check(item)
+  const report = await preflight(item)
   const plan = report.plans.find((p) => p.id === req.params.regionId)
   const region = report.regions.find((r) => r.id === req.params.regionId)
   if (!plan || !region) throw notFound('This part has no artwork.')

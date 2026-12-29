@@ -115,7 +115,7 @@ export function preflightReport(orderNumber: string, papers: ItemPapers[]): Prom
       line(doc, y)
       y = write(doc, about(p), PAGE.m, y + 8, { size: 12, bold: true })
       y = badge(doc, p.report.status, PAGE.m, y) + 2
-      if (p.report.approved) y = write(doc, 'Հաստատել է ' + p.report.approved.by + ', ' + new Date(p.report.approved.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', PAGE.m, y, { colour: '#57606a' })
+      if (p.report.approved) y = write(doc, 'Հաստատված է մարդու կողմից՝ ' + new Date(p.report.approved.at).toISOString().slice(0, 16).replace('T', ' ') + ' UTC', PAGE.m, y, { colour: '#57606a' })
       const groups: Array<[string, Finding[]]> = [['Ամբողջ հագուստը', p.report.findings], ...p.report.regions.map((r): [string, Finding[]] => [nameHy(r) + ' (' + r.name + ')', r.findings])]
       for (const [name, findings] of groups) {
         y = room(doc, y, 40)

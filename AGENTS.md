@@ -144,13 +144,16 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 - A new photograph of a garment needs `tools/regions.mts` run again; without it the whole side is one file and the check says so.
 - A print file must never carry a picture as text or let the PDF library read a PNG: one large cut-out took the server past 512 MB and every download answered 502. `pdf.adapter.ts` hands it raw pixels, `png.adapter.ts` lays pictures beside the drawing as files, and `ExportEngine` makes one file at a time.
 - Memory is bounded in three places; keep all of them: a new upload above `STORED_PIXELS` is printed from a smaller copy (`lib/image.ts`; the sent file is kept), the pictures of one printed side share `SIDE_PIXELS` (`exports/reconstruct.ts`), and `server/package.json` starts Node with `MALLOC_*` settings without which Linux keeps freed memory (peak 620 MB against 360 MB). Test such changes in a Linux container limited to 512 MB: a Mac does not show it.
+- Ready ZIPs wait in a temporary folder named after the server's port, and a server empties its own at the start: with one shared folder a second server on the same computer deleted the package the first was making.
+- `place.onPhoto` in a ZIP's `quality-report.json` says where each print lies on the garment's photograph. The shirt can be put together again from the print files alone and compared with what the customer saw; keep it when the format changes.
+- In the 3D view the cloth texture stays opaque and the garment's outline is a separate `alphaMap` on the border cells only (`Garment3D.tsx`). Cutting the texture itself left black holes along the side seam.
 - Print files are rebuilt from the frozen design at every download, so export fixes also reach old orders.
 - Sessions are changed with atomic database updates in `auth.service.ts`; saving the whole user there brings back failed sign-ins.
 - Motion must stop for `prefers-reduced-motion`, and `LivingTee` must fall back to the plain picture.
 
 ## State of the work
 
-29 December 2026: print centre, a file for each part of the garment, checks, ZIP, measurements, sleeves in the studio. On the branch `production-export`, **not merged and not deployed**: the owner asked for no push. Not built: enlarging by AI, native `.ai`, pictures of the 3D view inside the ZIP, CMYK.
+29 December 2026: print centre, a file for each part of the garment, checks, ZIP, measurements, sleeves in the studio. On the branch `production-export`, **not merged and not deployed**: the owner asked for no push. Not built: enlarging by AI, native `.ai`, pictures of the 3D view inside the ZIP, CMYK. `HAGNEM-PRODUCTION-REPORT/` (only on the owner's computer, not in the repository) holds a whole test order, its ZIP and the checks made on it; its measurements are demonstration ones.
 
 28 December 2026 (security): access to pictures by id, picture size, staff rights, request limits, test accounts, double orders and repeated status changes were fixed, and `jsdom` updated. A review, not a full audit.
 

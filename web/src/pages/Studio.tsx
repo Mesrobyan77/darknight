@@ -233,8 +233,9 @@ export default function Studio() {
     state.setSide(side)
     void templateObjects(template, homeSpot(area, state.mockupUrl(side)), inkFor(state.activeColor()?.colorHex)).then((list) => {
       for (const object of list) useEditorStore.getState().addObject({ ...object, zIndex: undefined })
-      navigate('/studio/' + productSlug, { replace: true })
-    })
+    }).catch(() => {
+      toast.error(isHy ? 'Չստացվեց բացել այս դիզայնը։ Ընտրիր այն «Պատրաստի» բաժնից։' : 'This design could not be opened. Pick it under “Ready”.')
+    }).finally(() => navigate('/studio/' + productSlug, { replace: true }))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product, productSlug, designId, searchParams, navigate, ready.isLoading])
 
