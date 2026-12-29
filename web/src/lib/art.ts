@@ -80,8 +80,8 @@ export interface Template {
 
 /** Ready layouts. Every word stays editable: tap it on the garment and type your own. */
 export const TEMPLATES: Template[] = [
-  { id: 'nran-front', hy: 'Նռան ճյուղ (դիմաց)', en: 'Pomegranate branch (front)', parts: [{ image: '/photos/designs/nran-front.png', width: 1.87, x: -0.07, y: 0.43 }] },
-  { id: 'nran-back', hy: 'Նռան ճյուղ (հետև)', en: 'Pomegranate branch (back)', parts: [{ image: '/photos/designs/nran-back.png', width: 1.98, y: 0.51 }] },
+  { id: 'nran-front', hy: 'Նռան ճյուղ (դիմաց)', en: 'Pomegranate branch (front)', parts: [{ image: '/photos/designs/nran-front.png', width: 2.92, y: 0.52 }] },
+  { id: 'nran-back', hy: 'Նռան ճյուղ (հետև)', en: 'Pomegranate branch (back)', parts: [{ image: '/photos/designs/nran-back.png', width: 2.92, y: 0.52 }] },
   { id: 'ararat', hy: 'Արարատ', en: 'Ararat', parts: [{ art: 'ararat', width: 0.85, y: -0.12 }, { text: 'ԱՐԱՐԱՏ', fit: 0.85, y: 0.36 }] },
   { id: 'cat', hy: 'Կատու', en: 'Cat', parts: [{ art: 'cat', width: 0.7, y: -0.12 }, { text: 'ՉԵՄ ՈՒԶՈՒՄ', fit: 0.85, y: 0.42 }] },
   { id: 'nur', hy: 'Նուռ', en: 'Pomegranate', parts: [{ art: 'nur', width: 0.75, y: 0 }] },

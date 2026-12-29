@@ -177,7 +177,7 @@ function TemplateParts({ template, onChange, T, isHy }: { template: Template; on
           </label>
           <label className="field">
             <span className="field__label">{T('Չափ', 'Size')} {size(p)}%</span>
-            <input type="range" min={10} max={'image' in p ? 250 : 100} value={size(p)} onChange={(e) => set(i, 'text' in p ? { fit: Number(e.target.value) / 100 } : { width: Number(e.target.value) / 100 })} />
+            <input type="range" min={10} max={'image' in p ? 300 : 100} value={size(p)} onChange={(e) => set(i, 'text' in p ? { fit: Number(e.target.value) / 100 } : { width: Number(e.target.value) / 100 })} />
           </label>
           <label className="field">
             <span className="field__label">{T('Վերև – ներքև', 'Up – down')}</span>
