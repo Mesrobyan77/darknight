@@ -80,35 +80,34 @@ test('a picture across the sleeve and hem, another on the back, both reach the p
   const headers = { Authorization: 'Bearer ' + (await login.json()).accessToken }
   const orders = (await (await page.request.get('/api/admin/orders', { headers })).json()).items
   const id = orders.find((o: { orderNumber: string }) => o.orderNumber === orderNumber).id
-  type Job = { id: string; side: string; requestedFormat: string; status: string; widthMm: number; heightMm: number; error?: string }
-  let jobs: Job[] = []
-  await expect
-    .poll(
-      async () => {
-        jobs = (await (await page.request.get('/api/admin/orders/' + id, { headers })).json()).exports
-        return jobs.length > 0 && jobs.every((j) => j.status === 'COMPLETED' || j.status === 'FAILED')
-      },
-      { timeout: 60_000 },
-    )
-    .toBe(true)
-  expect(jobs.filter((j) => j.status === 'FAILED')).toEqual([])
-
+  type Region = { id: string; name: string; side: 'FRONT' | 'BACK'; widthMm: number; heightMm: number; findings: Array<{ code: string }> }
+  const centre = (await (await page.request.get('/api/admin/print/orders/' + id, { headers })).json()).items[0] as { id: string; report: { regions: Region[] } }
+  const mm = 25.4 / 300
   for (const [side, key] of [['FRONT', 'front'], ['BACK', 'back']] as const) {
-    const png = jobs.find((j) => j.side === side && j.requestedFormat === 'PNG')!
-    const pdf = jobs.find((j) => j.side === side && j.requestedFormat === 'PDF')!
-    const canvas = design.canvas[key]
-    const object = canvas.objects[0]
-    const mm = 25.4 / 300
-    // The part of the picture that lies on the garment, in millimetres.
-    const visible = Math.min(canvas.width, object.x + object.width * object.scaleX) - Math.max(0, object.x)
-    expect(Math.abs(png.widthMm - visible * mm)).toBeLessThan(1)
-
-    const file = await page.request.get('/api/admin/production/exports/' + png.id + '/download', { headers })
-    const meta = await sharp(await file.body()).metadata()
-    expect(Math.abs((meta.width! / meta.density!) * 25.4 - png.widthMm)).toBeLessThan(1.5)
-    // The PDF keeps the whole garment, so the printer sees where the picture goes.
-    expect(Math.abs(pdf.widthMm - canvas.width * mm)).toBeLessThan(1)
+    const object = design.canvas[key].objects[0]
+    const region = centre.report.regions.find((r) => r.name === side)!
+    // Nothing is stretched: a part is never larger than the picture on it, and never empty.
+    expect(region.widthMm).toBeLessThanOrEqual(object.width * object.scaleX * mm + 0.2)
+    expect(region.heightMm).toBeLessThanOrEqual(object.height * object.scaleY * mm + 0.2)
+    expect(region.widthMm).toBeGreaterThan(20)
+    for (const format of ['PNG', 'PDF'] as const) {
+      const file = await page.request.get(`/api/admin/print/items/${centre.id}/regions/${region.id}/file?format=${format}`, { headers })
+      expect(file.status()).toBe(200)
+      const body = await file.body()
+      if (format === 'PNG') {
+        const meta = await sharp(body).metadata()
+        expect(meta.density).toBe(300)
+        expect([meta.width, meta.height]).toEqual([Math.round(region.widthMm / mm), Math.round(region.heightMm / mm)])
+      } else {
+        const [w, h] = body.toString('latin1').match(/\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/)!.slice(1).map((v) => (Number(v) / 72) * 25.4)
+        expect(Math.abs(w - region.widthMm)).toBeLessThan(0.1)
+        expect(Math.abs(h - region.heightMm)).toBeLessThan(0.1)
+      }
+    }
   }
+  // The picture lies over a sleeve or past the side seam, and the shop is told.
+  const front = centre.report.regions.filter((r) => r.side === 'FRONT')
+  expect(front.flatMap((r) => r.findings.map((f) => f.code)).some((c) => c === 'ACROSS_SEAM' || c === 'CUT_AT_EDGE')).toBe(true)
   expect(problems).toEqual([])
 })
 

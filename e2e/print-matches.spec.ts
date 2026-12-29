@@ -35,7 +35,7 @@ for (const c of CASES) {
     }
     const panel = page.locator('.studio__right')
     if (c.font) await panel.locator('select').first().selectOption(c.font)
-    if (c.align) await panel.getByRole('button', { name: c.align }).click()
+    if (c.align) await panel.getByRole('button', { name: c.align, exact: true }).click()
     const slide = (index: number, to: number) =>
       panel.locator('input[type=range]').nth(index).evaluate((el, value) => {
         Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(el, String(value))

@@ -403,43 +403,16 @@ async function main(): Promise<void> {
   check('a customer cannot read the report', (await customer.get(report + day(0))).status === 403)
 
   const orderId = adminOrders.data.items.find((o) => o.orderNumber === order.data.order.orderNumber)!.id
-  const adminOrder = await admin.get<{
-    items: Array<{ design: { name: string; fonts: string[] } | null }>
-    exports: Array<{ id: string; requestedFormat: string; status: string; actualFormat?: string; formatNotice?: string }>
-  }>('/api/admin/orders/' + orderId)
-
+  const adminOrder = await admin.get<{ items: Array<{ design: { name: string; fonts: string[] } | null }> }>('/api/admin/orders/' + orderId)
   check('admin can inspect the frozen design', Boolean(adminOrder.data.items[0]?.design))
-  check('export jobs were queued for the order', adminOrder.data.exports.length > 0, adminOrder.data.exports.length)
 
-  // Give the background worker time to render the production files.
-  console.log('  ... waiting for the export worker')
-  let exportsReady: typeof adminOrder.data.exports = []
-  for (let attempt = 0; attempt < 40; attempt++) {
-    await sleep(1000)
-    const refreshed = await admin.get<{ exports: typeof adminOrder.data.exports }>('/api/admin/orders/' + orderId)
-    exportsReady = refreshed.data.exports
-    if (exportsReady.every((job) => job.status === 'COMPLETED' || job.status === 'FAILED')) break
-  }
-
-  const completed = exportsReady.filter((job) => job.status === 'COMPLETED')
-  const failedJobs = exportsReady.filter((job) => job.status === 'FAILED')
-  check(
-    'every production file generated',
-    failedJobs.length === 0 && completed.length === exportsReady.length,
-    failedJobs.map((job) => job.requestedFormat + ': ' + (job as { error?: string }).error),
-  )
-
-  for (const format of ['PNG', 'SVG', 'PDF', 'AI']) {
-    const job = exportsReady.find((item) => item.requestedFormat === format)
-    check(format + ' export completed', job?.status === 'COMPLETED', job)
-  }
-
-  const aiJob = exportsReady.find((job) => job.requestedFormat === 'AI')
-  check(
-    'the Illustrator export says that it is a PDF inside',
-    aiJob?.actualFormat === 'PDF' && Boolean(aiJob?.formatNotice),
-    { actualFormat: aiJob?.actualFormat, notice: aiJob?.formatNotice },
-  )
+  type Region = { id: string; name: string; widthMm: number; heightMm: number; widthPx: number; heightPx: number; outputPpi: number; content: string }
+  type Package = { id: string; status: string; fileName?: string; error?: string }
+  const centre = await admin.get<{ items: Array<{ id: string; report: { status: string; calibrated: boolean; regions: Region[] } }> }>('/api/admin/print/orders/' + orderId)
+  const printed = centre.data.items?.[0]
+  check('the print centre lists the parts that carry art', (printed?.report.regions.length ?? 0) > 0, centre.status)
+  check('a garment nobody measured is never called ready by itself', printed?.report.calibrated === false && printed.report.status !== 'GREEN', printed?.report.status)
+  check('a customer cannot open the print centre', (await customer.get('/api/admin/print/orders/' + orderId)).status === 403)
 
   /* --------------------------- 9. Download and verify ----------------------- */
   section('9. Production file contents')
@@ -447,29 +420,46 @@ async function main(): Promise<void> {
   const outDir = path.resolve(process.cwd(), '.e2e-exports')
   fs.mkdirSync(outDir, { recursive: true })
 
-  for (const job of completed) {
-    const download = await admin.get<ArrayBuffer>('/api/admin/production/exports/' + job.id + '/download')
-    const buffer = Buffer.from(download.data)
-    const file = path.join(outDir, job.requestedFormat + '.bin')
-    fs.writeFileSync(file, buffer)
+  for (const region of printed?.report.regions ?? []) {
+    for (const format of ['PNG', 'PDF', 'SVG', 'TIFF']) {
+      if (format === 'SVG' && region.content === 'raster') continue
+      const download = await admin.get<ArrayBuffer>('/api/admin/print/items/' + printed!.id + '/regions/' + region.id + '/file?format=' + format)
+      const buffer = Buffer.from(download.data)
+      const label = region.name + ' ' + format
+      fs.writeFileSync(path.join(outDir, region.name + '.' + format.toLowerCase()), buffer)
+      check(label + ' downloads with content', download.status === 200 && buffer.length > 100, buffer.length)
 
-    check(job.requestedFormat + ' file downloads with content', buffer.length > 100, buffer.length)
-
-    // Verify each file really is the format it claims to be, by its magic bytes.
-    if (job.requestedFormat === 'PNG') {
-      check('PNG has a valid PNG signature', buffer.subarray(1, 4).toString() === 'PNG')
-    }
-    if (job.requestedFormat === 'SVG') {
-      const text = buffer.toString('utf8')
-      check('SVG is well formed', text.includes('<svg') && text.includes('</svg>'))
-      check('SVG preserves the Armenian text as vector paths', text.includes('<path'))
-      check('SVG keeps logical layers', text.includes('data-layer='))
-      check('SVG records the physical print size in millimetres', /width="[\d.]+mm"/.test(text))
-    }
-    if (job.requestedFormat === 'PDF' || job.requestedFormat === 'AI') {
-      check(job.requestedFormat + ' is a real PDF document', buffer.subarray(0, 5).toString() === '%PDF-')
+      // Verify each file really is the format it claims to be, by its own bytes.
+      if (format === 'PNG') {
+        check(label + ' has a PNG signature', buffer.subarray(1, 4).toString() === 'PNG')
+        const [w, h] = [buffer.readUInt32BE(16), buffer.readUInt32BE(20)]
+        const exact = (mm: number) => Math.round((mm / 25.4) * region.outputPpi)
+        check(label + ' has the pixels its size asks for', w === exact(region.widthMm) && h === exact(region.heightMm), { w, h, region })
+        const density = buffer.indexOf('pHYs')
+        check(label + ' says its true density', density > 0 && buffer.readUInt32BE(density + 4) === Math.round(region.outputPpi / 0.0254), density)
+      }
+      if (format === 'TIFF') check(label + ' is a TIFF', ['II*\0', 'MM\0*'].includes(buffer.subarray(0, 4).toString('latin1')))
+      if (format === 'SVG') {
+        const text = buffer.toString('utf8')
+        check(label + ' is well formed', text.includes('<svg') && text.includes('</svg>'))
+        check(label + ' keeps the Armenian text as vector paths', text.includes('<path'))
+        check(label + ' records its size in millimetres', /width="[\d.]+mm"/.test(text))
+      }
+      if (format === 'PDF') check(label + ' is a real PDF document', buffer.subarray(0, 5).toString() === '%PDF-')
     }
   }
+
+  const asked = await admin.post<{ package: Package }>('/api/admin/print/orders/' + orderId + '/packages', {})
+  let zip = asked.data.package
+  for (let attempt = 0; attempt < 60 && zip && ['QUEUED', 'BUILDING'].includes(zip.status); attempt++) {
+    await sleep(1000)
+    zip = (await admin.get<{ package: Package }>('/api/admin/print/packages/' + zip.id)).data.package
+  }
+  check('the ZIP of the order is made', zip?.status === 'READY', zip ?? asked.data)
+  check('a ZIP nobody checked says so in its name', Boolean(zip?.fileName?.includes('REVIEW-REQUIRED')), zip?.fileName)
+  const saved = await admin.get<ArrayBuffer>('/api/admin/print/packages/' + zip?.id + '/download')
+  check('the ZIP downloads', Buffer.from(saved.data).subarray(0, 2).toString() === 'PK', saved.status)
+  check('a customer cannot download the ZIP', (await customer.get('/api/admin/print/packages/' + zip?.id + '/download')).status === 403)
 
   /* ----------------------- 10. Production status flow ----------------------- */
   section('10. Production workflow and inventory')

@@ -141,12 +141,29 @@ Design JSON  ──►  Reconstruction engine  ──►  Vector scene  ──�
   the glyphs that print are the glyphs you saw.
 - Armenian, English and mixed strings all round-trip unchanged.
 
-### Adobe Illustrator export
+### Files for the print shop
 
-`IllustratorExportAdapter` writes an `.ai` file. Inside it is a vector PDF, as in every `.ai`
-since Illustrator 9, but without Adobe's private data, which only Adobe can write. Illustrator
-then reads the PDF part: paths are editable, pictures keep their pixels, the artboard is 1:1,
-and only named layers are missing. The export job therefore records `actualFormat: PDF`.
+An order's design is cut into the **parts of the garment that carry art**: front, back, left and
+right sleeve (the wearer's left and right), and the sides when the product says they are printed
+apart. Each part is one file of its real size. `Admin → Orders → an order → Տպագրության կենտրոն`
+shows them, checks them and makes the ZIP.
+
+| File | Pixels and size |
+|---|---|
+| PNG, TIFF | `round(mm / 25.4 × 300)` pixels, 300 PPI written in the file, sRGB profile, see-through ground |
+| PDF 1.4 | A page of exactly the art's size. Shapes and text stay vector, pictures stay pictures |
+| SVG | Only when the part holds vector art |
+
+There is no `.ai` file: only Adobe can write a real one. Illustrator opens the PDF and the SVG.
+
+- **The file's 300 PPI is not the picture's.** The check counts the customer's own pixels per inch
+  at the printed size and says so on every page. An enlarged copy (`2×`, `4×`) is resampled, adds no
+  detail and never raises that number.
+- **Ready** means every check passed *and* the garment's measurements were confirmed by a person, or a
+  person approved this item. Otherwise the ZIP is named `REVIEW-REQUIRED`.
+- Measurements belong to a product: `Admin → Products → a product → Տպագրության չափեր`, by size, in
+  millimetres or centimetres, with CSV and JSON in and out. An order keeps the ones it was made with.
+- The ZIP is built in the background and kept for an hour; its record, checksums and version stay.
 
 ---
 

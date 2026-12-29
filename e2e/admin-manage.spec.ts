@@ -174,7 +174,7 @@ test('delivery wording and discounts can be edited, and a broken value is refuse
   }
 })
 
-test('what a customer puts on the shirt reaches the admin as a full-quality Illustrator file', async () => {
+test('what a customer puts on the shirt reaches the admin as a full-quality print file', async () => {
   // A WebP, a phone photo tagged as turned, and a logo with empty margins: each once came out wrong.
   const art = (w: number, h: number) =>
     sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><rect width="${w}" height="${h}" fill="#1c7c54"/><rect width="${w / 2}" height="${h / 4}" fill="#fd0"/></svg>`))
@@ -213,14 +213,14 @@ test('what a customer puts on the shirt reaches the admin as a full-quality Illu
   }
   // The first try meets a server that is just restarting; the page tries again by itself.
   let refused = false
-  await admin.route('**/export?format=AI*', (route) => {
+  await admin.route('**/export?format=PDF*', (route) => {
     if (refused) return route.continue()
     refused = true
     return route.abort('connectionrefused')
   })
-  const pdf = await save(card.getByRole('button', { name: /Illustrator/ }))
+  const pdf = await save(card.getByRole('button', { name: /PDF/ }))
   expect(refused).toBe(true)
-  expect(pdf.name).toMatch(/-front\.ai$/)
+  expect(pdf.name).toMatch(/-front\.pdf$/)
   const text = pdf.bytes.toString('latin1')
   expect(text.slice(0, 5)).toBe('%PDF-')
   // Both pictures sit in the file with every pixel the customer sent.

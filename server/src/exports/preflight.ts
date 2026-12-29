@@ -136,7 +136,7 @@ const round = (v: number) => Math.round(v * 10) / 10
 function placeOf(plan: RegionPlan): Place {
   const { cut, at } = plan
   if (!cut || !at) return {}
-  if (plan.region === 'FRONT' || plan.region === 'BACK') {
+  if (!plan.region.endsWith('SLEEVE')) {
     return {
       fromCollarMm: cut.neck === undefined ? undefined : round((at.y - cut.neck) * cut.mmPerUnit - plan.heightMm / 2),
       fromCentreMm: round((at.x - cut.centre) * cut.mmPerUnit),
@@ -346,7 +346,7 @@ export async function preflight(item: Pick<IOrderItem, 'designSnapshot' | 'produ
       code: 'NOT_CALIBRATED', severity: 'WARNING',
       hy: profile.demonstration ? 'Հագուստի չափերը փորձնական են, ոչ իրական։' : 'Հագուստի իրական չափերը դեռ հաստատված չեն։ Նկարի չափը ճիշտ է, բայց տեղը հագուստի վրա մոտավոր է։',
       en: profile.demonstration ? 'The garment measurements are for demonstration, not real.' : 'The real measurements of this garment are not confirmed. The size of the art is right; its place on the garment is approximate.',
-      fixHy: 'Լրացրու Ապրանքներ → այս ապրանքը → «Տպագրության չափեր»։', fixEn: 'Fill in Products → this product → Print measurements.',
+      fixHy: 'Լրացրու այս ապրանքի էջում՝ «Տպագրության չափեր» բաժնում։', fixEn: 'Fill them in on this product’s page, under Print measurements.',
     })
   }
 

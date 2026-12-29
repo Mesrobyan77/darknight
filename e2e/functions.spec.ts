@@ -228,7 +228,7 @@ test('admin: nothing on a design card is cut off', async () => {
   await admin.goto('/admin/designs')
   for (const width of [1440, 1000, 390]) {
     await admin.setViewportSize({ width, height: 900 })
-    await expect(admin.getByRole('button', { name: /Illustrator/ }).first()).toBeVisible()
+    await expect(admin.getByRole('button', { name: /PDF/ }).first()).toBeVisible()
     const cut = await admin.locator('.design-card').evaluateAll((cards) =>
       cards.flatMap((card) => {
         const edge = card.getBoundingClientRect().right

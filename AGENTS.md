@@ -7,8 +7,7 @@ Last checked: 28 December 2026. When something here stops being true, change it 
 
 A live online shop in Armenia that prints the customer's own picture or words on clothes.
 The customer picks a garment, designs it in a browser studio, sees the full price and orders with
-cash on delivery. The owner runs everything from an admin panel and downloads print files for
-Adobe Illustrator.
+cash on delivery. The owner runs everything from an admin panel and downloads a ZIP of print files.
 
 The shop was called DARKNIGHT.AM until 26 December 2026; the owner does not want that name shown. It stays only where
 changing it would break things: the repository, the Render service and its address, the database name, the sign-in token issuer,
@@ -70,7 +69,7 @@ Local sign-ins are in `README.md`. The server refuses that public password as `A
 npm run typecheck
 npm run build
 npm run test:e2e        # browser tests; E2E_URL=http://localhost:4000 tests the built site
-npm run e2e             # the whole order pipeline against the API, 66 checks
+npm run e2e             # the whole order pipeline against the API, 67 checks
 ```
 
 - `e2e/functions.spec.ts` walks one customer and the admin from registration to a delivered order. `e2e/clicks.spec.ts` presses the buttons and follows the links on every page, as a visitor, a signed-in customer and an admin (of identical buttons on cards and rows only some are pressed); it refuses all changes, takes about 8 minutes and is best run alone: `npx playwright test clicks --project=desktop --workers=4`. `CLICKS_LOG=1` prints each press.
@@ -101,7 +100,10 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 | What goes where on an ordered garment (admin order and production pages): photograph, artwork, each piece measured from the collar seam and the middle line | `server/src/exports/printSheet.ts`, `web/src/components/admin/PrintSheet.tsx`; the two points per photograph are in `web/src/lib/printPlace.ts` |
 | Studio work kept in the browser until it reaches the cart | `web/src/lib/draft.ts` |
 | Finding an order again: by number and phone, or from this device | `POST /api/track/lookup`, `web/src/pages/Track.tsx`, `web/src/lib/myOrders.ts` |
-| Print files | `server/src/exports/`: `reconstruct.ts` rebuilds the design, `fontLoader.ts` turns text into outlines, `adapters/` write PNG, SVG, PDF |
+| Print files | `server/src/exports/`: `reconstruct.ts` rebuilds the design, `regions.ts` cuts it into parts of the garment, `regionFiles.ts` writes PNG/TIFF/PDF/SVG of one part, `preflight.ts` checks, `package.ts` makes the ZIP in the background, `gang.ts` lays prints on a film, `documents.ts` writes the PDFs, `fontLoader.ts` turns text into outlines |
+| Print centre in the admin, and a product's measurements | `web/src/components/admin/PrintCenter.tsx`, `PrintMeasures.tsx`; `server/src/modules/admin/admin.print.routes.ts` |
+| Where the sleeves and seams are on each photograph | `server/assets/regions.json` and `web/src/lib/regions.json`, both made by `tools/regions.mts` |
+| Art put on a sleeve in the studio, and on both alike | `web/src/lib/place.ts`, `placeOn` / `onBothSleeves` in `web/src/store/editor.ts` |
 | Accountant's Excel table of orders by dates (Yerevan days, built in the browser) | `web/src/components/admin/OrdersReport.tsx`, `web/src/lib/xlsx.ts`, `GET /api/admin/orders/report` |
 | Admin API, staff accounts | `server/src/modules/admin/` |
 | Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, new garments, one-time swap of the old site pictures, keep-awake ping) |
@@ -134,7 +136,12 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 - Art cut by the garment's edge (`wrap.ts`) can be shown on the other side three ways: carried on, whole, or mirrored. A piece that covers the garment from seam to seam is never continued from both sides: that put a join down the middle of the back. Images may be mirrored, words may not.
 - The outline a garment cuts art to comes from `outline()` in `lib/garments.ts`: kept, retried, and nothing is drawn until it is there. Loading it anywhere else brings back pictures hanging in the air after one lost request.
 - `reconstruct.ts` copies Fabric's text layout (line height, baseline, letter spacing). `fontLoader.ts` and `web/src/styles/fonts.css` must name the same font files. `e2e/print-matches.spec.ts` compares screen with print: run it after any change to text, fonts or exports.
-- The Illustrator file is named `.ai` and has a 1:1 vector PDF inside, without Adobe's private data, so it has no named layers. Its content type must not be `application/pdf`, or a browser may name it `.pdf`. Say honestly what it is.
+- Print files are one per part of the garment and exactly as large as the art on it. Never go back to one page of the whole photograph: sleeves landed in the front file and whatever passed the edge was cut. `LEFT-SLEEVE` is the wearer's left, which is on the right of the front photograph.
+- The 300 PPI of a file says nothing about the customer's picture. `preflight.ts` counts the original's own pixels; an enlarged copy must never raise that number, and no text may promise more.
+- A garment is not "ready" until a person has confirmed its measurements (`calibrated`) or approved the item. Never set `calibrated` in code, and keep made-up numbers marked `demonstration`.
+- No new `.ai` files: a renamed PDF is not one. `illustrator.adapter.ts` stays only so that old records open.
+- `inTurn` does not nest: a function that waits for its turn must not call another that does, or both wait for ever.
+- A new photograph of a garment needs `tools/regions.mts` run again; without it the whole side is one file and the check says so.
 - A print file must never carry a picture as text or let the PDF library read a PNG: one large cut-out took the server past 512 MB and every download answered 502. `pdf.adapter.ts` hands it raw pixels, `png.adapter.ts` lays pictures beside the drawing as files, and `ExportEngine` makes one file at a time.
 - Memory is bounded in three places; keep all of them: a new upload above `STORED_PIXELS` is printed from a smaller copy (`lib/image.ts`; the sent file is kept), the pictures of one printed side share `SIDE_PIXELS` (`exports/reconstruct.ts`), and `server/package.json` starts Node with `MALLOC_*` settings without which Linux keeps freed memory (peak 620 MB against 360 MB). Test such changes in a Linux container limited to 512 MB: a Mac does not show it.
 - Print files are rebuilt from the frozen design at every download, so export fixes also reach old orders.
@@ -142,6 +149,8 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 - Motion must stop for `prefers-reduced-motion`, and `LivingTee` must fall back to the plain picture.
 
 ## State of the work
+
+29 December 2026: print centre, a file for each part of the garment, checks, ZIP, measurements, sleeves in the studio. On the branch `production-export`, **not merged and not deployed**: the owner asked for no push. Not built: enlarging by AI, native `.ai`, pictures of the 3D view inside the ZIP, CMYK.
 
 28 December 2026 (security): access to pictures by id, picture size, staff rights, request limits, test accounts, double orders and repeated status changes were fixed, and `jsdom` updated. A review, not a full audit.
 
@@ -154,10 +163,13 @@ print files, animated home page.
 Not confirmed yet:
 - Downloading a print file from a real order **on the live site** after the December 2026 fix. It works locally. On failure the admin now shows the reason; the first suspects are Cloudinary refusing PDF delivery and an expired sign-in.
 - Opening a print file in real Adobe Illustrator (only rendered and compared so far).
+- A real print from the new files, and what the print shop's own program says about them. All checks so far are of the files, not of cloth.
+- Whether the finger-width of extra art at a seam (5 mm) is what the print shop wants.
 - The moving shirt on a real, slow phone (only emulated so far).
 
 Waiting for the owner:
 - To confirm the washing advice (general care for printed clothes, not tested on these prints).
+- True measurements of every garment and size, in Admin → Products → «Տպագրության չափեր». Until then every order asks to be checked.
 - Phone, Instagram, return terms, garment measurements in centimetres, true stock and prices.
 - Photographs of real printed orders.
 - Which of the new garments exist, with stock and prices, to switch them on. Then the old products go with one button (Admin → Products).

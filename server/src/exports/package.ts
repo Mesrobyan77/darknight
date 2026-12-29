@@ -217,7 +217,7 @@ async function build(job: IProductionPackage): Promise<void> {
       const { sheets, tooLarge } = pack(pieces, options.gang)
       const named = (ref: string) => papers.find((p) => ref.startsWith(p.index + ':'))!.folder + ' ' + plans.get(ref)!.plan.name
       for (const [i, sheet] of sheets.entries()) {
-        const stem = '08-GANG-SHEET/gang-sheet-' + String(i + 1).padStart(2, '0') + '-' + Math.round(sheet.widthMm) + 'x' + Math.ceil(sheet.lengthMm) + 'mm'
+        const stem = '08-GANG-SHEET/gang-sheet-' + String(i + 1).padStart(2, '0') + '-' + Math.round(sheet.widthMm) + 'x' + Math.round(sheet.lengthMm) + 'mm'
         await add(stem + '.pdf', (disk) => inTurn(() => gangPdf(sheet, plans, disk)))
         if (rasters.size === plans.size && papers.every((p) => p.report.regions.every((r) => r.outputPpi === p.report.profile.ppi))) {
           const disk = path.join(folder, 'film-' + i + '.png')

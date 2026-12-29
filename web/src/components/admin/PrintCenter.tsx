@@ -405,7 +405,7 @@ function Findings({ list }: { list: Finding[] }) {
           {f.severity !== 'INFO' && <IconAlert size={13} />}
           <span>
             {isHy ? f.hy : f.en}
-            {f.actual && <span className="meta"> {isHy ? 'Կա՝ ' : 'Is: '}{f.actual}{f.expected && (isHy ? ', պետք է՝ ' : ', should be: ') + f.expected}</span>}
+            {f.actual && <span className="meta"> {isHy ? 'Կա՝ ' : 'Is: '}{isHy ? f.actual.replace(/ cm$/, ' սմ') : f.actual}{f.expected && (isHy ? ', պետք է՝ ' + f.expected.replace(/ cm$/, ' սմ') : ', should be: ' + f.expected)}</span>}
             {f.fixHy && <span className="block meta">{isHy ? f.fixHy : f.fixEn}</span>}
           </span>
         </li>

@@ -65,6 +65,8 @@ export async function drawPdf(input: {
   const pageWidth = input.widthMm * MM_TO_PT
   const pageHeight = input.heightMm * MM_TO_PT
   const doc = new PDFDocument({
+    // See-through pictures came into PDF with 1.4.
+    pdfVersion: '1.4',
     size: [pageWidth, pageHeight],
     margin: 0,
     compress: input.compress ?? true,

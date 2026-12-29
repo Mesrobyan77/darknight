@@ -91,7 +91,7 @@ const PT = 72 / 25.4
 
 /** The film as a PDF: every print keeps its shapes, its pictures and its real size. */
 export async function gangPdf(sheet: GangSheet, plans: Map<string, { plan: RegionPlan; mirrored: boolean }>, file: string): Promise<void> {
-  const doc = new PDFDocument({ size: [sheet.widthMm * PT, sheet.lengthMm * PT], margin: 0, info: { Title: 'Gang sheet', Author: BRAND, Creator: BRAND + ' Export Engine' } })
+  const doc = new PDFDocument({ size: [sheet.widthMm * PT, sheet.lengthMm * PT], margin: 0, pdfVersion: '1.4', info: { Title: 'Gang sheet', Author: BRAND, Creator: BRAND + ' Export Engine' } })
   const out = createWriteStream(file)
   doc.pipe(out)
   const known = (doc as unknown as { _imageRegistry: Record<string, unknown> })._imageRegistry

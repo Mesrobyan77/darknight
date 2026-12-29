@@ -43,8 +43,10 @@ function write(doc: Doc, text: string, x: number, y: number, o: { size?: number;
   return doc.y + 1.5
 }
 
+const unitHy = (value: string) => value.replace(/ cm$/, ' սմ')
+
 function render(draw: (doc: Doc) => Promise<void> | void, title: string): Promise<Buffer> {
-  const doc = new PDFDocument({ size: 'A4', margin: 0, bufferPages: true, info: { Title: title, Author: BRAND, Creator: BRAND } })
+  const doc = new PDFDocument({ size: 'A4', margin: 0, pdfVersion: '1.4', bufferPages: true, info: { Title: title, Author: BRAND, Creator: BRAND } })
   const chunks: Buffer[] = []
   doc.on('data', (c: Buffer) => chunks.push(c))
   return new Promise((resolve, reject) => {
@@ -123,7 +125,7 @@ export function preflightReport(orderNumber: string, papers: ItemPapers[]): Prom
           y = room(doc, y, 62)
           write(doc, SEVERITY_HY[f.severity], PAGE.m + 12, y, { size: 8, bold: true, colour: SEVERITY_COLOUR[f.severity] })
           y = write(doc, f.hy, PAGE.m + 84, y)
-          if (f.actual) y = write(doc, 'Կա՝ ' + f.actual + (f.expected ? '     Պետք է՝ ' + f.expected : ''), PAGE.m + 84, y, { size: 8, colour: '#57606a' })
+          if (f.actual) y = write(doc, 'Կա՝ ' + unitHy(f.actual) + (f.expected ? '     Պետք է՝ ' + unitHy(f.expected) : ''), PAGE.m + 84, y, { size: 8, colour: '#57606a' })
           if (f.fixHy) y = write(doc, 'Ինչ անել՝ ' + f.fixHy, PAGE.m + 84, y, { size: 8 })
           y += 3
         }
@@ -170,7 +172,7 @@ export function placementGuide(orderNumber: string, papers: ItemPapers[]): Promi
 
         const stage = stageOf(p.snapshot, side)
         const picture = await pictureOf(p.snapshot, side, 900)
-        const [w, h] = [380, 437]
+        const [w, h] = here.length > 4 ? [330, 379.5] : [380, 437]
         const left = PAGE.m
         if (stage && picture) {
           doc.image(picture, left, top, { width: w, height: h })
@@ -214,7 +216,7 @@ export function placementGuide(orderNumber: string, papers: ItemPapers[]): Promi
 
         y = Math.max(top + h, c) + 14
         for (const [i, r] of here.entries()) {
-          y = room(doc, y, 86)
+          y = room(doc, y, 62)
           line(doc, y - 4)
           y = write(doc, i + 1 + '. ' + nameHy(r) + '  ' + cm(r.widthMm) + ' × ' + cm(r.heightMm) + ' սմ', PAGE.m, y, { size: 11, bold: true })
           const place = [
@@ -225,7 +227,7 @@ export function placementGuide(orderNumber: string, papers: ItemPapers[]): Promi
           ].filter(Boolean)
           if (place.length) y = write(doc, 'Տեղը՝ ' + place.join(', '), PAGE.m, y)
           for (const file of p.files.get(r.id) ?? []) y = write(doc, 'Ֆայլ՝ ' + file, PAGE.m, y, { size: 7.5, colour: '#57606a' })
-          for (const f of r.findings.filter((q) => q.severity !== 'INFO')) y = write(doc, 'Ուշադիր՝ ' + f.hy + (f.actual ? ' (' + f.actual + ')' : ''), PAGE.m, y, { size: 8, colour: SEVERITY_COLOUR[f.severity] })
+          for (const f of r.findings.filter((q) => q.severity !== 'INFO')) y = write(doc, 'Ուշադիր՝ ' + f.hy + (f.actual ? ' (' + unitHy(f.actual) + ')' : ''), PAGE.m, y, { size: 8, colour: SEVERITY_COLOUR[f.severity] })
           y += 8
         }
       }
