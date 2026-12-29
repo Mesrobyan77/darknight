@@ -1,4 +1,5 @@
 import { Schema, model, type Types } from 'mongoose'
+import type { ProductionProfile } from '../types/production.js'
 import { PRODUCT_TYPES, GARMENT_SIDES, AUDIENCES, type Audience, type GarmentSide, type ProductType } from '../types/enums.js'
 
 /**
@@ -89,6 +90,8 @@ export interface IProduct {
     printAreas: Partial<Record<GarmentSide, PrintAreaSpec>>
     pricingRules: PricingRules
   }
+  /** Real measurements and how it is printed; absent until the shop fills them in. */
+  production?: ProductionProfile
   featured: boolean
   bestseller: boolean
   active: boolean
@@ -171,6 +174,7 @@ const productSchema = new Schema<IProduct>(
         minimumDpi: { type: Number, default: 150, min: 72 },
       },
     },
+    production: { type: Schema.Types.Mixed },
     featured: { type: Boolean, default: false, index: true },
     bestseller: { type: Boolean, default: false, index: true },
     active: { type: Boolean, default: true, index: true },

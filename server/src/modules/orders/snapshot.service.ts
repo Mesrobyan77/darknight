@@ -7,6 +7,7 @@ import type { DesignSnapshot } from '../../models/OrderItem.js'
 import { printAreaFor } from '../designs/designs.service.js'
 import { collectAssetIds, collectFonts } from '../designs/designs.service.js'
 import type { GarmentSide } from '../../types/enums.js'
+import { DEFAULT_PROFILE } from '../../types/production.js'
 
 /**
  * Freezes a design for production.
@@ -18,7 +19,7 @@ import type { GarmentSide } from '../../types/enums.js'
  */
 export async function freezeDesign(
   design: IDesign & { _id: Types.ObjectId },
-  product: Pick<IProduct, 'customization'>,
+  product: Pick<IProduct, 'customization' | 'production'>,
 ): Promise<DesignSnapshot> {
   const objects = [...design.canvas.front.objects, ...design.canvas.back.objects]
   const assetIds = collectAssetIds(objects)
@@ -70,6 +71,9 @@ export async function freezeDesign(
       width: a.width,
       height: a.height,
       svgMarkup: a.svgMarkup,
+      checksum: a.checksum,
+      originalKey: a.originalKey,
+      hasTransparency: a.hasTransparency,
     })),
     fonts: fontDocs.map((f) => ({
       family: f.family,
@@ -79,5 +83,6 @@ export async function freezeDesign(
     })),
     preview: { ...design.preview },
     frozenAt: new Date(),
+    production: structuredClone({ ...DEFAULT_PROFILE, ...product.production }),
   }
 }

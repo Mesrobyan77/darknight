@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { PLACED_REGIONS } from '../../types/production.js'
 
 const hexColor = z
   .string()
@@ -22,6 +23,10 @@ const baseObject = {
   zIndex: z.number().int().min(0).max(9999),
   locked: z.boolean().optional(),
   hidden: z.boolean().optional(),
+  /** The part of the garment the customer put it on, when they said so. */
+  region: z.enum(PLACED_REGIONS).optional(),
+  /** The same mark on both sleeves' artwork keeps the two alike. */
+  pair: z.string().max(64).optional(),
 }
 
 const objectId = z.string().regex(/^[a-f0-9]{24}$/i, 'Invalid asset reference')

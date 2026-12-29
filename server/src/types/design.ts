@@ -8,6 +8,8 @@
  * renders a scaled-down view; see `productionScale` in the customizer store.
  */
 
+import type { PlacedRegion } from './production.js'
+
 export type DesignSide = 'front' | 'back'
 
 export type DesignObjectType = 'image' | 'svg' | 'text' | 'shape' | 'path' | 'group'
@@ -34,6 +36,10 @@ export interface BaseDesignObject {
   zIndex: number
   locked?: boolean
   hidden?: boolean
+  /** The part of the garment the customer put it on; without it, where it lies decides. */
+  region?: PlacedRegion
+  /** Shared by the artwork of both sleeves while the two are kept alike. */
+  pair?: string
 }
 
 export interface ImageDesignObject extends BaseDesignObject {

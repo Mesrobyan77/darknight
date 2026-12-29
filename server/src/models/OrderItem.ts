@@ -1,6 +1,8 @@
 import { Schema, model, type Types } from 'mongoose'
 import type { DesignObject } from '../types/design.js'
 import type { GarmentSide, Size } from '../types/enums.js'
+import type { ProductionProfile } from '../types/production.js'
+import type { PhotoCut } from '../exports/regions.js'
 
 /**
  * Frozen copy of a design at the moment of purchase.
@@ -27,6 +29,8 @@ export interface DesignSnapshot {
         /** Where the box sat on the photograph when the order was placed, for the print shop's sheet. */
         placement?: { topPct: number; leftPct: number; widthPct: number; heightPct: number }
         garmentUrl?: string
+        /** Where the sleeves, the hood and the edge of the cloth are on that photograph. */
+        cut?: PhotoCut
       }
     >
   >
@@ -39,10 +43,37 @@ export interface DesignSnapshot {
     width: number
     height: number
     svgMarkup?: string
+    /** Absent on orders from before 30 December 2026. */
+    checksum?: string
+    /** The file as the customer sent it, when the working copy differs. */
+    originalKey?: string
+    hasTransparency?: boolean
   }>
   fonts: Array<{ family: string; weights: string[]; embeddable: boolean; serverFile?: string }>
   preview: { front?: string; back?: string }
   frozenAt: Date
+  /** How the garment was to be made when it was ordered. */
+  production?: ProductionProfile
+}
+
+export interface EnhancedPicture {
+  assetId: string
+  storageKey: string
+  mime: string
+  width: number
+  height: number
+  factor: number
+  /** Made larger by calculation only; no detail is added. */
+  method: 'RESAMPLED'
+  /** Printed instead of the original. */
+  use: boolean
+  at: Date
+  by: string
+}
+
+export interface ItemProduction {
+  enhanced?: EnhancedPicture[]
+  approval?: { at: Date; by: string; findings: string[] }
 }
 
 export interface IOrderItem {
@@ -71,6 +102,8 @@ export interface IOrderItem {
   printConfiguration: { front: boolean; back: boolean }
   premiumPrint: boolean
   designSnapshot?: DesignSnapshot
+  /** What the shop decided about printing it. The frozen design itself never changes. */
+  production?: ItemProduction
   createdAt: Date
   updatedAt: Date
 }
@@ -103,6 +136,7 @@ const orderItemSchema = new Schema<IOrderItem>(
     },
     premiumPrint: { type: Boolean, default: false },
     designSnapshot: { type: Schema.Types.Mixed },
+    production: { type: Schema.Types.Mixed },
   },
   { timestamps: true, minimize: false },
 )

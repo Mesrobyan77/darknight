@@ -18,6 +18,24 @@ export interface ReconstructOptions {
   pictures?: Map<string, { mime: string; buffer: Buffer }>
   /** Pixels for all the pictures together, when what is drawn is only a small view. */
   sidePixels?: number
+  /** Draws one part of the side instead of all of it. */
+  frame?: Frame
+}
+
+/** A window on a printed side: which part, how large in reality, and where artwork is cut. */
+export interface Frame {
+  title: string
+  x: number
+  y: number
+  width: number
+  height: number
+  widthMm: number
+  heightMm: number
+  mirrored?: boolean
+  /** Definitions of the cut lines. */
+  defs?: string
+  /** Pieces that are cut, and the cut lines they pass through, by object id. */
+  cuts?: Map<string, string[]>
 }
 
 export interface ReconstructResult {
@@ -105,8 +123,9 @@ export async function reconstructSide(
     if (rendered.outlined) outlinedAny = true
 
     const last = chunks[chunks.length - 1]
-    if (last && last.layer === layer) last.body.push(rendered.markup)
-    else chunks.push({ layer, body: [rendered.markup] })
+    const markup = (options.frame?.cuts?.get(obj.id) ?? []).reduce((inner, cut) => '<g clip-path="url(#' + cut + ')">' + inner + '</g>', rendered.markup)
+    if (last && last.layer === layer) last.body.push(markup)
+    else chunks.push({ layer, body: [markup] })
   }
 
   const layers = chunks
@@ -119,8 +138,12 @@ export async function reconstructSide(
     .join('\n')
 
   const area = snapshot.printAreas[side]
-  const widthMm = area?.widthMm ?? 0
-  const heightMm = area?.heightMm ?? 0
+  const frame = options.frame
+  const widthMm = frame?.widthMm ?? area?.widthMm ?? 0
+  const heightMm = frame?.heightMm ?? area?.heightMm ?? 0
+  const view = frame ? [frame.x, frame.y, frame.width, frame.height].map(num) : [0, 0, canvas.width, canvas.height]
+  const title = frame?.title ?? side
+  const moves = frame?.mirrored ? 'translate(' + num(2 * frame.x + frame.width) + ' 0) scale(-1 1)' : ''
 
   const svg =
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
@@ -128,11 +151,11 @@ export async function reconstructSide(
     'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ' +
     'width="' + (widthMm ? widthMm + 'mm' : canvas.width) + '" ' +
     'height="' + (heightMm ? heightMm + 'mm' : canvas.height) + '" ' +
-    'viewBox="0 0 ' + canvas.width + ' ' + canvas.height + '">\n' +
-    '  <title>' + escapeXml(snapshot.name) + ' - ' + side + '</title>\n' +
-    '  <desc>' + BRAND + ' production artwork. ' + snapshot.dpi + ' DPI. ' +
-    canvas.width + 'x' + canvas.height + ' px (' + widthMm + 'x' + heightMm + ' mm).</desc>\n' +
-    '  <g id="' + side + '" inkscape:groupmode="layer" inkscape:label="' + side + '">\n' +
+    'viewBox="' + view.join(' ') + '">\n' +
+    '  <title>' + escapeXml(snapshot.name) + ' - ' + title + '</title>\n' +
+    '  <desc>' + BRAND + ' production artwork, ' + num(widthMm) + 'x' + num(heightMm) + ' mm.</desc>\n' +
+    (frame?.defs ? '  <defs>' + frame.defs + '</defs>\n' : '') +
+    '  <g id="' + title.replace(/[^\w-]/g, '-') + '" inkscape:groupmode="layer" inkscape:label="' + title + '"' + (moves ? ' transform="' + moves + '"' : '') + '>\n' +
     layers +
     '\n  </g>\n</svg>\n'
 
@@ -170,7 +193,8 @@ async function sizedPicture(assetId: string, storageKey: string, ctx: RenderCont
   const widthMm = snapshot.printAreas[side]?.widthMm
   const pxPerUnit = widthMm ? ((widthMm / canvas.width) * snapshot.dpi) / 25.4 : 1
 
-  const placed = canvas.objects.filter((o) => o.type === 'image' && !o.hidden)
+  const flat = (objects: DesignObject[]): DesignObject[] => objects.flatMap((o) => (o.type === 'group' ? flat(o.children) : [o]))
+  const placed = flat(canvas.objects.filter((o) => !o.hidden)).filter((o) => o.type === 'image')
   const ids = new Set(placed.map((o) => (o as { assetId: string }).assetId))
   let needWidth = 1
   let needHeight = 1

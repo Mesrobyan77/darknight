@@ -22,6 +22,7 @@ import { buildCart, getOrCreateCart } from '../cart/cart.service.js'
 import type { Requester } from '../designs/designs.service.js'
 import { env } from '../../config/env.js'
 import { freezeDesign } from './snapshot.service.js'
+import { cutOf } from '../../exports/regions.js'
 import { printAreaFor } from '../designs/designs.service.js'
 import { generateOrderNumber } from './orderNumber.service.js'
 import type { CheckoutInput } from './orders.schema.js'
@@ -213,6 +214,7 @@ async function buildOrderContents(
         if (!area) continue
         area.placement = spots?.[side] ?? printAreaFor(product, side)?.placement
         area.garmentUrl = mockups[side]
+        area.cut = cutOf(mockups[side])
       }
     }
 

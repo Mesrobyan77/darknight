@@ -51,6 +51,61 @@ interface PdfRefs {
   ref(data: Record<string, unknown>): { data: Record<string, unknown>; end(chunk: Buffer): void }
 }
 
+/** One page of exactly this size with the drawing on it, shapes as shapes and pictures as they are. */
+export async function drawPdf(input: {
+  svg: string
+  pictures: Map<string, { mime: string; buffer: Buffer }>
+  widthMm: number
+  heightMm: number
+  title: string
+  subject: string
+  keywords: string[]
+  compress?: boolean
+}): Promise<Buffer> {
+  const pageWidth = input.widthMm * MM_TO_PT
+  const pageHeight = input.heightMm * MM_TO_PT
+  const doc = new PDFDocument({
+    size: [pageWidth, pageHeight],
+    margin: 0,
+    compress: input.compress ?? true,
+    info: { Title: input.title, Author: BRAND, Subject: input.subject, Creator: BRAND + ' Export Engine', Keywords: input.keywords.join(', ') },
+  })
+  // The page is the print: nothing is trimmed off it and nothing bleeds past it.
+  const box = [0, 0, pageWidth, pageHeight]
+  Object.assign(doc.page.dictionary.data, { CropBox: box, BleedBox: box, TrimBox: box, ArtBox: box })
+
+  const chunks: Buffer[] = []
+  doc.on('data', (c: Buffer) => chunks.push(c))
+  const done = new Promise<Buffer>((resolve, reject) => {
+    doc.on('end', () => resolve(Buffer.concat(chunks)))
+    doc.on('error', reject)
+  })
+
+  try {
+    // The library that draws the SVG asks the document for each picture by its href: put the
+    // light version there before it asks.
+    const known = (doc as unknown as { _imageRegistry: Record<string, unknown> })._imageRegistry
+    let count = 0
+    for (const [href, picture] of input.pictures) known[href] = await forPdf(doc, 'HG' + ++count, picture)
+    SVGtoPDF(doc, input.svg, 0, 0, {
+      width: pageWidth,
+      height: pageHeight,
+      preserveAspectRatio: 'none',
+      assumePt: false,
+      // The library only warns when a picture does not open, and leaves its place empty.
+      warningCallback: (warning: string) => {
+        if (warning.includes('failed to open image')) throw new Error('a picture in the design could not be placed')
+      },
+    })
+  } catch (err) {
+    doc.end()
+    throw new AppError(500, 'PDF_FAILED', 'Could not build the vector PDF: ' + (err as Error).message)
+  }
+
+  doc.end()
+  return done
+}
+
 /**
  * True vector PDF.
  *
@@ -74,52 +129,17 @@ export class PdfExportAdapter implements ExportAdapter {
     const area = request.snapshot.printAreas[request.side]
     const widthMm = area?.widthMm || (result.widthPx / request.dpi) * 25.4
     const heightMm = area?.heightMm || (result.heightPx / request.dpi) * 25.4
-    const pageWidth = widthMm * MM_TO_PT
-    const pageHeight = heightMm * MM_TO_PT
 
-    const doc = new PDFDocument({
-      size: [pageWidth, pageHeight],
-      margin: 0,
+    const buffer = await drawPdf({
+      svg: result.svg,
+      pictures,
+      widthMm,
+      heightMm,
+      title: request.snapshot.name + ' - ' + request.side,
+      subject: 'Artwork, ' + widthMm.toFixed(1) + 'x' + heightMm.toFixed(1) + ' mm',
+      keywords: [request.side],
       compress: !this.illustratorMode,
-      info: {
-        Title: request.snapshot.name + ' - ' + request.side,
-        Author: BRAND,
-        Subject: 'Production artwork, ' + request.dpi + ' DPI, ' + widthMm.toFixed(1) + 'x' + heightMm.toFixed(1) + ' mm',
-        Creator: BRAND + ' Export Engine',
-        Keywords: [request.side, 'production', 'vector', request.dpi + 'dpi'].join(', '),
-      },
     })
-
-    const chunks: Buffer[] = []
-    doc.on('data', (c: Buffer) => chunks.push(c))
-    const done = new Promise<Buffer>((resolve, reject) => {
-      doc.on('end', () => resolve(Buffer.concat(chunks)))
-      doc.on('error', reject)
-    })
-
-    try {
-      // The library that draws the SVG asks the document for each picture by its href: put the
-      // light version there before it asks.
-      const known = (doc as unknown as { _imageRegistry: Record<string, unknown> })._imageRegistry
-      let count = 0
-      for (const [href, picture] of pictures) known[href] = await forPdf(doc, 'HG' + ++count, picture)
-      SVGtoPDF(doc, result.svg, 0, 0, {
-        width: pageWidth,
-        height: pageHeight,
-        preserveAspectRatio: 'none',
-        assumePt: false,
-        // The library only warns when a picture does not open, and leaves its place empty.
-        warningCallback: (warning: string) => {
-          if (warning.includes('failed to open image')) throw new Error('a picture in the design could not be placed')
-        },
-      })
-    } catch (err) {
-      doc.end()
-      throw new AppError(500, 'PDF_FAILED', 'Could not build the vector PDF: ' + (err as Error).message)
-    }
-
-    doc.end()
-    const buffer = await done
 
     return {
       buffer,
