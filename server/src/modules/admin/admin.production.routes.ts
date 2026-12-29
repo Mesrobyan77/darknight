@@ -70,6 +70,8 @@ adminProductionRouter.get(
           filesTotal: files.length,
           filesReady: files.filter((f) => f.status === 'COMPLETED').length,
           filesFailed: files.filter((f) => f.status === 'FAILED').length,
+          printStatus: j.printStatus,
+          printFiles: j.printFiles,
           createdAt: j.createdAt,
         }
       }),

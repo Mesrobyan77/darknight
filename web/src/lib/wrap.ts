@@ -80,6 +80,8 @@ function garmentMask(url: string): Promise<Uint8Array | null> {
  * or round one side. Null when it all fits.
  */
 export async function findFolds(object: DesignObject, area: PrintAreaSpec, garmentUrl?: string, otherUrl?: string): Promise<Cut | null> {
+  // Art put on a sleeve goes round it, and is printed whole as it is.
+  if (object.region) return null
   const url = maskUrl(garmentUrl)
   const mask = url && (await garmentMask(url))
   const behindUrl = maskUrl(otherUrl)
@@ -180,6 +182,8 @@ function placed(object: DesignObject, id: string, x: number, y: number, rotation
   return {
     ...object,
     id,
+    region: undefined,
+    pair: undefined,
     x: x - (object.width * object.scaleX) / 2,
     y: y - (object.height * object.scaleY) / 2,
     rotation: ((rotation + 180) % 360 + 360) % 360 - 180,

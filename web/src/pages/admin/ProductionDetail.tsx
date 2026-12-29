@@ -11,6 +11,7 @@ import { toast } from '../../store/toast'
 import type { ExportJobView } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import FileChecks from '../../components/admin/FileChecks'
+import PrintCenter from '../../components/admin/PrintCenter'
 import PrintSheet from '../../components/admin/PrintSheet'
 import { useAdminPage } from './AdminLayout'
 import { IconAlert, IconArrowLeft, IconDownload, IconRotate } from '../../components/ui/Icons'
@@ -247,10 +248,12 @@ export default function ProductionDetail() {
         </section>
       )}
 
-      {/* --------------------------- Production files ------------------------- */}
-      <section className="chart-card">
+      {design && <PrintCenter orderId={job.orderId} />}
+
+      {/* Whole-side files of orders from before the print centre. */}
+      {exports.length > 0 && <section className="chart-card">
         <div className="chart-card__head">
-          <h2 className="chart-card__title">{isHy ? 'Տպագրական ֆայլեր' : 'Production files'}</h2>
+          <h2 className="chart-card__title">{isHy ? 'Հին ձևի ֆայլեր (ամբողջ կողմը մեկ ֆայլով)' : 'Old files (a whole side in one)'}</h2>
           <span className="meta">
             {exports.filter((exportJob) => exportJob.status === 'COMPLETED').length} / {exports.length}
           </span>
@@ -318,12 +321,8 @@ export default function ProductionDetail() {
               {exportJob.validation && <FileChecks validation={exportJob.validation} />}
             </div>
           ))}
-
-          {exports.length === 0 && (
-            <p className="meta py-6 text-center">{isHy ? 'Ֆայլեր չկան' : 'No files for this job'}</p>
-          )}
         </div>
-      </section>
+      </section>}
 
       {/* --------------------------------- Notes ------------------------------- */}
       <section className="chart-card">

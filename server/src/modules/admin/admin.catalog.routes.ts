@@ -16,6 +16,7 @@ import { adjustStock } from '../../services/inventory.service.js'
 import { isPhotoUrl } from '../../lib/photoUrl.js'
 import { containsRegex } from '../../lib/regex.js'
 import { groupVariants, serializeProduct } from '../products/products.service.js'
+import { DEFAULT_PROFILE, MEASURES, PRINT_METHODS, type ProductionProfile } from '../../types/production.js'
 import { NEW_GARMENTS } from '../../seed/bases.js'
 import { PRODUCTS } from '../../seed/catalog.js'
 import { OUTERWEAR } from '../../seed/outerwear.js'
@@ -162,7 +163,7 @@ adminCatalogRouter.get(
     const stockMap = new Map(inventory.map((i) => [String(i.variantId), i]))
 
     res.json({
-      product: { ...serializeProduct(product), active: product.active, sortOrder: product.sortOrder },
+      product: { ...serializeProduct(product), active: product.active, sortOrder: product.sortOrder, production: { ...DEFAULT_PROFILE, ...product.production } },
       variants: variants.map((v) => ({
         id: String(v._id),
         color: v.color,
@@ -181,6 +182,40 @@ adminCatalogRouter.get(
       })),
       colors: await groupVariants(product._id),
     })
+  }),
+)
+
+const measure = z.number().min(0).max(3000)
+const profileSchema = z.object({
+  calibrated: z.boolean(),
+  demonstration: z.boolean(),
+  method: z.enum(PRINT_METHODS),
+  ppi: z.union([z.literal(150), z.literal(200), z.literal(300), z.literal(600)]),
+  mirrored: z.boolean(),
+  whiteUnderbase: z.boolean(),
+  sidePanels: z.boolean(),
+  maxWidthMm: z.number().min(50).max(5000).optional(),
+  maxHeightMm: z.number().min(50).max(50_000).optional(),
+  sizes: z.record(z.string().trim().min(1).max(12), z.partialRecord(z.enum(MEASURES), measure)).refine((s) => Object.keys(s).length <= 20, 'Too many sizes.'),
+})
+
+/** How this garment is printed and its true measurements. Orders placed already keep the ones they were made with. */
+adminCatalogRouter.put(
+  '/products/:id/production',
+  requirePermission('products:write'),
+  validateBody(profileSchema),
+  ah(async (req, res) => {
+    const body = req.body as z.infer<typeof profileSchema>
+    if (body.calibrated && body.demonstration) throw badRequest('Demonstration numbers cannot be confirmed as real.')
+    const before = await Product.findById(req.params.id).select('production').lean()
+    if (!before) throw notFound('Product not found.')
+    const production: ProductionProfile = {
+      ...body,
+      version: (before.production?.version ?? 0) + 1,
+      ...(body.calibrated ? { calibratedAt: new Date(), calibratedBy: req.auth!.email } : {}),
+    }
+    await Product.updateOne({ _id: before._id }, { $set: { production } })
+    res.json({ production })
   }),
 )
 

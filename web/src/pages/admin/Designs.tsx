@@ -49,7 +49,7 @@ export default function Designs() {
   const data = query.data!
   const download = async (design: AdminDesign, side: string) => {
     try {
-      await saveExport('/admin/designs/' + design.id + '/export?format=AI&side=' + side, design.name.trim() || 'design', side, 'AI')
+      await saveExport('/admin/designs/' + design.id + '/export?format=PDF&side=' + side, design.name.trim() || 'design', side, 'PDF')
     } catch {
       toast.error(isHy ? 'Ֆայլը պատրաստել չստացվեց' : 'The file could not be made')
     }
@@ -101,7 +101,7 @@ export default function Designs() {
                   {design.sides.map((side) => (
                     <button key={side} type="button" className="btn btn--primary btn--sm" onClick={() => void download(design, side)}>
                       <IconDownload size={14} />
-                      Illustrator (.ai){design.sides.length > 1 && ' · ' + sideLabel(side, isHy)}
+                      PDF{design.sides.length > 1 && ' · ' + sideLabel(side, isHy)}
                     </button>
                   ))}
                 </div>

@@ -1266,3 +1266,130 @@
   .print-now .print-sheet__sides { grid-template-columns: 1fr 1fr; }
   .print-now .print-side__stage { max-width: 9cm; }
 }
+
+/* --- Print centre --------------------------------------------------------- */
+
+.print-center__bar,
+.print-center__progress,
+.print-item__head,
+.print-region__enhance {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+}
+
+.print-center__progress .job__meter {
+  flex: 1 1 160px;
+}
+
+.print-center__more summary {
+  width: fit-content;
+  min-height: 32px;
+  font-size: var(--step--1);
+  cursor: pointer;
+}
+
+.print-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+}
+
+.print-item__regions {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  gap: var(--space-5) var(--space-4);
+}
+
+.print-region {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-3);
+}
+
+/* Chequered, so that white artwork and holes in it are both seen. */
+.print-region__art {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: var(--space-1);
+  border-radius: var(--radius-1);
+  background: repeating-conic-gradient(#b9bdb4 0 25%, #d3d6cf 0 50%) 0 0 / 16px 16px;
+}
+
+.print-region__art img {
+  max-width: 100%;
+  max-height: 100%;
+  min-height: 0;
+  object-fit: contain;
+}
+
+.print-region__body,
+.print-region__picture {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.print-region__name {
+  font-weight: 700;
+}
+
+.print-region__size {
+  font-size: var(--step-1);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.print-region__compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.print-findings {
+  display: grid;
+  gap: var(--space-2);
+  font-size: var(--step--1);
+}
+
+.print-findings li {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.print-findings svg {
+  flex: none;
+  margin-top: 0.25em;
+}
+
+.print-findings [data-severity='WARNING'] svg {
+  color: var(--warn);
+}
+
+.print-findings [data-severity='CRITICAL'] svg,
+.print-findings [data-severity='ERROR'] svg {
+  color: var(--danger);
+}
+
+.print-findings [data-severity='INFO'] {
+  color: var(--text-muted);
+}
+
+.print-three {
+  position: relative;
+  height: min(560px, 70vh);
+}
+
+.measure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  align-items: end;
+  gap: var(--space-3);
+}

@@ -1,4 +1,5 @@
 import { homeSpot, moveArtwork, type HomeSpot } from '../lib/garments'
+import { mirroredSpot, OPPOSITE, spotOn } from '../lib/place'
 import { continuation, follow, isWrap, isWrapOf, whole, type Cut, type Way } from '../lib/wrap'
 import { create } from 'zustand'
 import {
@@ -7,6 +8,7 @@ import {
   defaultName,
   serializeObject,
   type DesignObject,
+  type PlacedRegion,
 } from '../lib/design'
 import type { ColorGroup, GarmentSide, PrintAreaSpec, Product, SizeOption } from '../lib/types'
 
@@ -37,6 +39,8 @@ interface EditorState {
   objects: Record<SideKey, DesignObject[]>
   printConfiguration: { front: boolean; back: boolean }
   selectedId: string | null
+  /** The picture whose proportions the customer unlocked. Choosing another one locks them again. */
+  freed: string | null
 
   /* -------------------------------- View --------------------------------- */
   zoom: number
@@ -77,6 +81,12 @@ interface EditorState {
   startWrap: (id: string, cut: Cut, way: Way) => void
   stopWrap: (id: string) => void
   duplicateObject: (id: string) => void
+  setFreed: (id: string | null) => void
+  /** Lays a piece on a sleeve or a side at a size that fits there; null puts it back on the body. */
+  placeOn: (id: string, region: PlacedRegion | null) => void
+  /** The same piece on the other sleeve, mirrored, at the same size, changing together from then on. */
+  onBothSleeves: (id: string) => void
+  unpair: (id: string) => void
   reorderObject: (id: string, direction: 'up' | 'down' | 'front' | 'back') => void
   toggleLock: (id: string) => void
   toggleHidden: (id: string) => void
@@ -126,6 +136,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   designId: null,
   designName: '',
   side: 'FRONT',
+  freed: null,
   objects: { FRONT: [], BACK: [] },
   printConfiguration: { front: true, back: false },
   selectedId: null,
@@ -218,7 +229,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   setDesignId: (designId) => set({ designId }),
   setSide: (side) => set({ side, selectedId: null }),
   setZoom: (zoom) => set({ zoom: Math.min(4, Math.max(0.25, zoom)) }),
-  select: (selectedId) => set({ selectedId }),
+  select: (selectedId) => set(selectedId === get().selectedId ? { selectedId } : { selectedId, freed: null }),
+  setFreed: (freed) => set({ freed }),
 
   addObject: (input) => {
     const { side, objects } = get()
@@ -250,7 +262,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const after = { ...before, ...patch } as DesignObject
     set({
       objects: {
-        [side]: objects[side].map((o) => (o.id === id ? after : o)),
+        [side]: objects[side].map((o) => (o.id === id ? after : before.pair && o.pair === before.pair ? (after.pair ? twin(before, after, o) : { ...o, pair: undefined }) : o)),
         // Its continuation on the other side moves and changes with it.
         [other]: objects[other].map((o) => (isWrapOf(o.id, id) ? follow(before, after, o) : o)),
       } as Record<SideKey, DesignObject[]>,
@@ -327,6 +339,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const copy = {
       ...source,
       id: createId(),
+      pair: undefined,
       // Offset so the duplicate is visibly a separate object.
       x: source.x + 60,
       y: source.y + 60,
@@ -335,6 +348,44 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     } as DesignObject
 
     set({ objects: { ...objects, [side]: [...objects[side], copy] }, selectedId: copy.id, dirty: true })
+  },
+
+  placeOn: (id, region) => {
+    const area = get().printArea()
+    const url = get().mockupUrl()
+    const object = get().currentObjects().find((o) => o.id === id)
+    if (!object || !area) return
+    get().commit()
+    if (!region) {
+      const home = homeSpot(area, url)
+      get().updateObject(id, { region: undefined, pair: undefined, rotation: 0, x: home.cx - (object.width * object.scaleX) / 2, y: home.cy - (object.height * object.scaleY) / 2 })
+      return
+    }
+    const spot = spotOn(object, region, area, url)
+    if (spot) get().updateObject(id, { ...spot, region, pair: undefined } as Partial<DesignObject>)
+  },
+
+  onBothSleeves: (id) => {
+    const { side, objects } = get()
+    const area = get().printArea()
+    const object = objects[side].find((o) => o.id === id)
+    if (!object?.region || !area || object.pair) return
+    const spot = mirroredSpot(object, area, get().mockupUrl())
+    if (!spot) return
+    get().commit()
+    const pair = createId()
+    const copy = {
+      ...object, ...spot, id: createId(), pair, region: OPPOSITE[object.region],
+      // Pictures face each other across the shirt; words must stay readable.
+      flipX: object.type === 'text' ? object.flipX : !object.flipX,
+      zIndex: Math.max(...objects[side].map((o) => o.zIndex)) + 1,
+    } as DesignObject
+    set({ objects: { ...objects, [side]: [...objects[side].map((o) => (o.id === id ? { ...o, pair } : o)), copy] }, dirty: true })
+  },
+
+  unpair: (id) => {
+    get().commit()
+    get().updateObject(id, { pair: undefined })
   },
 
   reorderObject: (id, direction) => {
@@ -501,6 +552,24 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
   },
 }))
+
+/** The other sleeve does what this one does, as in a mirror, and stays exactly the same size. */
+function twin(before: DesignObject, after: DesignObject, other: DesignObject): DesignObject {
+  const middle = (o: DesignObject) => ({ x: o.x + (o.width * o.scaleX) / 2, y: o.y + (o.height * o.scaleY) / 2 })
+  const [a, b, o] = [middle(before), middle(after), middle(other)]
+  return {
+    ...after,
+    id: other.id,
+    name: other.name,
+    zIndex: other.zIndex,
+    region: other.region,
+    locked: other.locked,
+    x: o.x - (b.x - a.x) - (after.width * after.scaleX) / 2,
+    y: o.y + (b.y - a.y) - (after.height * after.scaleY) / 2,
+    rotation: other.rotation - (after.rotation - before.rotation),
+    flipX: Boolean(after.flipX) !== (Boolean(other.flipX) !== Boolean(before.flipX)),
+  } as DesignObject
+}
 
 /** A side left empty is not printed, so it is not charged either. With nothing at all, the choice stays. */
 function printedSides(objects: Record<SideKey, DesignObject[]>, now: { front: boolean; back: boolean }) {

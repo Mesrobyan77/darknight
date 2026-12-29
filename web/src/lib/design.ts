@@ -9,6 +9,9 @@
 export type DesignSide = 'front' | 'back'
 export type ShapeType = 'rectangle' | 'circle' | 'line' | 'triangle'
 
+/** Parts of the garment a piece can be put on by name. Left and right are the wearer's. */
+export type PlacedRegion = 'LEFT_SLEEVE' | 'RIGHT_SLEEVE' | 'LEFT_SIDE' | 'RIGHT_SIDE'
+
 export interface BaseDesignObject {
   id: string
   type: 'image' | 'svg' | 'text' | 'shape' | 'path' | 'group'
@@ -26,6 +29,10 @@ export interface BaseDesignObject {
   zIndex: number
   locked?: boolean
   hidden?: boolean
+  /** Printed whole as its own piece on this part, also what goes round out of sight. */
+  region?: PlacedRegion
+  /** The same art on the other sleeve carries the same mark; the two change together. */
+  pair?: string
 }
 
 export interface ImageDesignObject extends BaseDesignObject {

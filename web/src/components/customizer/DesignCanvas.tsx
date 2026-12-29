@@ -7,7 +7,8 @@ import { formatPrice } from '../../lib/format'
 import { constrainToPrintArea, type DesignObject } from '../../lib/design'
 import { maskUrl, outline } from '../../lib/garments'
 import { calm } from '../../lib/motion'
-import { buildFabricObject, faceReady, normalizeTextScale, readGeometry, type FabricObject } from './fabricAdapter'
+import { onRegion } from '../../lib/place'
+import { buildFabricObject, faceReady, normalizeTextScale, readGeometry, stretches, type FabricObject } from './fabricAdapter'
 
 /**
  * The design surface.
@@ -129,6 +130,8 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
       fireRightClick: false,
       // Artwork stops at the edge of the cloth; the handles do not.
       controlsAboveOverlay: true,
+      // Corners always keep the proportions; no key turns that off.
+      uniScaleKey: null,
     })
     canvas.setViewportTransform([1, 0, 0, 1, originX, originY])
 
@@ -186,7 +189,9 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
 
       applyingRef.current = true
       if (commitHistory) useEditorStore.getState().commit()
-      useEditorStore.getState().updateObject(id, constrained)
+      // Pulled off its sleeve, it is an ordinary piece again and goes its own way.
+      const left = constrained.region && printArea && !onRegion(constrained, printArea, garmentUrl)
+      useEditorStore.getState().updateObject(id, left ? { ...constrained, region: undefined, pair: undefined } : constrained)
       applyingRef.current = false
     }
 
@@ -329,6 +334,15 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
     }
     canvas.requestRenderAll()
   }, [selectedId, objects])
+
+  const freed = useEditorStore((s) => s.freed)
+  useEffect(() => {
+    for (const object of objects) {
+      const on = stretches(object) || object.id === freed
+      nodesRef.current.get(object.id)?.setControlsVisibility({ ml: on, mr: on })
+    }
+    fabricRef.current?.requestRenderAll()
+  }, [freed, objects, selectedId])
 
   /* --------------------------- Keyboard shortcuts -------------------------- */
 

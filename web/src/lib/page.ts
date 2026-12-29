@@ -7,7 +7,7 @@ const KEY = 'dn.renewed'
  * file that no longer exists; loading the site again brings the new one. Once only: if that does
  * not help within half a minute, PageGuard says so instead of reloading for ever.
  */
-export const page = (load: () => Promise<{ default: ComponentType }>) =>
+export const page = <P extends object = object>(load: () => Promise<{ default: ComponentType<P> }>) =>
   lazy(() =>
     load().catch((error: unknown) => {
       try {

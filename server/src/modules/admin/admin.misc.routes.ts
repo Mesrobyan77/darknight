@@ -131,9 +131,9 @@ adminMiscRouter.get(
 adminMiscRouter.get(
   '/designs/:id/export',
   requirePermission('designs:read'),
-  validateQuery(z.object({ format: z.enum(['AI', 'SVG', 'PNG']).default('AI'), side: z.enum(GARMENT_SIDES).default('FRONT') })),
+  validateQuery(z.object({ format: z.enum(['PDF', 'SVG', 'PNG']).default('PDF'), side: z.enum(GARMENT_SIDES).default('FRONT') })),
   ah(async (req, res) => {
-    const { format, side } = query<{ format: 'AI' | 'SVG' | 'PNG'; side: 'FRONT' | 'BACK' }>(req)
+    const { format, side } = query<{ format: 'PDF' | 'SVG' | 'PNG'; side: 'FRONT' | 'BACK' }>(req)
     const design = isValidObjectId(req.params.id) ? await Design.findById(req.params.id).lean() : null
     if (!design) throw notFound('Design not found.')
     const product = await Product.findById(design.productId).lean()

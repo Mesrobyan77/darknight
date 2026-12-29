@@ -19,7 +19,7 @@ const MM_TO_PT = 72 / 25.4
  * photograph, and the small server died mid-download. So a PNG or WEBP is unpacked natively here
  * and handed over as plain compressed pixels and a mask. No pixel changes. A JPEG goes in as it is.
  */
-async function forPdf(doc: PDFKit.PDFDocument, label: string, picture: { mime: string; buffer: Buffer }): Promise<unknown> {
+export async function forPdf(doc: PDFKit.PDFDocument, label: string, picture: { mime: string; buffer: Buffer }): Promise<unknown> {
   if (picture.mime === 'image/jpeg') return (doc as unknown as { openImage(b: Buffer): unknown }).openImage(picture.buffer)
 
   const source = () => sharp(picture.buffer, { limitInputPixels: 400_000_000 }).toColourspace('srgb')

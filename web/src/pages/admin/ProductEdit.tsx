@@ -10,6 +10,7 @@ import type { Category, ColorGroup, PrintAreaSpec, Product, SizeChartRow } from 
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import { useAdminPage } from './AdminLayout'
 import { IconArrowLeft } from '../../components/ui/Icons'
+import PrintMeasures, { type Profile } from '../../components/admin/PrintMeasures'
 import StudioPhotos from '../../components/admin/StudioPhotos'
 import ProductColors, { type AdminVariant } from '../../components/admin/ProductColors'
 import { adminError } from '../../lib/adminError'
@@ -118,7 +119,7 @@ export default function ProductEdit() {
     queryKey: ['admin', 'product', id],
     queryFn: () =>
       api.get<{
-        product: Product & { active: boolean; sortOrder: number }
+        product: Product & { active: boolean; sortOrder: number; production: Profile }
         variants: AdminVariant[]
         colors: ColorGroup[]
       }>('/admin/products/' + id),
@@ -515,6 +516,16 @@ export default function ProductEdit() {
 
       {!isNew && query.data?.product.customization.enabled && (query.data.colors.length ?? 0) > 0 && (
         <StudioPhotos product={query.data.product} colors={query.data.colors} isHy={isHy} />
+      )}
+
+      {!isNew && query.data?.product.customization.enabled && (
+        <PrintMeasures
+          key={query.data.product.id + query.data.product.production.version}
+          productId={query.data.product.id}
+          slug={query.data.product.slug}
+          saved={query.data.product.production}
+          sizes={[...new Set(query.data.variants.map((v) => v.size))]}
+        />
       )}
 
       {!isNew && (query.data?.variants.length ?? 0) > 0 && (

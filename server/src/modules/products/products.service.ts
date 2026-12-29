@@ -131,6 +131,8 @@ export function serializeProduct(product: IProduct & { _id: Types.ObjectId }) {
       dpi: product.customization?.dpi ?? 300,
       printAreas: plainAreas,
       pricingRules: product.customization?.pricingRules,
+      /** The garment has separate side pieces that can carry their own print. */
+      sidePanels: Boolean(product.production?.sidePanels),
     },
     featured: product.featured,
     bestseller: product.bestseller,

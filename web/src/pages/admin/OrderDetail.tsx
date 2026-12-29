@@ -13,6 +13,7 @@ import type { ExportJobView, OrderStatus } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import { StatusPill, statusLabel } from '../../components/account/OrderStatus'
 import FileChecks from '../../components/admin/FileChecks'
+import PrintCenter from '../../components/admin/PrintCenter'
 import PrintSheet from '../../components/admin/PrintSheet'
 import { confirmDialog } from '../../store/confirm'
 import { useAdminPage } from './AdminLayout'
@@ -299,11 +300,13 @@ export default function OrderDetail() {
         </div>
       </section>
 
-      {/* ---------------------------- Production files ------------------------ */}
+      {items.some((item) => item.design) && <PrintCenter orderId={order.id} />}
+
+      {/* Whole-side files of orders from before the print centre. */}
       {exports.length > 0 && (
         <section className="chart-card">
           <div className="chart-card__head">
-            <h2 className="chart-card__title">{isHy ? 'Տպագրական ֆայլեր' : 'Production files'}</h2>
+            <h2 className="chart-card__title">{isHy ? 'Հին ձևի ֆայլեր (ամբողջ կողմը մեկ ֆայլով)' : 'Old files (a whole side in one)'}</h2>
             <span className="meta">
               {exports.filter((job) => job.status === 'COMPLETED').length} / {exports.length} {isHy ? 'Պատրաստ' : 'Ready'}
             </span>

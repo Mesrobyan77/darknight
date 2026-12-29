@@ -6,6 +6,8 @@ import { BRAND } from './config/brand.js'
 import { createLogger } from './lib/logger.js'
 import { closePublicAccounts, ensureAdminAccess, startKeepAwake, stopKeepAwake, addGarments, addGarmentColours, addNewPages, renameShop, replacePictures, syncStudioBases } from './startup.js'
 import { startExportWorker, stopExportWorker } from './jobs/exportWorker.js'
+import { releaseStuckPackages } from './exports/package.js'
+
 
 const log = createLogger('server')
 
@@ -22,6 +24,7 @@ async function main() {
   })
 
   startExportWorker()
+  void releaseStuckPackages().catch((err) => log.error('half made print packages not released', err))
   startKeepAwake()
   // None of these may stop the shop from opening.
   void ensureAdminAccess()

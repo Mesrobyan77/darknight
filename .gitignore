@@ -20,3 +20,6 @@ server/src/**/*.js
 
 test-results/
 playwright-report/
+
+# Files of the print test, made on this computer
+HAGNEM-PRODUCTION-REPORT/

@@ -17,6 +17,9 @@ export interface SceneContext {
 
 type FabricObject = fabric.FabricObject & { dnId?: string; dnType?: DesignObject['type'] }
 
+/** Pieces whose side handles are always there. */
+export const stretches = (object: DesignObject) => object.type === 'text' || object.type === 'shape'
+
 /** Applies shared placement to a freshly built Fabric object. */
 function place(target: FabricObject, object: DesignObject, ctx: SceneContext): void {
   const productionWidth = object.width * object.scaleX
@@ -55,7 +58,7 @@ function place(target: FabricObject, object: DesignObject, ctx: SceneContext): v
 }
 
 /** Handle styling, shared by every object so selection feels like one tool. */
-export function styleControls(target: fabric.FabricObject): void {
+export function styleControls(target: fabric.FabricObject, stretch: boolean): void {
   target.set({
     borderColor: '#0e0f0c',
     cornerColor: '#ffffff',
@@ -69,7 +72,9 @@ export function styleControls(target: fabric.FabricObject): void {
     padding: 2,
     rotatingPointOffset: 28,
   })
-  target.setControlsVisibility({ mt: false, mb: false, ml: true, mr: true })
+  // Words are re-wrapped by the side handles. A picture would only be pulled out of shape by them,
+  // so there they come out when the customer unlocks its proportions.
+  target.setControlsVisibility({ mt: false, mb: false, ml: stretch, mr: stretch })
 }
 
 /** Text drawn before its face arrives is measured in another one, and Fabric remembers that. */
@@ -134,7 +139,7 @@ export async function buildFabricObject(
 
   if (!target) return null
   place(target, object, ctx)
-  styleControls(target)
+  styleControls(target, stretches(object))
   return target
 }
 

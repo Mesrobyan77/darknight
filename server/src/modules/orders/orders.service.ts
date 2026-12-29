@@ -5,12 +5,12 @@ import { createLogger } from '../../lib/logger.js'
 import { createTrackingToken } from '../../lib/tokens.js'
 import { Cart } from '../../models/Cart.js'
 import { Design } from '../../models/Design.js'
-import { ExportJob } from '../../models/ExportJob.js'
 import { Order } from '../../models/Order.js'
 import { OrderItem } from '../../models/OrderItem.js'
 import { OrderStatusHistory } from '../../models/OrderStatusHistory.js'
 import { Payment } from '../../models/Payment.js'
 import { ProductionJob } from '../../models/ProductionJob.js'
+import { recordCheck } from '../../exports/recordCheck.js'
 import { Product, type IProduct } from '../../models/Product.js'
 import { ProductVariant, type IProductVariant } from '../../models/ProductVariant.js'
 import { Shipment } from '../../models/Shipment.js'
@@ -30,8 +30,6 @@ import type { GarmentSide } from '../../types/enums.js'
 
 const log = createLogger('orders')
 
-/** Production files generated for every printed side of every customised line. */
-const PRODUCTION_FORMATS = ['PNG', 'SVG', 'PDF', 'AI'] as const
 
 export async function createOrder(input: CheckoutInput, req: Requester) {
   // Asked before anything is written: an order must not hold stock for a payment that cannot start.
@@ -154,7 +152,6 @@ export async function createOrder(input: CheckoutInput, req: Requester) {
       releaseStock(reservations, order._id),
       OrderItem.deleteMany({ orderId: order._id }),
       ProductionJob.deleteMany({ orderId: order._id }),
-      ExportJob.deleteMany({ orderId: order._id }),
       Order.deleteOne({ _id: order._id }),
       giveBack(),
     ])
@@ -184,7 +181,7 @@ type PricedLine = {
 }
 
 /**
- * Writes order lines, freezes each design, and queues the production and export work.
+ * Writes order lines, freezes each design, and queues the production work.
  * Every step here is derived from server state.
  */
 async function buildOrderContents(
@@ -272,23 +269,8 @@ async function buildOrderContents(
       })),
     })
 
-    await ExportJob.insertMany(
-      sides.flatMap((side) =>
-        PRODUCTION_FORMATS.map((format) => ({
-          designId: designSnapshot.sourceDesignId,
-          orderId: order._id,
-          orderItemId: item._id,
-          requestedFormat: format,
-          side,
-          status: 'QUEUED',
-          dpi: designSnapshot.dpi,
-          widthPx: designSnapshot.printAreas[side]?.widthPx,
-          heightPx: designSnapshot.printAreas[side]?.heightPx,
-          widthMm: designSnapshot.printAreas[side]?.widthMm,
-          heightMm: designSnapshot.printAreas[side]?.heightMm,
-        })),
-      ),
-    )
+    // The files themselves are made when the shop asks for them; the board says now whether they can be.
+    void recordCheck(item._id)
   }
 
   await OrderStatusHistory.create({

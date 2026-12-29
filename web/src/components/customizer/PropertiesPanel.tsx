@@ -1,9 +1,11 @@
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
-import { assessPrintQuality, type DesignObject, type TextDesignObject } from '../../lib/design'
+import { regionsHere } from '../../lib/place'
+import { assessPrintQuality, type DesignObject, type PlacedRegion, type TextDesignObject } from '../../lib/design'
 import type { FontEntry } from '../../lib/types'
 import { ARMENIAN } from './TextPanel'
 import {
@@ -12,6 +14,8 @@ import {
   IconCopy,
   IconFlipH,
   IconFlipV,
+  IconLock,
+  IconUnlock,
   IconTrash,
 } from '../ui/Icons'
 
@@ -33,6 +37,13 @@ const ALIGN_LABEL = {
   center: ['Մեջտեղ', 'Centre'],
   right: ['Աջ', 'Right'],
 } as const
+
+const PART: Record<PlacedRegion, [string, string]> = {
+  LEFT_SLEEVE: ['Ձախ թև', 'Left sleeve'],
+  RIGHT_SLEEVE: ['Աջ թև', 'Right sleeve'],
+  LEFT_SIDE: ['Ձախ կողք', 'Left side'],
+  RIGHT_SIDE: ['Աջ կողք', 'Right side'],
+}
 
 function AlignGlyph({ align }: { align: 'left' | 'center' | 'right' }) {
   const x = align === 'left' ? 2 : align === 'center' ? 5 : 8
@@ -59,6 +70,10 @@ export default function PropertiesPanel() {
   const remove = useEditorStore((s) => s.removeObject)
   const duplicate = useEditorStore((s) => s.duplicateObject)
   const center = useEditorStore((s) => s.centerObject)
+  const garmentUrl = useEditorStore((s) => s.mockupUrl())
+  const sidePanels = useEditorStore((s) => Boolean(s.product?.customization?.sidePanels))
+  const freed = useEditorStore((s) => s.freed !== null && s.freed === s.selectedId)
+  const { setFreed, placeOn, onBothSleeves, unpair } = useEditorStore.getState()
 
   const fonts = useQuery({
     queryKey: ['fonts'],
@@ -181,6 +196,38 @@ export default function PropertiesPanel() {
               </button>
             </>
           )}
+        </div>
+      )}
+
+      {/* -------------------------------- Place ------------------------------- */}
+      {!selected.id.endsWith('-wrap') && regionsHere(garmentUrl, sidePanels).length > 0 && (
+        <div className="field" data-testid="place-on">
+          <span className="field__label">{isHy ? 'Որտե՞ղ դնել' : 'Where to put it'}</span>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="chip" aria-pressed={!selected.region} onClick={() => selected.region && placeOn(selected.id, null)}>
+              {isHy ? 'Մեջտեղում' : 'Middle'}
+            </button>
+            {regionsHere(garmentUrl, sidePanels).map((part) => (
+              <button key={part} type="button" className="chip" data-testid={'place-' + part} aria-pressed={selected.region === part} onClick={() => selected.region !== part && placeOn(selected.id, part)}>
+                {PART[part][isHy ? 0 : 1]}
+              </button>
+            ))}
+          </div>
+          {selected.region && (
+            <span className="field__hint">{isHy ? 'Ձախն ու աջը հագնողինն են։ Ինչ թևի հետև է անցնում, նույնպես կտպվի։' : "Left and right are the wearer's. What goes round out of sight is printed too."}</span>
+          )}
+          {selected.region?.endsWith('SLEEVE') &&
+            (selected.pair ? (
+              <button type="button" className="btn btn--ghost btn--sm w-fit" data-testid="sleeves-apart" onClick={() => unpair(selected.id)}>
+                <IconUnlock size={15} />
+                {isHy ? 'Թևերը փոխել առանձին' : 'Change the sleeves separately'}
+              </button>
+            ) : (
+              <button type="button" className="btn btn--ghost btn--sm w-fit" data-testid="sleeves-both" onClick={() => onBothSleeves(selected.id)}>
+                <IconCopy size={15} />
+                {isHy ? 'Նույնը դնել մյուս թևին' : 'Put the same on the other sleeve'}
+              </button>
+            ))}
         </div>
       )}
 
@@ -341,6 +388,45 @@ export default function PropertiesPanel() {
         />
       )}
 
+      {selected.type !== 'text' && (
+        <div className="field" data-testid="size-cm">
+          <span className="field__label">{isHy ? 'Չափը (սմ)' : 'Size (cm)'}</span>
+          <div className="prop-size">
+            {(['width', 'height'] as const).map((edge) => {
+              const now = edge === 'width' ? width : height
+              const perCm = (10 * printArea.widthPx) / printArea.widthMm
+              return (
+                <CmField
+                  key={edge}
+                  label={edge === 'width' ? (isHy ? 'Լայնք' : 'Width') : isHy ? 'Բարձրություն' : 'Height'}
+                  value={now / perCm}
+                  onCommit={commit}
+                  onChange={(cm) => {
+                    const ratio = (cm * perCm) / now
+                    const [kx, ky] = freed ? (edge === 'width' ? [ratio, 1] : [1, ratio]) : [ratio, ratio]
+                    set({ scaleX: selected.scaleX * kx, scaleY: selected.scaleY * ky, x: selected.x - (width * kx - width) / 2, y: selected.y - (height * ky - height) / 2 })
+                  }}
+                />
+              )
+            })}
+            {selected.type !== 'shape' && (
+              <button
+                type="button"
+                className="btn btn--ghost btn--sm"
+                data-testid="proportions"
+                aria-pressed={!freed}
+                aria-label={isHy ? 'Պահել համամասնությունը' : 'Keep the proportions'}
+                title={isHy ? 'Պահել համամասնությունը' : 'Keep the proportions'}
+                onClick={() => setFreed(freed ? null : selected.id)}
+              >
+                {freed ? <IconUnlock size={15} /> : <IconLock size={15} />}
+              </button>
+            )}
+          </div>
+          {freed && <span className="field__hint">{isHy ? 'Հիմա նկարը կարող է ձգվել։' : 'The picture can now be stretched.'}</span>}
+        </div>
+      )}
+
       {/* Rarely needed, so it stays out of the way until asked for. */}
       <details className="prop-more">
         <summary>{isHy ? 'Ավելի շատ գործիքներ (պարտադիր չէ)' : 'More options'}</summary>
@@ -448,6 +534,32 @@ function Slider({
         aria-label={label}
       />
     </div>
+  )
+}
+
+/** Takes effect when the number is finished, so typing "30" does not pass through 3 cm. */
+function CmField({ label, value, onChange, onCommit }: { label: string; value: number; onChange: (cm: number) => void; onCommit: () => void }) {
+  const [typed, setTyped] = useState<string | null>(null)
+  const done = () => {
+    const cm = Number((typed ?? '').replace(',', '.'))
+    if (typed !== null && cm >= 0.5 && cm <= 200 && Math.abs(cm - value) > 0.004) {
+      onCommit()
+      onChange(cm)
+    }
+    setTyped(null)
+  }
+  return (
+    <label className="field">
+      <span className="field__label">{label}</span>
+      <input
+        className="input numeric"
+        inputMode="decimal"
+        value={typed ?? String(Math.round(value * 10) / 10)}
+        onChange={(e) => setTyped(e.target.value)}
+        onBlur={done}
+        onKeyDown={(e) => e.key === 'Enter' && done()}
+      />
+    </label>
   )
 }
 

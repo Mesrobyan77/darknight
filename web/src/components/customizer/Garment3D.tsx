@@ -276,7 +276,8 @@ function build(holder: HTMLElement): Scene {
   }
 }
 
-export default function Garment3D() {
+/** `pictures` shows an ordered garment, already drawn; without it the studio's own design is shown. */
+export default function Garment3D({ pictures }: { pictures?: Record<SideKey, { garmentUrl: string; src: string }> }) {
   const { isHy } = useI18n()
   const holder = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene | null>(null)
@@ -285,8 +286,10 @@ export default function Garment3D() {
   const root = useRef<HTMLDivElement>(null)
 
   const objects = useEditorStore((s) => s.objects)
-  const frontUrl = useEditorStore((s) => s.mockupUrl('FRONT'))
-  const backUrl = useEditorStore((s) => s.mockupUrl('BACK'))
+  const studioFront = useEditorStore((s) => s.mockupUrl('FRONT'))
+  const studioBack = useEditorStore((s) => s.mockupUrl('BACK'))
+  const frontUrl = pictures?.FRONT.garmentUrl ?? studioFront
+  const backUrl = pictures?.BACK.garmentUrl ?? studioBack
   const frontArea = useEditorStore((s) => s.printArea('FRONT'))
   const backArea = useEditorStore((s) => s.printArea('BACK'))
 
@@ -305,11 +308,12 @@ export default function Garment3D() {
   // Each face on its own, so moving a piece on the front does not repaint the back.
   const useFace = (side: SideKey, url: string | undefined, area: typeof frontArea) => {
     const list = objects[side]
+    const src = pictures?.[side].src
     useEffect(() => {
-      if (!url || !area) return
+      if (!url || !(src || area)) return
       let gone = false
       const timer = window.setTimeout(async () => {
-        const png = await renderPreview({ garmentUrl: url, objects: list, printArea: area, width: TEXTURE })
+        const png = src ?? (await renderPreview({ garmentUrl: url, objects: list, printArea: area!, width: TEXTURE }))
         if (!png || gone) return
         const { cloth, shape } = await cutOut(await load(png), url, frontUrl ?? url, side === 'BACK')
         if (gone) return
@@ -320,7 +324,7 @@ export default function Garment3D() {
         gone = true
         window.clearTimeout(timer)
       }
-    }, [side, url, area, list, frontUrl])
+    }, [side, url, area, list, frontUrl, src])
   }
   useFace('FRONT', frontUrl, frontArea)
   useFace('BACK', backUrl, backArea)

@@ -23,6 +23,8 @@ interface ProductionRow {
   filesTotal: number
   filesReady: number
   filesFailed: number
+  printStatus?: 'GREEN' | 'YELLOW' | 'RED'
+  printFiles?: number
   createdAt: string
 }
 
@@ -52,8 +54,8 @@ export default function Production() {
     <>
       <p className="meta">
         {isHy
-          ? 'Յուրաքանչյուր քարտ մեկ պատվերի տող է։ Ֆայլերի սանդղակը ցույց է տալիս, թե որքանն է պատրաստ տպագրության։'
-          : 'Each card is one order line. The meter shows how much of it is ready to print.'}
+          ? 'Յուրաքանչյուր քարտ մեկ պատվերի տող է։ Նշանը ցույց է տալիս՝ քանի նկար կա և կարելի՞ է տպել։'
+          : 'Each card is one order line. The mark says how many prints there are and whether they can be printed.'}
       </p>
 
       <div className="board">
@@ -97,7 +99,13 @@ export default function Production() {
                         </span>
                       ))}
 
-                      <span className="job__files">
+                      {job.printStatus && (
+                        <span className={'badge w-fit badge--' + { GREEN: 'ok', YELLOW: 'warn', RED: 'danger' }[job.printStatus]}>
+                          {job.printFiles} {isHy ? 'նկար' : 'prints'} · {isHy ? { GREEN: 'պատրաստ է', YELLOW: 'ստուգել', RED: 'սխալ կա' }[job.printStatus] : { GREEN: 'ready', YELLOW: 'check', RED: 'errors' }[job.printStatus]}
+                        </span>
+                      )}
+
+                      {job.filesTotal > 0 && <span className="job__files">
                         {job.filesFailed > 0 ? (
                           <IconAlert size={12} />
                         ) : ready ? (
@@ -112,7 +120,7 @@ export default function Production() {
                           />
                         </span>
                         {job.filesReady}/{job.filesTotal}
-                      </span>
+                      </span>}
                     </Link>
                   )
                 })}

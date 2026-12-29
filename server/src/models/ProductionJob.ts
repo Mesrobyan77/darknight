@@ -1,5 +1,6 @@
 import { Schema, model, type Types } from 'mongoose'
 import { PRODUCTION_STAGES, type ProductionStage } from '../types/enums.js'
+import type { PrintStatus } from '../types/production.js'
 
 /**
  * The shop-floor view of one order line: what must be printed, on which garment, with
@@ -19,9 +20,12 @@ export interface IProductionJob {
     widthMm: number
     heightMm: number
     dpi: number
-    /** True once every required export for this side has completed and validated. */
+    /** Nothing stands in the way of making this side's files. */
     filesReady: boolean
   }>
+  /** What the check of the print files found, and how many prints there are. Orders from before it have neither. */
+  printStatus?: PrintStatus
+  printFiles?: number
   assignedTo?: Types.ObjectId
   notes: Array<{ at: Date; authorId?: Types.ObjectId; authorLabel: string; text: string }>
   startedAt?: Date
@@ -60,6 +64,8 @@ const productionJobSchema = new Schema<IProductionJob>(
       ],
       default: [],
     },
+    printStatus: String,
+    printFiles: Number,
     assignedTo: { type: Schema.Types.ObjectId, ref: 'User' },
     notes: {
       type: [

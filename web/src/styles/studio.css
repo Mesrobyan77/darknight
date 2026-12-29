@@ -1151,3 +1151,10 @@
   .studio__canvas[data-mode='split'] .three { left: 50%; }
   .studio__canvas[data-mode='split'] .wrap-notice { left: 25%; bottom: 64px; }
 }
+
+.prop-size {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: end;
+  gap: var(--space-2);
+}

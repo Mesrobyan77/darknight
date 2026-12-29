@@ -95,6 +95,7 @@ export interface Product {
     dpi: number
     printAreas: Partial<Record<GarmentSide, PrintAreaSpec>>
     pricingRules?: { frontPrint: number; backPrint: number; premiumPrint: number; minimumDpi: number }
+    sidePanels?: boolean
   }
   featured: boolean
   bestseller: boolean
