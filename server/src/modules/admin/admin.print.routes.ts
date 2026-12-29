@@ -56,7 +56,7 @@ adminPrintRouter.get(
         colorHex: item.snapshot.colorHex, size: item.snapshot.size, quantity: item.quantity, enhanced: (item.production?.enhanced ?? []).map(({ storageKey: _, ...e }) => e), report: withoutPlans(report),
       })
     }
-    const packages = await ProductionPackage.find({ orderId: order._id }).select('-files').sort({ version: -1 }).limit(20).lean()
+    const packages = await ProductionPackage.find({ orderId: order._id }).select('-files.path -files.sha256').sort({ version: -1 }).limit(20).lean()
     res.set('Cache-Control', 'no-store')
     res.json({ orderNumber: order.orderNumber, items: out, packages: packages.map((p) => packageView(p as IProductionPackage)) })
   }),

@@ -98,6 +98,7 @@ test('art on the front and on both sleeves leaves as separate files of their tru
   await admin.getByTestId('confirm-ok').click()
   await expect(centre.getByTestId('print-status').first()).toHaveAttribute('data-status', 'GREEN')
   const [ready] = await Promise.all([admin.waitForEvent('download', { timeout: 60_000 }), centre.getByTestId('package-make').click()])
+  await expect(centre.getByTestId('package-row').first()).toContainText(/ · [1-9]\d* (files|ֆայլ)/)
   expect(ready.suggestedFilename()).toBe(number + '-PRODUCTION.zip')
   await admin.close()
   expect(problems).toEqual([])
