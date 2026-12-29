@@ -155,27 +155,29 @@ function newTemplate(): Template {
 function TemplateParts({ template, onChange, T, isHy }: { template: Template; onChange: (parts: Part[]) => void; T: (hy: string, en: string) => string; isHy: boolean }) {
   const { parts } = template
   const set = (i: number, patch: Partial<Part>) => onChange(parts.map((p, j) => (j === i ? ({ ...p, ...patch } as Part) : p)))
-  const size = (p: Part) => Math.round(('art' in p ? p.width : p.fit) * 100)
+  const size = (p: Part) => Math.round(('text' in p ? p.fit : p.width) * 100)
 
   return (
     <div className="grid gap-3">
       {parts.map((p, i) => (
         <div key={i} className="template-part">
           <label className="field">
-            <span className="field__label">{'art' in p ? T('Նկար', 'Drawing') : T('Բառ', 'Word')}</span>
+            <span className="field__label">{'text' in p ? T('Բառ', 'Word') : T('Նկար', 'Drawing')}</span>
             {'art' in p ? (
               <select className="select" value={p.art} onChange={(e) => set(i, { art: e.target.value })}>
                 {ART.map((a) => (
                   <option key={a.id} value={a.id}>{isHy ? a.hy : a.en}</option>
                 ))}
               </select>
+            ) : 'image' in p ? (
+              <img src={p.image} alt="" width={64} height={64} style={{ objectFit: 'contain' }} />
             ) : (
               <input className="input" maxLength={40} value={p.text} onChange={(e) => set(i, { text: e.target.value })} />
             )}
           </label>
           <label className="field">
             <span className="field__label">{T('Չափ', 'Size')} {size(p)}%</span>
-            <input type="range" min={10} max={100} value={size(p)} onChange={(e) => set(i, 'art' in p ? { width: Number(e.target.value) / 100 } : { fit: Number(e.target.value) / 100 })} />
+            <input type="range" min={10} max={'image' in p ? 250 : 100} value={size(p)} onChange={(e) => set(i, 'text' in p ? { fit: Number(e.target.value) / 100 } : { width: Number(e.target.value) / 100 })} />
           </label>
           <label className="field">
             <span className="field__label">{T('Վերև – ներքև', 'Up – down')}</span>

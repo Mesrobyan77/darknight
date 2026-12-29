@@ -3,6 +3,7 @@ import * as fabric from 'fabric'
 import type { DesignObject } from '../../lib/design'
 import { createId } from '../../lib/design'
 import type { HomeSpot } from '../../lib/garments'
+import { uploadFile } from '../../lib/api'
 import { ART, type Art, type Template } from '../../lib/art'
 
 export * from '../../lib/art'
@@ -33,6 +34,22 @@ export async function templateObjects(template: Template, home: HomeSpot, ink: s
     if ('art' in part) {
       const art = ART.find((a) => a.id === part.art)
       if (art) objects.push(artObject(art, home, ink, part.width, part.x ?? 0, part.y))
+      continue
+    }
+    if ('image' in part) {
+      const file = await (await fetch(part.image)).blob()
+      const { asset } = await uploadFile<{ asset: { id: string; width: number; height: number; url: string; previewUrl?: string } }>(
+        '/uploads/design-assets',
+        new File([file], part.image.split('/').pop()!, { type: file.type }),
+      )
+      const width = home.widthPx * part.width
+      const height = (width * asset.height) / asset.width
+      objects.push({
+        id: createId(), type: 'image', name: template.hy, assetId: asset.id, src: asset.previewUrl ?? asset.url,
+        naturalWidth: asset.width, naturalHeight: asset.height,
+        x: home.cx + (part.x ?? 0) * home.widthPx - width / 2, y: home.cy + part.y * home.widthPx - height / 2,
+        width, height, scaleX: 1, scaleY: 1, rotation: 0, opacity: 1, zIndex: 0,
+      } as DesignObject)
       continue
     }
     const family = part.font ?? ARMENIAN_DISPLAY

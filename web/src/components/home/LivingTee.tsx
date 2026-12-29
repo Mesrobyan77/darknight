@@ -97,6 +97,14 @@ async function drawPrint(template: Template, picture?: string): Promise<HTMLCanv
       c.scale(part.width, part.width)
       c.fill(new Path2D(d))
       c.restore()
+    } else if ('image' in part) {
+      const art = new Image()
+      art.src = part.image
+      await art.decode().catch(() => undefined)
+      if (!art.naturalWidth) continue
+      const fit = 100 / Math.max(art.naturalWidth, art.naturalHeight)
+      const [w, h] = [art.naturalWidth * fit, art.naturalHeight * fit]
+      c.drawImage(art, -w / 2, -h / 2, w, h)
     } else {
       const size = Math.min((part.max ?? 0.26) * 100, (part.fit * 100) / (part.text.length * (part.font ? 0.48 : 0.76)))
       const face = part.font ? '"' + part.font + '"' : FACE

@@ -68,6 +68,7 @@ export const contentSchema = z.object({
           .array(
             z.union([
               z.object({ text: text(40), fit: z.number().min(0.1).max(1), max: z.number().min(0.05).max(1).optional(), y: z.number().min(-1).max(1), font: text(60).optional() }),
+              z.object({ image: z.string().trim().max(200).regex(/^\/photos\/[a-z0-9\/-]+\.(png|webp|jpg)$/), width: z.number().min(0.05).max(2.5), x: z.number().min(-1).max(1).optional(), y: z.number().min(-1).max(1) }),
               z.object({ art: text(40), width: z.number().min(0.05).max(1), x: z.number().min(-1).max(1).optional(), y: z.number().min(-1).max(1) }),
             ]),
           )

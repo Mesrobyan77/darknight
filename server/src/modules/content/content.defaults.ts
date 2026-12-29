@@ -36,6 +36,7 @@ export type SectionId = (typeof SECTION_IDS)[number]
 export type TemplatePart =
   | { text: string; fit: number; max?: number; y: number; font?: string }
   | { art: string; width: number; x?: number; y: number }
+  | { image: string; width: number; x?: number; y: number }
 
 const l = (hy: string, en: string): L => ({ hy, en })
 const item = (product: string, color: string, template: string, side: CollectionItem['side'] = 'FRONT'): CollectionItem => ({ product, color, template, side })

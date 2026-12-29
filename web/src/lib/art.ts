@@ -66,6 +66,8 @@ export const ART: Art[] = [
 export type Part =
   | { text: string; /** Share of the chest width the line fills. */ fit: number; max?: number; y: number; font?: string }
   | { art: string; width: number; x?: number; y: number }
+  /** A coloured picture the site ships with; it is uploaded as the customer's own when picked. */
+  | { image: string; width: number; x?: number; y: number }
 
 export interface Template {
   id: string
@@ -78,6 +80,8 @@ export interface Template {
 
 /** Ready layouts. Every word stays editable: tap it on the garment and type your own. */
 export const TEMPLATES: Template[] = [
+  { id: 'nran-front', hy: 'Նռան ճյուղ (դիմաց)', en: 'Pomegranate branch (front)', parts: [{ image: '/photos/designs/nran-front.png', width: 1.87, x: -0.07, y: 0.43 }] },
+  { id: 'nran-back', hy: 'Նռան ճյուղ (հետև)', en: 'Pomegranate branch (back)', parts: [{ image: '/photos/designs/nran-back.png', width: 1.98, y: 0.51 }] },
   { id: 'ararat', hy: 'Արարատ', en: 'Ararat', parts: [{ art: 'ararat', width: 0.85, y: -0.12 }, { text: 'ԱՐԱՐԱՏ', fit: 0.85, y: 0.36 }] },
   { id: 'cat', hy: 'Կատու', en: 'Cat', parts: [{ art: 'cat', width: 0.7, y: -0.12 }, { text: 'ՉԵՄ ՈՒԶՈՒՄ', fit: 0.85, y: 0.42 }] },
   { id: 'nur', hy: 'Նուռ', en: 'Pomegranate', parts: [{ art: 'nur', width: 0.75, y: 0 }] },

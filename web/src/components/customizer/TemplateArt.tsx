@@ -9,6 +9,9 @@ export default function TemplateArt({ template }: { template: Template }) {
           <g key={i} transform={`translate(${-50 * part.width} ${part.y * 100 - 50 * part.width}) scale(${part.width})`}>
             <path d={ART.find((a) => a.id === part.art)?.d} />
           </g>
+        ) : 'image' in part ? (
+          // its place on the garment is not its place in the small card: here it just fills the card
+          <image key={i} href={part.image} x={-55} y={-55} width={110} height={110} />
         ) : (
           <text
             key={i}

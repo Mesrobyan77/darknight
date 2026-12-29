@@ -92,7 +92,7 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 | Picture carried from home to the studio | `web/src/lib/handoff.ts` |
 | Studio | `web/src/pages/Studio.tsx`, `web/src/components/customizer/`, state in `web/src/store/editor.ts` |
 | Art that runs off the front and carries on at the back | `web/src/lib/wrap.ts`, `WrapNotice.tsx` |
-| Drawings and ready designs | `web/src/lib/art.ts`, `web/src/lib/drawings.ts` (ready designs can also be added in the admin) |
+| Drawings and ready designs | `web/src/lib/art.ts`, `web/src/lib/drawings.ts` (ready designs can also be added in the admin). A ready design may hold a picture from `web/public/photos/designs` (the pomegranate branch); it is uploaded as the customer's own when picked |
 | Site texts, sections, menus | Admin → Content; defaults in `server/src/modules/content/content.defaults.ts` |
 | Collections page: ready designs on chosen garments, by theme; and the washing advice (`/p/washing`) | `web/src/pages/Collections.tsx`, `DesignedGarment.tsx`; edited in Admin → Content (`CollectionsEditor.tsx`), defaults in `content.defaults.ts`. `addNewPages` in `startup.ts` added both once to a menu and pages saved earlier |
 | Prices | `server/src/services/pricing.service.ts` (the server decides, the browser only shows) |
@@ -112,7 +112,7 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 
 - A picture's id proves nothing: whatever takes an asset id from the browser goes through `assertCanUseAssets` (`modules/uploads/assetAccess.ts`). Guest uploads carry `guestToken`; ones made before that was added open only for those who already have them in a design.
 - Pictures are decoded one at a time (`lib/inTurn.ts`) and refused above `MAX_PIXELS` (`lib/image.ts`): the free server has 512 MB. Turning a sideways JPEG with `optimiseCoding` on took three times the memory; keep it off.
-- Request limits count the visitor from `CF-Connecting-IP` on Render (`middleware/rateLimit.ts`). Not confirmed live: after a deploy, check that a made-up value of that header does not reset the count.
+- Request limits count the visitor from `CF-Connecting-IP` on Render (`middleware/rateLimit.ts`). Checked live on 29 December 2026: a made-up value of that header did not start a new count.
 - On a live server `closePublicAccounts` (`startup.ts`) switches off `@darknight.am` accounts that still have the README password; an administrator only when another one has its own password.
 - Lists of products load their colours with `groupVariantsOf`, never one `groupVariants` per product.
 - Checkout empties the cart first and gives it back on failure; a status change claims the order first. Both are single database updates so that the same request sent twice at once cannot make two orders or move stock twice. Keep that order of steps.
