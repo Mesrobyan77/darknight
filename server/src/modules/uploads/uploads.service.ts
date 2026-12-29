@@ -4,6 +4,7 @@ import { analyzeRaster, toPrintable, makeEditorPreview, makeThumbnail } from '..
 import { extractSvgColors, readSvgDimensions, sanitizeSvg } from '../../lib/svg.js'
 import { storage } from '../../lib/storage/index.js'
 import { badRequest } from '../../lib/errors.js'
+import { inTurn } from '../../lib/inTurn.js'
 import { DesignAsset, type IDesignAsset } from '../../models/DesignAsset.js'
 import { safeFilename } from '../../middleware/upload.js'
 
@@ -42,6 +43,7 @@ export async function ingestArtwork(
   buffer: Buffer,
   originalName: string,
   ownerId: string | undefined,
+  guestToken?: string,
 ): Promise<UploadResult> {
   if (buffer.length === 0) throw badRequest('The uploaded file is empty.')
 
@@ -49,13 +51,19 @@ export async function ingestArtwork(
   const checksum = createHash('sha256').update(buffer).digest('hex')
 
   // Reuse an identical prior upload from the same owner instead of storing it twice.
-  const existing = await DesignAsset.findOne({ checksum, ownerId: ownerId ?? null }).lean()
+  const guest = ownerId ? undefined : guestToken
+  const existing = await DesignAsset.findOne(
+    ownerId ? { checksum, ownerId } : { checksum, ownerId: null, guestToken: guest },
+  ).lean()
   if (existing) return { asset: publicAsset(existing), deduplicated: true }
 
   const looksLikeSvg = /^\s*(<\?xml|<svg|<!DOCTYPE svg)/i.test(buffer.subarray(0, 512).toString('utf8'))
 
-  if (looksLikeSvg) return { asset: await ingestVector(buffer, filename, ownerId, checksum), deduplicated: false }
-  return { asset: await ingestRaster(buffer, filename, ownerId), deduplicated: false }
+  const result = await (looksLikeSvg
+    ? ingestVector(buffer, filename, ownerId, checksum)
+    : ingestRaster(buffer, filename, ownerId))
+  if (guest) await DesignAsset.updateOne({ _id: result.id }, { $set: { guestToken: guest } })
+  return { asset: result, deduplicated: false }
 }
 
 async function ingestVector(
@@ -95,10 +103,14 @@ async function ingestRaster(
   filename: string,
   ownerId: string | undefined,
 ): Promise<UploadResult['asset']> {
-  // The original is checked first, and its checksum is kept so the same file is recognised again.
-  const { checksum } = await analyzeRaster(original)
-  const { buffer } = await toPrintable(original, true)
-  const analysis = await analyzeRaster(buffer)
+  // Only the decoding waits its turn: sending the files away must not hold up other customers.
+  const { checksum, buffer, analysis, thumb, preview } = await inTurn(async () => {
+    // The original is checked first, and its checksum is kept so the same file is recognised again.
+    const { checksum } = await analyzeRaster(original)
+    const { buffer } = await toPrintable(original, true)
+    const analysis = await analyzeRaster(buffer)
+    return { checksum, buffer, analysis, thumb: await makeThumbnail(buffer), preview: await makeEditorPreview(buffer) }
+  })
   const ext = analysis.format === 'jpeg' ? '.jpg' : `.${analysis.format}`
 
   const key = keyFor(ownerId, ext)
@@ -106,8 +118,6 @@ async function ingestRaster(
   const previewKey = keyFor(ownerId, '.webp', '-preview')
   // When the picture had to be turned upright, the untouched file is kept beside it.
   const originalKey = buffer === original ? undefined : keyFor(ownerId, ext, '-original')
-
-  const [thumb, preview] = await Promise.all([makeThumbnail(buffer), makeEditorPreview(buffer)])
 
   await Promise.all([
     originalKey ? storage().put(originalKey, original, { contentType: analysis.mime, visibility: 'private' }) : null,

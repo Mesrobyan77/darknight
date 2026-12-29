@@ -6,7 +6,7 @@ import { Product, type IProduct } from '../../models/Product.js'
 import { ProductVariant } from '../../models/ProductVariant.js'
 import { Category } from '../../models/Category.js'
 import { AUDIENCES, PRODUCT_TYPES, SIZES } from '../../types/enums.js'
-import { findProductBySlug, groupVariants, serializeProduct } from './products.service.js'
+import { findProductBySlug, groupVariants, groupVariantsOf, serializeProduct } from './products.service.js'
 import { exactRegex } from '../../lib/regex.js'
 import type { Types } from 'mongoose'
 
@@ -104,9 +104,8 @@ productsRouter.get(
       Product.countDocuments(filter),
     ])
 
-    const items = await Promise.all(
-      rows.map(async (p) => ({ ...serializeProduct(p), colors: await groupVariants(p._id) })),
-    )
+    const colors = await groupVariantsOf(rows.map((p) => p._id))
+    const items = rows.map((p, i) => ({ ...serializeProduct(p), colors: colors[i]! }))
 
     res.json({
       items,
@@ -167,9 +166,10 @@ productsRouter.get(
         .lean<Array<IProduct & { _id: Types.ObjectId }>>(),
     ])
 
+    const relatedColors = await groupVariantsOf(related.map((p) => p._id))
     res.json({
       product: { ...serializeProduct(product), colors },
-      related: await Promise.all(related.map(async (p) => ({ ...serializeProduct(p), colors: await groupVariants(p._id) }))),
+      related: related.map((p, i) => ({ ...serializeProduct(p), colors: relatedColors[i]! })),
     })
   }),
 )

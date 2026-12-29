@@ -1,11 +1,17 @@
 import { Router } from 'express'
 import { z } from 'zod'
+import { Types } from 'mongoose'
+import { inTurn } from '../../lib/inTurn.js'
 import { ah } from '../../lib/asyncHandler.js'
 import { badRequest, notFound } from '../../lib/errors.js'
 import { requirePermission } from '../../middleware/auth.js'
 import { query, validateBody, validateQuery } from '../../middleware/validate.js'
 import { ExportJob } from '../../models/ExportJob.js'
 import { OrderItem } from '../../models/OrderItem.js'
+import { Product } from '../../models/Product.js'
+import { ProductVariant } from '../../models/ProductVariant.js'
+import { sheetSide } from '../../exports/printSheet.js'
+import { printAreaFor } from '../designs/designs.service.js'
 import { ProductionJob } from '../../models/ProductionJob.js'
 import { exportEngine } from '../../exports/ExportEngine.js'
 import { PRODUCTION_STAGES } from '../../types/enums.js'
@@ -13,6 +19,7 @@ import { drainExportQueue } from '../../jobs/exportWorker.js'
 import { serializeExportJob } from './admin.orders.routes.js'
 
 export const adminProductionRouter = Router()
+
 
 const listSchema = z.object({
   stage: z.enum(PRODUCTION_STAGES).optional(),
@@ -73,6 +80,44 @@ adminProductionRouter.get(
   }),
 )
 
+/** What goes where on one ordered garment: the photograph to show it on and the artwork measured. */
+adminProductionRouter.get(
+  '/sheet/:itemId',
+  requirePermission('production:read'),
+  ah(async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.itemId)) throw notFound('Order line not found.')
+    const item = await OrderItem.findById(req.params.itemId).lean()
+    if (!item?.designSnapshot) throw notFound('The design of this order was not found.')
+
+    const snapshot = item.designSnapshot
+    const sides = await inTurn(async () => {
+      const product = await Product.findById(item.productId).lean()
+      const variant = await ProductVariant.findById(item.variantId).lean()
+      const read = <T>(map: unknown, key: string) =>
+        (map instanceof Map ? map.get(key) : (map as Record<string, T> | undefined)?.[key]) as T | undefined
+
+      const out = []
+      for (const side of ['FRONT', 'BACK'] as const) {
+        if (!snapshot.printConfiguration[side === 'FRONT' ? 'front' : 'back']) continue
+        const drawn = await sheetSide(snapshot, side)
+        if (!drawn) continue
+        const frozen = snapshot.printAreas[side]!
+        // Orders from before the box was frozen: today's place only if the box is still that size.
+        const now = product ? printAreaFor(product, side) : undefined
+        const same = now && now.widthMm === frozen.widthMm && now.heightMm === frozen.heightMm
+        out.push({
+          side,
+          ...drawn,
+          garmentUrl: frozen.garmentUrl ?? read<string>(variant?.mockups, side),
+          placement: frozen.placement ?? (same ? (read<typeof now.placement>(variant?.placements, side) ?? now.placement) : undefined),
+        })
+      }
+      return out
+    })
+    res.json({ sides })
+  }),
+)
+
 adminProductionRouter.get(
   '/:id',
   requirePermission('production:read'),
@@ -90,6 +135,7 @@ adminProductionRouter.get(
         id: String(job._id),
         orderNumber: job.orderNumber,
         orderId: String(job.orderId),
+        itemId: String(job.orderItemId),
         stage: job.stage,
         quantity: job.quantity,
         garment: job.garment,

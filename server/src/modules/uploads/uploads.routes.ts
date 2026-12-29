@@ -1,4 +1,5 @@
 import { Router } from 'express'
+import { isValidObjectId } from 'mongoose'
 import { ah } from '../../lib/asyncHandler.js'
 import { badRequest, forbidden, notFound } from '../../lib/errors.js'
 import { artworkUpload } from '../../middleware/upload.js'
@@ -6,6 +7,7 @@ import { uploadLimiter } from '../../middleware/rateLimit.js'
 import { storage } from '../../lib/storage/index.js'
 import { DesignAsset } from '../../models/DesignAsset.js'
 import { STAFF_ROLES } from '../../types/enums.js'
+import { assertCanUseAssets } from './assetAccess.js'
 import { ingestArtwork, publicAsset } from './uploads.service.js'
 import { extractSvgColors } from '../../lib/svg.js'
 
@@ -17,7 +19,7 @@ uploadsRouter.post(
   artworkUpload.single('file'),
   ah(async (req, res) => {
     if (!req.file) throw badRequest('No file was received. Choose a PNG, JPG, WEBP or SVG file.')
-    const result = await ingestArtwork(req.file.buffer, req.file.originalname, req.auth?.id)
+    const result = await ingestArtwork(req.file.buffer, req.file.originalname, req.auth?.id, req.guestToken)
     res.status(result.deduplicated ? 200 : 201).json(result)
   }),
 )
@@ -39,9 +41,9 @@ uploadsRouter.get(
 uploadsRouter.get(
   '/design-assets/:id/svg',
   ah(async (req, res) => {
-    const asset = await DesignAsset.findById(req.params.id).select('+svgMarkup ownerId kind isPublic').lean()
+    const asset = isValidObjectId(req.params.id) && (await DesignAsset.findById(req.params.id).select('+svgMarkup kind').lean())
     if (!asset || asset.kind !== 'VECTOR') throw notFound('Vector artwork not found.')
-    assertCanRead(req, asset)
+    await assertCanUseAssets(req, [req.params.id])
     res.json({ markup: asset.svgMarkup ?? '', colors: extractSvgColors(asset.svgMarkup ?? '') })
   }),
 )

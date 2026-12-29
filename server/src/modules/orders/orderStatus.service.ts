@@ -1,5 +1,5 @@
 import { Types } from 'mongoose'
-import { badRequest, notFound } from '../../lib/errors.js'
+import { badRequest, conflict, notFound } from '../../lib/errors.js'
 import { Order } from '../../models/Order.js'
 import { OrderItem } from '../../models/OrderItem.js'
 import { OrderStatusHistory } from '../../models/OrderStatusHistory.js'
@@ -58,6 +58,15 @@ export async function transitionOrder(
     label: i.snapshot.productName,
   }))
 
+  // Only the request that actually moves the order goes on: several at once must not return or
+  // deduct the same stock twice.
+  const moved = await Order.updateOne({ _id: order._id, status: previousStatus }, { $set: { status: newStatus } })
+  if (moved.modifiedCount !== 1) {
+    const now = await Order.findById(order._id).select('status').lean()
+    if (now?.status === newStatus) return
+    throw conflict('This order was just changed. Open it again.')
+  }
+
   if (newStatus === 'DELIVERED') {
     await deductStock(reservations, order._id)
     order.deliveredAt = new Date()
@@ -76,7 +85,6 @@ export async function transitionOrder(
     )
   }
 
-  order.status = newStatus
   await order.save()
 
   const stage = STAGE_FOR_STATUS[newStatus]

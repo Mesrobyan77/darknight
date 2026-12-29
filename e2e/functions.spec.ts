@@ -150,15 +150,15 @@ test('an order can be cancelled by the customer, after being asked', async () =>
 test('an order is tracked by its code; a wrong code says so', async () => {
   token = (await order('Deliver me')).get('token')!
   await shop.goto('/track')
-  await shop.locator('main form button[type=submit]').click()
+  await shop.locator('main [data-testid=track-code] button[type=submit]').click()
   await expect(shop.getByRole('alert')).toContainText('Enter the link or the code first')
   await shop.getByLabel('Tracking code').fill('no-such-code')
-  await shop.locator('main form button[type=submit]').click()
+  await shop.locator('main [data-testid=track-code] button[type=submit]').click()
   await expect(shop).toHaveURL(/\/track\/no-such-code$/)
   await expect(shop.locator('main')).toContainText(/not found|could not|no order/i)
   await shop.goto('/track')
   await shop.getByLabel('Tracking code').fill('https://example.com/track/' + token)
-  await shop.locator('main form button[type=submit]').click()
+  await shop.locator('main [data-testid=track-code] button[type=submit]').click()
   await expect(shop.locator('main')).toContainText(/apex/i)
   orderNumber = (await shop.locator('main').innerText()).match(/HG-[\w-]+/)?.[0] ?? ''
   expect(orderNumber).not.toBe('')

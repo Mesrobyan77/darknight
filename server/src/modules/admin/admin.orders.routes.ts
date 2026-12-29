@@ -30,12 +30,30 @@ adminOrdersRouter.get(
   validateQuery(listSchema),
   ah(async (req, res) => {
     const q = query<z.infer<typeof listSchema>>(req)
-    const filter: Record<string, unknown> = {}
+    const filter: Record<string, unknown> & { $or?: object[] } = {}
     if (q.status) filter.status = q.status
     if (q.custom) filter.hasCustomItems = q.custom === 'true'
     if (q.search) {
       const rx = containsRegex(q.search)
-      filter.$or = [{ orderNumber: rx }, { 'customer.phone': rx }, { 'customer.email': rx }, { 'customer.lastName': rx }]
+      filter.$or = [
+        { orderNumber: rx },
+        { 'customer.phone': rx },
+        { 'customer.email': rx },
+        { 'customer.firstName': rx },
+        { 'customer.lastName': rx },
+      ]
+      // "Sara Testova": every word is somewhere in the name.
+      const words = q.search.split(/\s+/)
+      if (words.length > 1) {
+        filter.$or.push({
+          $and: words.map((word) => ({ $or: [{ 'customer.firstName': containsRegex(word) }, { 'customer.lastName': containsRegex(word) }] })),
+        })
+      }
+      // A phone typed the way it is shown, with spaces or a leading zero: stored as +374XXXXXXXX.
+      const digits = q.search.replace(/\D/g, '')
+      if (/^[+\d\s()-]+$/.test(q.search) && digits.length >= 5) {
+        filter.$or.push({ 'customer.phone': containsRegex(digits.replace(/^0/, '')) })
+      }
     }
 
     const skip = (q.page - 1) * q.limit
@@ -226,6 +244,7 @@ export function serializeExportJob(input: object) {
   const job = input as Record<string, unknown>
   return {
     id: String(job._id),
+    itemId: job.orderItemId ? String(job.orderItemId) : undefined,
     side: job.side,
     requestedFormat: job.requestedFormat,
     actualFormat: job.actualFormat,

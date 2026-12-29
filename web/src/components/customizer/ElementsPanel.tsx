@@ -15,6 +15,7 @@ import { createId, inkFor, type DesignObject, type ShapeType } from '../../lib/d
 interface ElementSpec {
   id: string
   label: string
+  labelHy: string
   /** Preview drawn at 40x40. */
   preview: React.ReactNode
   build: (area: { widthPx: number; heightPx: number }) => Partial<DesignObject> & { type: DesignObject['type'] }
@@ -22,28 +23,32 @@ interface ElementSpec {
 
 const stroke = { fill: 'none', stroke: 'currentColor', strokeWidth: 2 }
 
-const SHAPES: Array<{ type: ShapeType; label: string; preview: React.ReactNode; ratio: number }> = [
+const SHAPES: Array<{ type: ShapeType; label: string; labelHy: string; preview: React.ReactNode; ratio: number }> = [
   {
     type: 'rectangle',
     label: 'Rectangle',
+    labelHy: 'Ուղղանկյուն',
     ratio: 1,
     preview: <rect x="6" y="6" width="28" height="28" {...stroke} />,
   },
   {
     type: 'circle',
     label: 'Circle',
+    labelHy: 'Շրջան',
     ratio: 1,
     preview: <circle cx="20" cy="20" r="14" {...stroke} />,
   },
   {
     type: 'triangle',
     label: 'Triangle',
+    labelHy: 'Եռանկյուն',
     ratio: 1,
     preview: <polygon points="20,6 34,34 6,34" {...stroke} />,
   },
   {
     type: 'line',
     label: 'Bar',
+    labelHy: 'Գիծ',
     ratio: 0.08,
     preview: <line x1="4" y1="20" x2="36" y2="20" {...stroke} strokeWidth={4} />,
   },
@@ -53,6 +58,7 @@ const PATHS: ElementSpec[] = [
   {
     id: 'cross',
     label: 'Cross',
+    labelHy: 'Խաչ',
     preview: <path d="M20 5v30M5 20h30" {...stroke} />,
     build: (area) => ({
       type: 'path',
@@ -67,6 +73,7 @@ const PATHS: ElementSpec[] = [
   {
     id: 'frame',
     label: 'Frame',
+    labelHy: 'Շրջանակ',
     preview: (
       <>
         <rect x="5" y="5" width="30" height="30" {...stroke} />
@@ -86,6 +93,7 @@ const PATHS: ElementSpec[] = [
   {
     id: 'brackets',
     label: 'Brackets',
+    labelHy: 'Փակագծեր',
     preview: <path d="M14 6H6v28h8M26 6h8v28h-8" {...stroke} />,
     build: (area) => ({
       type: 'path',
@@ -100,6 +108,7 @@ const PATHS: ElementSpec[] = [
   {
     id: 'grid',
     label: 'Grid',
+    labelHy: 'Ցանց',
     preview: (
       <>
         <path d="M5 15h30M5 25h30M15 5v30M25 5v30" {...stroke} strokeWidth={1} />
@@ -119,6 +128,7 @@ const PATHS: ElementSpec[] = [
   {
     id: 'arrow',
     label: 'Arrow',
+    labelHy: 'Սլաք',
     preview: <path d="M6 20h26M24 11l9 9-9 9" {...stroke} />,
     build: (area) => ({
       type: 'path',
@@ -133,6 +143,7 @@ const PATHS: ElementSpec[] = [
   {
     id: 'burst',
     label: 'Rays',
+    labelHy: 'Ճառագայթներ',
     preview: <path d="M20 4v10M20 26v10M4 20h10M26 20h10M9 9l7 7M24 24l7 7M31 9l-7 7M16 24l-7 7" {...stroke} />,
     build: (area) => ({
       type: 'path',
@@ -208,8 +219,8 @@ export default function ElementsPanel() {
             key={shape.type}
             type="button"
             className="element"
-            title={shape.label}
-            aria-label={shape.label}
+            title={isHy ? shape.labelHy : shape.label}
+            aria-label={isHy ? shape.labelHy : shape.label}
             onClick={() => {
               const width = chest.widthPx * 0.45
               place({
@@ -235,8 +246,8 @@ export default function ElementsPanel() {
             key={element.id}
             type="button"
             className="element"
-            title={element.label}
-            aria-label={element.label}
+            title={isHy ? element.labelHy : element.label}
+            aria-label={isHy ? element.labelHy : element.label}
             onClick={() => place(element.build(chest))}
           >
             <svg viewBox="0 0 40 40" width="34" height="34" aria-hidden="true">

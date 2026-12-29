@@ -27,14 +27,36 @@ export interface ColorGroup {
  * folds live availability in from the inventory collection.
  */
 export async function groupVariants(productId: Types.ObjectId | string): Promise<ColorGroup[]> {
-  const variants = await ProductVariant.find({ productId, active: true }).sort({ sortOrder: 1, size: 1 }).lean()
-  if (variants.length === 0) return []
+  return (await groupVariantsOf([productId]))[0]!
+}
 
+/**
+ * The same for a whole list of products, in the order given, with two questions to the database
+ * however long the list is: asked one product at a time, a shop page took some fifty.
+ */
+export async function groupVariantsOf(productIds: Array<Types.ObjectId | string>): Promise<ColorGroup[][]> {
+  const variants = await ProductVariant.find({ productId: { $in: productIds }, active: true })
+    .sort({ sortOrder: 1, size: 1 })
+    .lean<Array<IProductVariant & { _id: Types.ObjectId }>>()
   const stock = await Inventory.find({ variantId: { $in: variants.map((v) => v._id) } })
     .select('variantId stock reserved')
     .lean()
   const stockMap = new Map(stock.map((s) => [String(s.variantId), Math.max(0, s.stock - s.reserved)]))
 
+  const byProduct = new Map<string, typeof variants>()
+  for (const v of variants) {
+    const key = String(v.productId)
+    const list = byProduct.get(key)
+    if (list) list.push(v)
+    else byProduct.set(key, [v])
+  }
+  return productIds.map((id) => group(byProduct.get(String(id)) ?? [], stockMap))
+}
+
+function group(
+  variants: Array<IProductVariant & { _id: Types.ObjectId }>,
+  stockMap: Map<string, number>,
+): ColorGroup[] {
   const bySize = ['XS', 'S', 'M', 'L', 'XL', 'XXL']
   const groups = new Map<string, ColorGroup>()
 

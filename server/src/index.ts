@@ -3,7 +3,7 @@ import { connectDatabase, disconnectDatabase } from './config/db.js'
 import { env } from './config/env.js'
 import { BRAND } from './config/brand.js'
 import { createLogger } from './lib/logger.js'
-import { ensureAdminAccess, startKeepAwake, stopKeepAwake, addGarments, addGarmentColours, addNewPages, renameShop, replacePictures, syncStudioBases } from './startup.js'
+import { closePublicAccounts, ensureAdminAccess, startKeepAwake, stopKeepAwake, addGarments, addGarmentColours, addNewPages, renameShop, replacePictures, syncStudioBases } from './startup.js'
 import { startExportWorker, stopExportWorker } from './jobs/exportWorker.js'
 
 const log = createLogger('server')
@@ -19,7 +19,10 @@ async function main() {
   startExportWorker()
   startKeepAwake()
   // None of these may stop the shop from opening.
-  void ensureAdminAccess().catch((err) => log.error('admin password not applied', err))
+  void ensureAdminAccess()
+    // After it, so the owner's own password is already in place when the test ones are looked for.
+    .then(() => (env.isProd ? closePublicAccounts() : 0))
+    .catch((err) => log.error('admin access not applied', err))
   // These change the saved texts, so each waits for the one before.
   void renameShop()
     .catch((err) => log.error('old shop name not replaced', err))

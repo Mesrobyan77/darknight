@@ -15,6 +15,8 @@ let memoryServer: { stop: () => Promise<unknown> } | null = null
  */
 export async function connectDatabase(): Promise<string> {
   mongoose.set('strictQuery', true)
+  // No single question may hold the database: it is stopped and the request fails instead of hanging.
+  mongoose.set('maxTimeMS', 15_000)
 
   let uri = env.MONGODB_URI
 
@@ -32,6 +34,7 @@ export async function connectDatabase(): Promise<string> {
   await mongoose.connect(uri, {
     dbName: env.MONGODB_DB,
     serverSelectionTimeoutMS: 10_000,
+    socketTimeoutMS: 45_000,
     maxPoolSize: 20,
   })
 

@@ -86,7 +86,7 @@ export const env = {
   ARCA_SECRET: process.env.ARCA_SECRET || '',
 
   EXPORT_WORKER_ENABLED: bool('EXPORT_WORKER_ENABLED', true),
-  EXPORT_WORKER_INTERVAL_MS: num('EXPORT_WORKER_INTERVAL_MS', 2000),
+  EXPORT_WORKER_INTERVAL_MS: num('EXPORT_WORKER_INTERVAL_MS', 10_000),
 
   /** Set by the hosting platform; empty anywhere else. */
   RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL || '',

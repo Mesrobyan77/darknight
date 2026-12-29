@@ -68,16 +68,16 @@
 .tee img { width: 100%; height: auto; }
 /* Same place and size as a chest print in the studio. */
 .template-art { fill: #0b0b0b; } /* the ink the studio starts with on white, see inkFor */
-.tee .template-art { position: absolute; left: 50%; top: 36%; width: 44%; transform: translate(-50%, -50%); overflow: visible; mix-blend-mode: multiply; }
+.tee .template-art { position: absolute; left: var(--tee-x, 50%); top: var(--tee-y, 36%); width: var(--tee-w, 44%); transform: translate(-50%, -50%); overflow: visible; mix-blend-mode: multiply; }
 .hero__garment .living { width: min(62vw, 310px); animation: tee-in 900ms var(--ease-out) both; }
 
 /* The shirt as cloth: a canvas a little larger than the cut-out, laid over it once it is ready. */
 .living { position: relative; display: block; }
-.tee__cloth { position: absolute; left: calc(-90 / 774 * 100%); top: calc(-90 / 886 * 100%); width: calc(954 / 774 * 100%); height: calc(1066 / 886 * 100%); touch-action: pan-y; cursor: grab; visibility: hidden; }
+.tee__cloth { position: absolute; left: calc(-90 / 774 * 100%); top: calc(-90 / var(--tee-h, 886) * 100%); width: calc(954 / 774 * 100%); height: calc((var(--tee-h, 886) + 180) / var(--tee-h, 886) * 100%); touch-action: pan-y; cursor: grab; visibility: hidden; }
 .tee__cloth:active { cursor: grabbing; }
 .living[data-live] .tee__cloth { visibility: visible; }
 .living[data-live] .tee { opacity: 0; }
-.tee .tee__picture { position: absolute; left: 50%; top: 36%; width: 36.7%; height: 36.3%; object-fit: contain; transform: translate(-50%, -50%); mix-blend-mode: multiply; }
+.tee .tee__picture { position: absolute; left: var(--tee-x, 50%); top: var(--tee-y, 36%); width: calc(var(--tee-w, 44%) * 0.834); height: calc(var(--tee-w, 44%) * 0.81); object-fit: contain; transform: translate(-50%, -50%); mix-blend-mode: multiply; }
 @keyframes tee-in { from { transform: translateY(26px) rotate(-3deg); } to { transform: none; } }
 
 .tryon { display: grid; gap: var(--space-3); width: min(100%, 27rem); position: relative; }
@@ -138,14 +138,14 @@
 /* --- Ready designs --------------------------------------------------------- */
 /* The rail stays put while the shirts slide along it. */
 .ready { overflow-x: clip; position: relative; }
-.hanger { position: absolute; left: 50%; top: 0; width: 46%; transform: translate(-50%, -62%); color: #a9aca0; z-index: -1; overflow: visible; }
+.hanger { position: absolute; left: var(--tee-x, 50%); top: 0; width: 46%; transform: translate(-50%, -62%); color: #a9aca0; z-index: -1; overflow: visible; }
 .ready__row::-webkit-scrollbar { height: 0; }
 .ready__row[data-held] { scroll-snap-type: none; cursor: grabbing; }
 .ready__row { -webkit-user-select: none; user-select: none; display: flex; gap: var(--space-5); margin-top: var(--space-6); padding: 0 max(var(--gutter), calc((100vw - var(--max-width)) / 2 + var(--gutter))) var(--space-4); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; scroll-snap-type: x proximity; background: linear-gradient(#a9aca0, #a9aca0) 0 17px / 100% 3px no-repeat local; scroll-padding-inline: var(--gutter); }
 .ready__row li { flex: 0 0 clamp(170px, 46vw, 250px); scroll-snap-align: start; }
 .ready__item { position: relative; isolation: isolate; padding-top: 58px; -webkit-user-drag: none; display: grid; gap: var(--space-4); text-align: center; font-weight: 600; }
 .ready__item .tee, .ready__item .hanger { rotate: calc(var(--swing, 0) * var(--loose, 1) * 1deg); }
-.ready__item .tee { transform-origin: 50% -40px; }
+.ready__item .tee { transform-origin: var(--tee-x, 50%) -40px; }
 .ready__item .hanger { top: 58px; transform-origin: 50% 0; }
 .ready__row li:nth-child(3n + 1) { --loose: 0.8; }
 .ready__row li:nth-child(3n + 2) { --loose: 1.15; }

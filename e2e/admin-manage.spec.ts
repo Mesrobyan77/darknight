@@ -243,6 +243,7 @@ test('another admin can be added and signs in; the same address is not added twi
     await form.getByLabel('First name').fill('Second')
     await form.getByLabel('Email').fill(email)
     await form.getByLabel('Password', { exact: true }).fill(password)
+    await form.getByLabel('Role').selectOption('ADMIN')
     await form.getByRole('button', { name: 'Add' }).click()
   }
   await admin.goto('/admin/users')

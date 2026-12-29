@@ -1,9 +1,16 @@
 import { createHash } from 'node:crypto'
 import sharp, { type Metadata } from 'sharp'
-import { badRequest } from './errors.js'
+import { AppError, badRequest } from './errors.js'
 
 export const RASTER_MIMES = ['image/png', 'image/jpeg', 'image/webp'] as const
 export const VECTOR_MIMES = ['image/svg+xml'] as const
+
+/**
+ * The largest picture taken in: a whole garment at print resolution needs about 62 million pixels
+ * and a phone's 48 or 50 megapixel mode fits. Turning a sideways photograph holds all of it in
+ * memory, and the server has 512 MB.
+ */
+export const MAX_PIXELS = 64_000_000
 
 export interface RasterAnalysis {
   width: number
@@ -25,9 +32,13 @@ export interface RasterAnalysis {
 export async function analyzeRaster(buffer: Buffer): Promise<RasterAnalysis> {
   let meta: Metadata
   try {
-    meta = await sharp(buffer, { limitInputPixels: 400_000_000 }).metadata()
+    // Reading the size costs nothing whatever it is; the limit is checked before any decoding.
+    meta = await sharp(buffer, { limitInputPixels: false }).metadata()
   } catch {
     throw badRequest('This file could not be read as an image. It may be corrupted or in an unsupported format.')
+  }
+  if ((meta.width ?? 0) * (meta.height ?? 0) > MAX_PIXELS) {
+    throw new AppError(413, 'IMAGE_TOO_LARGE', 'This picture has too many pixels. Please choose a smaller one.')
   }
 
   if (!meta.width || !meta.height) {
@@ -77,7 +88,8 @@ export async function toPrintable(buffer: Buffer, upright: boolean): Promise<{ b
   image.toColourspace('srgb')
   return meta.hasAlpha
     ? { buffer: await image.png().toBuffer(), mime: 'image/png' }
-    : { buffer: await image.jpeg({ quality: 95, chromaSubsampling: '4:4:4' }).toBuffer(), mime: 'image/jpeg' }
+    : // Without the second pass that shaves the file, the picture is written as it is read: a third of the memory.
+      { buffer: await image.jpeg({ quality: 95, chromaSubsampling: '4:4:4', optimiseCoding: false }).toBuffer(), mime: 'image/jpeg' }
 }
 
 /** Small square image used in asset lists and layer rows. */

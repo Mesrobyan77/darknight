@@ -13,6 +13,8 @@ import type { ExportJobView, OrderStatus } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import { StatusPill, statusLabel } from '../../components/account/OrderStatus'
 import FileChecks from '../../components/admin/FileChecks'
+import PrintSheet from '../../components/admin/PrintSheet'
+import { confirmDialog } from '../../store/confirm'
 import { useAdminPage } from './AdminLayout'
 import { IconAlert, IconArrowLeft, IconCheck, IconDownload, IconRotate } from '../../components/ui/Icons'
 
@@ -129,10 +131,29 @@ export default function OrderDetail() {
     .filter(Boolean)
     .join(', ')
 
+  const move = async (status: OrderStatus) => {
+    if (status === 'CANCELLED') {
+      const sure = await confirmDialog({
+        title: isHy ? 'Չեղարկե՞լ ' + order.orderNumber + ' պատվերը' : 'Cancel order ' + order.orderNumber + '?',
+        message: isHy ? 'Հետ բերել հնարավոր չի լինի։' : 'This cannot be undone.',
+        confirmLabel: isHy ? 'Չեղարկել պատվերը' : 'Cancel the order',
+        cancelLabel: isHy ? 'Ոչ, թողնել' : 'No, keep it',
+        danger: true,
+      })
+      if (!sure) return
+    }
+    changeStatus.mutate(status)
+  }
+
+  const lineTitle = (item: AdminOrderDetail['items'][number], index: number) =>
+    order.orderNumber + ' · ' + (index + 1) + '. ' + item.snapshot.productName + ' · ' + item.snapshot.color + ' · ' + item.snapshot.size + ' · × ' + item.quantity
+
   /** Streams a finished production file through the authorized admin endpoint. */
   const download = async (job: ExportJobView) => {
     try {
-      await saveExport('/admin/production/exports/' + job.id + '/download', order.orderNumber, job.side, job.requestedFormat)
+      const line = items.findIndex((item) => item.id === job.itemId)
+      const base = line < 0 ? order.orderNumber : order.orderNumber + '-' + (line + 1) + '-' + items[line].snapshot.size
+      await saveExport('/admin/production/exports/' + job.id + '/download', base, job.side, job.requestedFormat)
       // The file was made anew, so its checks may read differently now.
       void invalidate()
     } catch (error) {
@@ -166,8 +187,15 @@ export default function OrderDetail() {
               <button
                 key={status}
                 type="button"
-                className={status === 'CANCELLED' ? 'btn btn--danger btn--sm' : 'btn btn--primary btn--sm'}
-                onClick={() => changeStatus.mutate(status)}
+                className={
+                  status === 'CANCELLED'
+                    ? 'btn btn--danger btn--sm'
+                    : // Going back to the press is not the way forward, and must not look like it.
+                      order.status === 'QUALITY_CHECK' && status === 'PRINTING'
+                      ? 'btn btn--ghost btn--sm'
+                      : 'btn btn--primary btn--sm'
+                }
+                onClick={() => void move(status)}
                 disabled={changeStatus.isPending}
               >
                 {statusLabel(status, locale)}
@@ -193,15 +221,18 @@ export default function OrderDetail() {
           <span className="meta numeric">{items.length}</span>
         </div>
         <div className="chart-card__body grid grid-cols-[minmax(0,1fr)] gap-4">
-          {items.map((item) => (
-            <article key={item.id} className="cart-line min-w-0">
+          {items.map((item, index) => (
+            <div key={item.id} className="grid min-w-0 gap-3">
+            <article className="cart-line min-w-0">
               <span className="cart-line__media">
                 {(item.design?.preview?.front ?? item.snapshot.image) && (
                   <img src={item.design?.preview?.front ?? item.snapshot.image} alt="" loading="lazy" />
                 )}
               </span>
               <div className="cart-line__body min-w-0">
-                <h3 className="cart-line__name">{item.snapshot.productName}</h3>
+                <h3 className="cart-line__name">
+                  {index + 1}. {item.snapshot.productName}
+                </h3>
                 <p className="cart-line__spec">
                   <span className="swatch pointer-events-none" style={{ background: item.snapshot.colorHex }} aria-hidden="true" />
                   {item.snapshot.color}
@@ -262,6 +293,8 @@ export default function OrderDetail() {
                 <p className="price">{formatPrice(item.lineTotal, locale)}</p>
               </div>
             </article>
+            {item.design && <PrintSheet itemId={item.id} title={lineTitle(item, index)} />}
+            </div>
           ))}
         </div>
       </section>
@@ -276,13 +309,16 @@ export default function OrderDetail() {
             </span>
           </div>
           <div className="chart-card__body">
-            {(['FRONT', 'BACK'] as const).map((side) => {
-              const sideJobs = exports.filter((job) => job.side === side)
+            {items.flatMap((item, index) =>
+              (['FRONT', 'BACK'] as const).map((side) => {
+              const sideJobs = exports.filter((job) => job.side === side && job.itemId === item.id)
               if (sideJobs.length === 0) return null
 
               return (
-                <div key={side} className="mb-5 last:mb-0">
-                  <p className="kpi__label mb-2">{sideLabel(side, isHy)}</p>
+                <div key={item.id + side} className="mb-5 last:mb-0">
+                  <p className="kpi__label mb-2">
+                    {index + 1}. {item.snapshot.productName} · {item.snapshot.color} · {item.snapshot.size} · × {item.quantity} — {sideLabel(side, isHy)}
+                  </p>
                   <div className="exports">
                     {sideJobs.map((job) => (
                       <div key={job.id} className="export-row">
@@ -354,7 +390,8 @@ export default function OrderDetail() {
                   </div>
                 </div>
               )
-            })}
+            }),
+            )}
           </div>
         </section>
       )}

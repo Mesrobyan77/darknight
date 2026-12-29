@@ -11,7 +11,7 @@ import { calm } from '../lib/motion'
 import type { Category, Paged, Product } from '../lib/types'
 import Rail from '../components/home/Rail'
 import PrintedTee from '../components/home/PrintedTee'
-import { withQuery } from '../components/home/tee'
+import { GREY, TeeContext, WHITE, teeStyle, withQuery } from '../components/home/tee'
 import TryOn from '../components/home/TryOn'
 import { Seo } from '../components/ui/Feedback'
 import { IconArrowRight } from '../components/ui/Icons'
@@ -90,6 +90,7 @@ export default function Home() {
   const start = all.find((p) => p.slug === 'classic-tee') ?? all.find((p) => p.slug === 'apex-t-shirt') ?? all.find((p) => p.colors.some((c) => c.mockups?.FRONT?.includes('base-tee-white-front'))) ?? all[0]
   // Opened in the colour the page shows, when the garment has it.
   const studio = (start ? '/studio/' + start.slug : '/studio') + (start?.colors.some((c) => c.color === 'Grey') ? '?color=Grey' : '')
+  const tee = printable.data && !start?.colors.some((c) => c.color === 'Grey') ? WHITE : GREY
   /** Said only when the garment itself carries the price: the shop's own default is not known here. */
   const print = start?.customization.pricingRules?.frontPrint
   const garments = byGarment(all).slice(0, 4)
@@ -245,7 +246,8 @@ export default function Home() {
   }
 
   return (
-    <>
+    <TeeContext.Provider value={tee}>
+    <div className="contents" style={teeStyle(tee)}>
       <Seo
         title={BRAND + (isHy ? ' — տպիր քո գաղափարը հագուստի վրա' : ' — print your idea on clothes')}
         description={
@@ -265,6 +267,7 @@ export default function Home() {
       {(content?.sections ?? FIRST_SECTIONS).filter((section) => section.show).map((section) => (
         <Fragment key={section.id}>{parts[section.id]?.(tx(section.title), tx(section.text))}</Fragment>
       ))}
-    </>
+    </div>
+    </TeeContext.Provider>
   )
 }

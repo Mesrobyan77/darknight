@@ -1,16 +1,26 @@
-import { useEffect, useRef, useState } from 'react'
+import { useContext, useEffect, useRef, useState } from 'react'
 
 import { ART, type Template } from '../../lib/art'
 import { calm } from '../../lib/motion'
 import PrintedTee from './PrintedTee'
-import { TEE } from './tee'
+import { GREY, TeeContext, type Tee } from './tee'
 
 /** The room around the cut-out for the cloth to move and its shadow to fall. */
 const PAD = 90
-const W = TEE.w + 2 * PAD
-const H = TEE.h + 2 * PAD
+// The page has one moving shirt; these follow the photograph it is drawn on.
+let TEE: Tee
+let W: number
+let H: number
 /** Where TemplateArt puts a chest print, as in storefront.css. */
-const CHEST = { x: PAD + TEE.w * 0.5, y: PAD + TEE.h * 0.36, unit: (TEE.w * 0.44) / 120 }
+let CHEST: { x: number; y: number; unit: number }
+function measure(tee: Tee) {
+  TEE = tee
+  W = tee.w + 2 * PAD
+  H = tee.h + 2 * PAD
+  CHEST = { x: PAD + tee.w * tee.x, y: PAD + tee.h * tee.y, unit: (tee.w * tee.width) / 120 }
+}
+measure(GREY)
+
 const FACE = '"Noto Sans Armenian Black"'
 
 const VERTEX = `attribute vec2 p; varying vec2 uv; void main(){ uv = vec2(p.x, 1.0 - p.y); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`
@@ -304,7 +314,14 @@ async function weave(canvas: HTMLCanvasElement, first: HTMLCanvasElement, onLost
  * The hero shirt as cloth: it gives under the finger, and a new design is pressed onto it from
  * the collar down. Without WebGL, or with reduced motion, it is the plain cut-out.
  */
-export default function LivingTee({ template, picture }: { template: Template; picture?: string }) {
+/** Woven anew when the photograph under it changes. */
+export default function LivingTee(props: { template: Template; picture?: string }) {
+  const tee = useContext(TeeContext)
+  measure(tee)
+  return <Living key={tee.src} {...props} />
+}
+
+function Living({ template, picture }: { template: Template; picture?: string }) {
   const holder = useRef<HTMLSpanElement>(null)
   const cloth = useRef<Cloth | null>(null)
   const [live, setLive] = useState(false)

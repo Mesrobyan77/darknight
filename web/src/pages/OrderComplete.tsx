@@ -1,7 +1,10 @@
+import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 
 import { useI18n } from '../lib/i18n'
+import { rememberOrder } from '../lib/myOrders'
+import { toast } from '../store/toast'
 import Burst from '../components/ui/Burst'
 import { Seo } from '../components/ui/Feedback'
 import { IconArrowRight, IconCheck } from '../components/ui/Icons'
@@ -12,6 +15,17 @@ export default function OrderComplete() {
 
   const orderNumber = params.get('order')
   const token = params.get('token')
+
+  useEffect(() => {
+    if (orderNumber && token) rememberOrder({ number: orderNumber, token })
+  }, [orderNumber, token])
+
+  const link = token ? window.location.origin + '/track/' + token : ''
+  const copy = () =>
+    navigator.clipboard.writeText(link).then(
+      () => toast.success(isHy ? 'Հղումը պատճենվեց' : 'Link copied'),
+      () => toast.error(isHy ? 'Չստացվեց։ Սեղմած պահիր հղման վրա և պատճենիր։' : 'Could not copy. Press and hold the link.'),
+    )
 
   return (
     <div className="shell">
@@ -59,11 +73,19 @@ export default function OrderComplete() {
           </Link>
         </div>
 
-        <p className="meta">
-          {isHy
-            ? 'Պահպանիր այս հղումը՝ պատվերին հետևելու համար։'
-            : 'Keep this link to follow your order.'}
-        </p>
+        {token && (
+          <div className="grid justify-items-center gap-2" data-testid="track-link">
+            <p className="meta text-center">
+              {isHy
+                ? 'Պահպանիր այս հղումը, կամ հիշիր պատվերի համարը. համարով ու հեռախոսով էլ կգտնես։'
+                : 'Keep this link, or remember the order number: it finds the order together with your phone.'}
+            </p>
+            <a className="link meta break-all text-center" href={link}>{link}</a>
+            <button type="button" className="btn btn--ghost btn--sm" onClick={() => void copy()}>
+              {isHy ? 'Պատճենել հղումը' : 'Copy the link'}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   )

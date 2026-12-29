@@ -1,6 +1,6 @@
 import { notifyNewOrder } from '../../services/notify.service.js'
 import { Types } from 'mongoose'
-import { badRequest, unprocessable } from '../../lib/errors.js'
+import { AppError, badRequest, conflict, unprocessable } from '../../lib/errors.js'
 import { createLogger } from '../../lib/logger.js'
 import { createTrackingToken } from '../../lib/tokens.js'
 import { Cart } from '../../models/Cart.js'
@@ -22,6 +22,7 @@ import { buildCart, getOrCreateCart } from '../cart/cart.service.js'
 import type { Requester } from '../designs/designs.service.js'
 import { env } from '../../config/env.js'
 import { freezeDesign } from './snapshot.service.js'
+import { printAreaFor } from '../designs/designs.service.js'
 import { generateOrderNumber } from './orderNumber.service.js'
 import type { CheckoutInput } from './orders.schema.js'
 import type { GarmentSide } from '../../types/enums.js'
@@ -32,6 +33,15 @@ const log = createLogger('orders')
 const PRODUCTION_FORMATS = ['PNG', 'SVG', 'PDF', 'AI'] as const
 
 export async function createOrder(input: CheckoutInput, req: Requester) {
+  // Asked before anything is written: an order must not hold stock for a payment that cannot start.
+  if (!getPaymentProvider(input.paymentProvider).configured) {
+    throw new AppError(
+      503,
+      'PAYMENT_PROVIDER_UNAVAILABLE',
+      input.paymentProvider + ' is not connected yet. Choose cash on delivery, or contact us to complete this order.',
+    )
+  }
+
   const cartDoc = await getOrCreateCart(req)
   const cart = await buildCart(cartDoc, req, input.delivery.method)
 
@@ -92,8 +102,19 @@ export async function createOrder(input: CheckoutInput, req: Requester) {
     label: p.product.name + ' / ' + p.variant.color + ' / ' + p.variant.size,
   }))
 
-  const orderNumber = await generateOrderNumber()
-  await reserveStock(reservations, undefined)
+  // The cart is taken before anything is reserved, so one cart sent twice at once makes one order.
+  const taken = await Cart.findOneAndUpdate({ _id: cartDoc._id, 'items.0': { $exists: true } }, { $set: { items: [] } }).lean()
+  if (!taken) throw conflict('This order is already being placed.')
+  const giveBack = () => Cart.updateOne({ _id: cartDoc._id }, { $set: { items: taken.items } })
+
+  let orderNumber: string
+  try {
+    orderNumber = await generateOrderNumber()
+    await reserveStock(reservations, undefined)
+  } catch (err) {
+    await giveBack()
+    throw err
+  }
 
   let order
   try {
@@ -120,6 +141,7 @@ export async function createOrder(input: CheckoutInput, req: Requester) {
     })
   } catch (err) {
     await releaseStock(reservations, new Types.ObjectId())
+    await giveBack()
     throw err
   }
 
@@ -133,11 +155,10 @@ export async function createOrder(input: CheckoutInput, req: Requester) {
       ProductionJob.deleteMany({ orderId: order._id }),
       ExportJob.deleteMany({ orderId: order._id }),
       Order.deleteOne({ _id: order._id }),
+      giveBack(),
     ])
     throw err
   }
-
-  await Cart.updateOne({ _id: cartDoc._id }, { $set: { items: [] } })
 
   const payment = await initiatePayment(order, input)
   void notifyNewOrder({ id: String(order._id), orderNumber, total: totals.total })
@@ -182,6 +203,18 @@ async function buildOrderContents(
     const mockups = (variant.mockups instanceof Map
       ? Object.fromEntries(variant.mockups)
       : (variant.mockups as unknown as Record<string, string>)) ?? {}
+
+    if (designSnapshot) {
+      const spots = (variant.placements instanceof Map
+        ? Object.fromEntries(variant.placements)
+        : variant.placements) as Record<string, { topPct: number; leftPct: number; widthPct: number; heightPct: number }> | undefined
+      for (const side of ['FRONT', 'BACK'] as GarmentSide[]) {
+        const area = designSnapshot.printAreas[side]
+        if (!area) continue
+        area.placement = spots?.[side] ?? printAreaFor(product, side)?.placement
+        area.garmentUrl = mockups[side]
+      }
+    }
 
     const item = await OrderItem.create({
       orderId: order._id,

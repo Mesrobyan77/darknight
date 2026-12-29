@@ -160,7 +160,7 @@ export default function Users() {
   )
 }
 
-const NEW = { email: '', firstName: '', lastName: '', password: '', role: 'ADMIN' }
+const NEW = { email: '', firstName: '', lastName: '', password: '', role: '' }
 
 function AddStaff() {
   const { isHy } = useI18n()
@@ -219,7 +219,8 @@ function AddStaff() {
         </p>
         <label className="field">
           <span className="field__label">{isHy ? 'Դեր' : 'Role'}</span>
-          <select className="select w-auto" value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+          <select className="select w-auto" required value={form.role} onChange={(e) => setForm({ ...form, role: e.target.value })}>
+            <option value="" disabled>{isHy ? 'Ընտրիր' : 'Choose'}</option>
             <option value="ADMIN">{isHy ? 'Ադմին՝ ամեն ինչ' : 'Admin: everything'}</option>
             <option value="MANAGER">{isHy ? 'Մենեջեր՝ առանց կարգավորումների' : 'Manager: no settings'}</option>
           </select>

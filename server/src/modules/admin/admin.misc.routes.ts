@@ -259,7 +259,8 @@ adminMiscRouter.post(
   ),
   ah(async (req, res) => {
     const { email, firstName, lastName, password, role } = req.body
-    if (role === 'ADMIN' && req.auth!.role !== 'ADMIN') throw forbidden('Only an administrator can add another one.')
+    // Giving access is the owner's side of the shop: a permission to manage people is not enough.
+    if (req.auth!.role !== 'ADMIN') throw forbidden('Only an administrator can give staff access.')
 
     let user = await User.findOne({ email })
     if (user && user.role !== 'CUSTOMER') throw conflict('This person already has access.')
@@ -295,8 +296,11 @@ adminMiscRouter.patch(
       throw badRequest('You cannot change your own role or deactivate your own account.')
     }
 
-    const user = await User.findById(req.params.id)
+    const user = isValidObjectId(req.params.id) ? await User.findById(req.params.id) : null
     if (!user) throw notFound('User not found.')
+    if (req.auth!.role !== 'ADMIN' && (req.body.role || req.body.permissions || user.role === 'ADMIN')) {
+      throw forbidden('Only an administrator can change roles, permissions or another administrator.')
+    }
 
     if (req.body.role) user.role = req.body.role
     if (req.body.isActive !== undefined) {

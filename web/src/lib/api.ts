@@ -12,13 +12,19 @@ export interface ApiErrorBody {
   details?: unknown
 }
 
+/** Refusals a customer can meet and can act on, said in Armenian wherever they surface. */
+const IN_ARMENIAN: Record<string, string> = {
+  IMAGE_TOO_LARGE: 'Նկարը չափազանց մեծ է։ Ընտրիր ավելի փոքր նկար։',
+  PICTURE_NOT_YOURS: 'Այս նկարը հասանելի չէ։ Մուտք գործիր քո հաշիվ կամ նորից վերբեռնիր այն։',
+}
+
 export class ApiError extends Error {
   readonly status: number
   readonly code: string
   readonly details?: unknown
 
   constructor(status: number, body: ApiErrorBody) {
-    super(body.message)
+    super((typeof document !== 'undefined' && document.documentElement.lang === 'hy' && IN_ARMENIAN[body.code]) || body.message)
     this.name = 'ApiError'
     this.status = status
     this.code = body.code

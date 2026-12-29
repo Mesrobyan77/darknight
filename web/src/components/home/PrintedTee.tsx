@@ -1,12 +1,15 @@
+import { useContext } from 'react'
+
 import type { Template } from '../../lib/art'
 import TemplateArt from '../customizer/TemplateArt'
-import { TEE } from './tee'
+import { TeeContext } from './tee'
 
-/** The grey tee cut out of its photograph, with a design where the studio would place it. */
+/** The tee cut out of its photograph, with a design where the studio would place it. */
 export default function PrintedTee({ template, picture, eager }: { template: Template; picture?: string; eager?: boolean }) {
+  const tee = useContext(TeeContext)
   return (
     <span className="tee">
-      <img src={TEE.src} alt="" width={TEE.w} height={TEE.h} loading={eager ? 'eager' : 'lazy'} draggable={false} />
+      <img src={tee.src} alt="" width={tee.w} height={tee.h} loading={eager ? 'eager' : 'lazy'} draggable={false} />
       {picture ? <img src={picture} alt="" className="tee__picture" data-testid="tee-picture" /> : <TemplateArt template={template} />}
     </span>
   )

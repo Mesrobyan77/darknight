@@ -263,6 +263,7 @@ export interface DesignSummary {
 }
 
 export interface ExportJobView {
+  itemId?: string
   id: string
   side: GarmentSide
   requestedFormat: 'PNG' | 'SVG' | 'PDF' | 'AI'

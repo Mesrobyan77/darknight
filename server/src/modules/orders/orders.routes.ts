@@ -1,10 +1,11 @@
+import { z } from 'zod'
 import { Router } from 'express'
 import { Types } from 'mongoose'
 import { ah } from '../../lib/asyncHandler.js'
 import { forbidden, notFound } from '../../lib/errors.js'
 import { validateBody } from '../../middleware/validate.js'
 import { requireAuth } from '../../middleware/auth.js'
-import { orderLimiter } from '../../middleware/rateLimit.js'
+import { lookupLimiter, orderLimiter } from '../../middleware/rateLimit.js'
 import { Order } from '../../models/Order.js'
 import { OrderItem } from '../../models/OrderItem.js'
 import { OrderStatusHistory } from '../../models/OrderStatusHistory.js'
@@ -96,6 +97,25 @@ ordersRouter.post(
 
 /** Public order tracking. The token is unguessable and reveals no account information. */
 export const trackRouter = Router()
+
+/**
+ * For a customer who lost the link: the order number together with the phone given with it. The
+ * numbers run in sequence, so the number alone would open other people's orders.
+ */
+trackRouter.post(
+  '/lookup',
+  lookupLimiter,
+  validateBody(z.object({ orderNumber: z.string().trim().min(3).max(40), phone: z.string().trim().min(6).max(30) })),
+  ah(async (req, res) => {
+    const order = await Order.findOne({ orderNumber: req.body.orderNumber.toUpperCase() }).select('trackingToken customer.phone').lean()
+    // The last eight digits: with the country code, with a leading zero or without.
+    const tail = (phone: string) => phone.replace(/\D/g, '').slice(-8)
+    if (!order || tail(req.body.phone).length < 8 || tail(order.customer.phone) !== tail(req.body.phone)) {
+      throw notFound('No order with this number and phone.')
+    }
+    res.json({ token: order.trackingToken })
+  }),
+)
 
 trackRouter.get(
   '/:token',

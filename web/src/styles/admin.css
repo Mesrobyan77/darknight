@@ -1233,3 +1233,36 @@
     width: 100%;
   }
 }
+
+/* --- The print shop's sheet: what goes where on the garment ---------------- */
+.print-sheet { display: grid; gap: var(--space-3); min-width: 0; }
+.print-sheet__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.print-sheet__sides { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: var(--space-4); }
+.print-side { display: grid; gap: var(--space-2); align-content: start; margin: 0; min-width: 0; }
+.print-side__stage { position: relative; aspect-ratio: 1000 / 1150; max-width: 30rem; border-radius: var(--radius-2); overflow: hidden; }
+.print-side__stage > img,
+.print-side__stage > svg,
+.print-side__art { position: absolute; inset: 0; width: 100%; height: 100%; }
+.print-side__art { mask-size: 100% 100%; -webkit-mask-size: 100% 100%; }
+.print-side__art img { position: absolute; max-width: none; }
+.print-side__plain { max-width: 20rem; background: #8a8a8a; }
+/* Fixed colours: these lie on a photograph, not on the page. */
+.print-side__guide { stroke: #1668dc; stroke-width: 3; stroke-dasharray: 14 10; fill: none; }
+.print-side__box { stroke: #e5134b; stroke-width: 4; fill: none; }
+.print-side__dot { fill: #e5134b; }
+.print-side__number { fill: #fff; font-size: 32px; font-weight: 700; text-anchor: middle; }
+.print-side__whole { display: grid; gap: 2px; font-size: var(--step--1); }
+.print-side__list { display: grid; gap: var(--space-3); font-size: var(--step--1); }
+.print-side__list li { display: grid; gap: 2px; overflow-wrap: anywhere; }
+
+@media print {
+  /* Only the sheet that was asked for goes to paper, dark on white, with no empty pages after it. */
+  body:has(.print-now) *:not(:has(.print-now), .print-now, .print-now *) { display: none !important; }
+  html:has(.print-now), body:has(.print-now), body:has(.print-now) *:has(.print-now) { display: block !important; position: static !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; border: 0 !important; overflow: visible !important; background: #fff !important; transform: none !important; }
+  .print-now, .print-now * { color: #000; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .print-now .print-side__number { color: #fff; }
+  .print-now .print-side__whole { background: #fff; border: 1px solid #000; }
+  .print-now .print-sheet__button { display: none; }
+  .print-now .print-sheet__sides { grid-template-columns: 1fr 1fr; }
+  .print-now .print-side__stage { max-width: 9cm; }
+}

@@ -1004,6 +1004,9 @@
 }
 
 .review__photo img {
+  /* Two sides share the width: without this each keeps its own and both are cut off. */
+  flex: 0 1 auto;
+  min-width: 0;
   height: 100%;
   min-height: 0;
   object-fit: contain;
@@ -1014,8 +1017,10 @@
   bottom: 0;
   min-height: 60px;
   /* What scrolls past underneath stays hidden down to the edge of the dialog. */
-  box-shadow: 0 0 0 1rem var(--surface);
+  box-shadow: 0 0 0 2rem var(--surface);
 }
+/* Waiting for a size it is greyed, not see-through: the rows behind showed through its words. */
+.review [data-testid='review-confirm']:disabled { opacity: 1; background: var(--surface-inset); color: var(--text-muted); }
 
 .review__label {
   margin-bottom: var(--space-2);

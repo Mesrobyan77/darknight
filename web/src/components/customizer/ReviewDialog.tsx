@@ -5,7 +5,8 @@ import { api } from '../../lib/api'
 import SizeChart from '../product/SizeChart'
 import { useI18n } from '../../lib/i18n'
 import { formatPrice } from '../../lib/format'
-import type { DeliveryOption, PriceBreakdownLine } from '../../lib/types'
+import { quantityDiscount } from '../../lib/discount'
+import type { DeliveryOption, PriceBreakdownLine, QuantityTier } from '../../lib/types'
 import { useEditorStore } from '../../store/editor'
 import { IconClose, IconMinus, IconPlus } from '../ui/Icons'
 
@@ -49,7 +50,7 @@ export default function ReviewDialog({
 
   const delivery = useQuery({
     queryKey: ['delivery-options'],
-    queryFn: () => api.get<{ methods: DeliveryOption[] }>('/settings/delivery'),
+    queryFn: () => api.get<{ methods: DeliveryOption[]; quantityTiers?: QuantityTier[] }>('/settings/delivery'),
   })
 
   const printConfiguration = useEditorStore((s) => s.printConfiguration)
@@ -77,6 +78,10 @@ export default function ReviewDialog({
     },
   })
   const amount = several ? (chosen.length ? mixed.data : undefined) : total
+  // The cart takes the shop's discount for many pieces off this sum; it is shown here already.
+  const count = several ? pieces : quantity
+  const { percent, discount } = quantityDiscount(delivery.data?.quantityTiers, count, amount ?? 0)
+  const due = amount !== undefined ? amount - discount : undefined
   const setCount = (variantId: string, value: number, max: number) =>
     setCounts((c) => ({ ...c, [variantId]: Math.max(0, Math.min(max, value)) }))
 
@@ -172,15 +177,21 @@ export default function ReviewDialog({
               <span>{formatPrice(line.amount, locale)}</span>
             </div>
           ))}
+          {discount > 0 && (
+            <div className="summary__row summary__row--discount" data-testid="review-discount">
+              <span>{t('cart.discount')} ({percent}%)</span>
+              <span>-{formatPrice(discount, locale)}</span>
+            </div>
+          )}
           <div className="summary__row summary__row--total">
             <span>
               {t('cart.total')}
               {(several ? pieces : quantity) > 1 ? ' (' + (several ? pieces : quantity) + ')' : ''}
             </span>
-            <span>{amount !== undefined ? formatPrice(amount, locale) : '—'}</span>
+            <span>{due !== undefined ? formatPrice(due, locale) : '—'}</span>
           </div>
         </div>
-        <DeliveryPrices methods={delivery.data?.methods} total={amount} />
+        <DeliveryPrices methods={delivery.data?.methods} total={due} merchandise={amount} />
 
         <button
           type="button"

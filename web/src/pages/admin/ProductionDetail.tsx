@@ -11,6 +11,7 @@ import { toast } from '../../store/toast'
 import type { ExportJobView } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import FileChecks from '../../components/admin/FileChecks'
+import PrintSheet from '../../components/admin/PrintSheet'
 import { useAdminPage } from './AdminLayout'
 import { IconAlert, IconArrowLeft, IconDownload, IconRotate } from '../../components/ui/Icons'
 
@@ -21,6 +22,7 @@ interface Detail {
     id: string
     orderNumber: string
     orderId: string
+    itemId: string
     stage: Stage
     quantity: number
     garment: { productName: string; color: string; colorHex: string; size: string; sku: string }
@@ -230,6 +232,20 @@ export default function ProductionDetail() {
           </div>
         </div>
       </section>
+
+      {design && (
+        <section className="chart-card">
+          <div className="chart-card__head">
+            <h2 className="chart-card__title">{isHy ? 'Ինչը ուր դնել' : 'What goes where'}</h2>
+          </div>
+          <div className="chart-card__body">
+            <PrintSheet
+              itemId={job.itemId}
+              title={job.orderNumber + ' · ' + job.garment.productName + ' · ' + job.garment.color + ' · ' + job.garment.size + ' · × ' + job.quantity}
+            />
+          </div>
+        </section>
+      )}
 
       {/* --------------------------- Production files ------------------------- */}
       <section className="chart-card">

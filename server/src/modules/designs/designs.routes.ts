@@ -6,6 +6,7 @@ import { badRequest, notFound } from '../../lib/errors.js'
 import { validateBody } from '../../middleware/validate.js'
 import { requireAuth } from '../../middleware/auth.js'
 import { Design, SavedDesign } from '../../models/Design.js'
+import { assertCanUseAssets } from '../uploads/assetAccess.js'
 import { resolveProductAndVariant } from '../products/products.service.js'
 import { saveDesignSchema, updateDesignSchema } from './design.schema.js'
 import {
@@ -59,6 +60,7 @@ designsRouter.post(
     assertCanvasMatchesPrintArea(product, body.canvas)
 
     const objects = [...body.canvas.front.objects, ...body.canvas.back.objects]
+    await assertCanUseAssets(req, collectAssetIds(objects))
     const design = await Design.create({
       userId: req.auth?.id,
       guestToken: req.auth ? undefined : req.guestToken,
@@ -159,8 +161,9 @@ designsRouter.put(
     if (body.printConfiguration) design.printConfiguration = body.printConfiguration
     if (body.canvas) {
       assertCanvasMatchesPrintArea(product, body.canvas)
-      design.canvas = body.canvas
       const objects = [...body.canvas.front.objects, ...body.canvas.back.objects]
+      await assertCanUseAssets(req, collectAssetIds(objects))
+      design.canvas = body.canvas
       design.assets = collectAssetIds(objects).map((id) => new Types.ObjectId(id))
       design.fonts = collectFonts(objects)
     }

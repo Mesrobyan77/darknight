@@ -1,11 +1,12 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { motion } from 'framer-motion'
 
-import { api } from '../lib/api'
+import { ApiError, api } from '../lib/api'
 import { useContent } from '../lib/content'
 import { useI18n } from '../lib/i18n'
+import { myOrders } from '../lib/myOrders'
 import { formatDateTime, formatPrice } from '../lib/format'
 import type { OrderStatus, TrackingStep } from '../lib/types'
 import { ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
@@ -50,10 +51,13 @@ export default function Track() {
           <h1 className="auth__title" lang={locale}>
             {t('order.trackTitle')}
           </h1>
+          <Mine />
+          <Lookup />
           <p className="lede text-center">
-            {isHy ? 'Տեղադրիր հետևման հղումը կամ կոդը։' : 'Paste your tracking link or code.'}
+            {isHy ? 'Կամ տեղադրիր հետևման հղումը։' : 'Or paste your tracking link.'}
           </p>
           <form
+            data-testid="track-code"
             className="field"
             onSubmit={(event) => {
               event.preventDefault()
@@ -98,7 +102,14 @@ export default function Track() {
   if (query.isError) {
     return (
       <div className="shell section">
-        <ErrorState error={query.error} title={t('order.notFound')} />
+        <div className="notice notice--error" role="status">
+          <p>
+            {isHy
+              ? 'Այս հղումով պատվեր չգտնվեց։ Փնտրիր համարով ու հեռախոսով։'
+              : 'We could not find an order with this link. Look it up by number and phone.'}
+          </p>
+          <Link to="/track" className="link">{isHy ? 'Փնտրել' : 'Look it up'}</Link>
+        </div>
       </div>
     )
   }
@@ -183,5 +194,59 @@ export default function Track() {
         </div>
       </div>
     </div>
+  )
+}
+
+function Mine() {
+  const { isHy } = useI18n()
+  const orders = myOrders()
+  if (orders.length === 0) return null
+  return (
+    <div className="grid gap-2" data-testid="my-orders">
+      <p className="field__label">{isHy ? 'Այս սարքից արած պատվերները' : 'Ordered from this device'}</p>
+      {orders.map((order) => (
+        <Link key={order.token} to={'/track/' + order.token} className="btn btn--ghost btn--block">
+          {order.number}
+        </Link>
+      ))}
+    </div>
+  )
+}
+
+function Lookup() {
+  const { isHy } = useI18n()
+  const navigate = useNavigate()
+  const [orderNumber, setOrderNumber] = useState('')
+  const [phone, setPhone] = useState('')
+  const find = useMutation({
+    mutationFn: () => api.post<{ token: string }>('/track/lookup', { orderNumber, phone }),
+    onSuccess: ({ token }) => navigate('/track/' + token),
+  })
+  const failed = find.error instanceof ApiError && find.error.code === 'RATE_LIMITED'
+
+  return (
+    <form
+      className="grid gap-3"
+      data-testid="track-lookup"
+      onSubmit={(event) => {
+        event.preventDefault()
+        find.mutate()
+      }}
+    >
+      <input className="input" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} required minLength={3}
+        placeholder={isHy ? 'Պատվերի համարը (HG-...)' : 'Order number (HG-...)'} aria-label={isHy ? 'Պատվերի համարը' : 'Order number'} />
+      <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required minLength={6}
+        placeholder={isHy ? 'Քո հեռախոսահամարը' : 'Your phone number'} aria-label={isHy ? 'Հեռախոսահամար' : 'Phone number'} />
+      {find.isError && (
+        <span className="field__error" role="alert">
+          {failed
+            ? isHy ? 'Շատ փորձեր եղան։ Մի քանի րոպեից նորից փորձիր։' : 'Too many tries. Please wait a few minutes.'
+            : isHy ? 'Այս համարով ու հեռախոսով պատվեր չկա։ Ստուգիր երկուսն էլ։' : 'No order with this number and phone. Check both.'}
+        </span>
+      )}
+      <button type="submit" className="btn btn--primary btn--lg btn--block" disabled={find.isPending}>
+        {isHy ? 'Գտնել պատվերը' : 'Find my order'}
+      </button>
+    </form>
   )
 }

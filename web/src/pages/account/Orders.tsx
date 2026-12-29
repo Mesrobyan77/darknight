@@ -26,9 +26,14 @@ export default function Orders() {
       <EmptyState
         title={t('account.noOrders')}
         action={
-          <Link to="/shop" className="btn btn--primary btn--lg">
-            {t('cart.emptyCta')}
-          </Link>
+          <div className="grid justify-items-center gap-3">
+            <Link to="/shop" className="btn btn--primary btn--lg">
+              {t('cart.emptyCta')}
+            </Link>
+            <Link to="/track" className="link meta">
+              {isHy ? 'Պատվիրել էիր առանց մուտքի՞։ Գտիր համարով ու հեռախոսով' : 'Ordered without signing in? Find it by number and phone'}
+            </Link>
+          </div>
         }
       />
     )

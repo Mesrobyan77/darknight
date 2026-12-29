@@ -54,6 +54,30 @@ export async function ensureAdminAccess(
   return 'changed'
 }
 
+/**
+ * The test accounts of the seed have their password printed in the public repository. On a live
+ * shop any that still use it are switched off; the last way into the admin is never closed.
+ */
+export async function closePublicAccounts(): Promise<number> {
+  const accounts = await User.find({ email: /@darknight\.am$/, isActive: true }).select('+passwordHash role email')
+  let closed = 0
+  for (const user of accounts) {
+    if (!(await verifyPassword(PUBLIC_PASSWORD, user.passwordHash))) continue
+    if (user.role === 'ADMIN') {
+      const others = await User.find({ role: 'ADMIN', isActive: true, _id: { $ne: user._id } }).select('+passwordHash')
+      const safe = await Promise.all(others.map((other) => verifyPassword(PUBLIC_PASSWORD, other.passwordHash)))
+      if (!safe.includes(false)) {
+        log.error('THE ADMINISTRATOR STILL HAS THE PUBLIC PASSWORD. Set ADMIN_PASSWORD now.')
+        continue
+      }
+    }
+    await User.updateOne({ _id: user._id }, { $set: { isActive: false, sessions: [] } })
+    log.warn('switched off a test account that had the public password: ' + user.role)
+    closed++
+  }
+  return closed
+}
+
 const STUDIO_KEY = 'studio-bases-version'
 
 /**

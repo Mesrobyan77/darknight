@@ -10,7 +10,7 @@ import { formatPrice } from '../lib/format'
 import { useEditorStore } from '../store/editor'
 import { useAuthStore } from '../store/auth'
 import { toast } from '../store/toast'
-import type { DesignSummary, DesignValidation, PriceBreakdownLine, Product } from '../lib/types'
+import type { DeliveryOption, DesignSummary, DesignValidation, PriceBreakdownLine, Product, QuantityTier } from '../lib/types'
 import { inkFor, type DesignObject } from '../lib/design'
 
 import DesignCanvas from '../components/customizer/DesignCanvas'
@@ -29,6 +29,8 @@ import WrapNotice from '../components/customizer/WrapNotice'
 import { tryOnTemplate } from '../lib/art'
 import { useTemplates } from '../lib/content'
 import { templateObjects } from '../components/customizer/artwork'
+import { quantityDiscount } from '../lib/discount'
+import { clearDraft, readDraft, writeDraft } from '../lib/draft'
 import { renderPreview } from '../components/customizer/previewRenderer'
 import { ErrorState, GoneState, LoadingState, Seo } from '../components/ui/Feedback'
 import {
@@ -94,6 +96,9 @@ export default function Studio() {
     premiumPrint,
   } = store
 
+  // Decided on arrival: the address loses its parameters once a ready design is placed.
+  const keepsDraft = useRef(!designId && !['template', 'art', 'text', 'item'].some((name) => searchParams.has(name)) && !hasPicture())
+
   /* ------------------------------ Load data ------------------------------- */
 
   const designQuery = useQuery({
@@ -140,7 +145,18 @@ export default function Studio() {
     const sizeParam = searchParams.get('size') ?? designQuery.data?.variant?.size
     const sizeIndex = loaded.colors[colorIndex]?.sizes.findIndex((s) => s.size === sizeParam && s.inStock) ?? -1
 
-    store.loadProduct(loaded, { colorIndex, sizeIndex: sizeIndex >= 0 ? sizeIndex : undefined })
+    // A new design begun here earlier comes back; a saved, ready or handed-over one is never touched.
+    // Changing the garment carries the art across, so an older draft of the new one stays out.
+    const empty = Object.values(useEditorStore.getState().objects).every((list) => list.length === 0)
+    const draft = keepsDraft.current && empty ? readDraft(loaded.slug) : null
+    store.loadProduct(loaded, {
+      colorIndex: draft && !colorParam && loaded.colors[draft.colorIndex] ? draft.colorIndex : colorIndex,
+      sizeIndex: sizeIndex >= 0 ? sizeIndex : undefined,
+    })
+    if (draft) {
+      useEditorStore.setState({ objects: draft.objects, printConfiguration: draft.printConfiguration, dirty: true })
+      toast.info(isHy ? 'Վերադարձրինք քո չավարտած ձևավորումը' : 'Your unfinished design is back')
+    }
     // Intentionally keyed on identity only: reloading would discard in-progress work.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [productQuery.data?.product?.id])
@@ -227,9 +243,21 @@ export default function Studio() {
   const objectCount = objects.FRONT.length + objects.BACK.length
   const previousCount = useRef(objectCount)
   useEffect(() => {
-    if (objectCount > previousCount.current) setSheetOpen(false)
+    if (objectCount > previousCount.current || (objectCount < previousCount.current && tool === 'properties')) setSheetOpen(false)
     previousCount.current = objectCount
   }, [objectCount])
+
+  const draftSaved = useRef(true)
+  // Every change to a new design is kept until it reaches the cart.
+  useEffect(
+    () =>
+      useEditorStore.subscribe((state, before) => {
+        if (designId || !state.product || state.product.slug !== productSlug || !before.product) return
+        if (state.objects === before.objects && state.printConfiguration === before.printConfiguration && state.colorIndex === before.colorIndex) return
+        draftSaved.current = writeDraft(state.product.slug, { objects: state.objects, printConfiguration: state.printConfiguration, colorIndex: state.colorIndex })
+      }),
+    [designId, productSlug],
+  )
 
   // Reset the editor when the studio unmounts so the next visit starts clean.
   useEffect(() => () => useEditorStore.getState().reset(), [])
@@ -328,6 +356,7 @@ export default function Studio() {
       }
     },
     onSuccess: () => {
+      if (product) clearDraft(product.slug)
       setReviewing(false)
       void queryClient.invalidateQueries({ queryKey: ['cart'] })
       toast.success(isHy ? 'Ավելացվեց զամբյուղ' : 'Added to cart')
@@ -348,12 +377,14 @@ export default function Studio() {
   useEffect(() => {
     if (!dirty) return
     const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      // A new design is kept in the browser, so there is nothing to warn about unless that failed.
+      if (!designId && productSlug && draftSaved.current) return
       event.preventDefault()
       event.returnValue = ''
     }
     window.addEventListener('beforeunload', onBeforeUnload)
     return () => window.removeEventListener('beforeunload', onBeforeUnload)
-  }, [dirty])
+  }, [dirty, designId, productSlug])
 
   /* --------------------------------- Render -------------------------------- */
 
@@ -671,6 +702,11 @@ function PurchaseBar({
 }) {
   const { t, locale, isHy } = useI18n()
   const quantity = useEditorStore((s) => s.quantity)
+  const shop = useQuery({
+    queryKey: ['delivery-options'],
+    queryFn: () => api.get<{ methods: DeliveryOption[]; quantityTiers?: QuantityTier[] }>('/settings/delivery'),
+  })
+  const { percent, discount } = quantityDiscount(shop.data?.quantityTiers, quantity, total ?? 0)
 
   // On a computer the options are already in view, so the price is only words there.
   const Price = onOpenOptions ? 'button' : 'div'
@@ -683,15 +719,18 @@ function PurchaseBar({
         onClick={onOpenOptions}
         title={breakdown?.map((line) => (isHy ? line.labelHy : line.label) + ': ' + line.amount).join('\n')}
       >
-        <strong>{total !== undefined ? formatPrice(total, locale) : '—'}</strong>
+        <strong>{total !== undefined ? formatPrice(total - discount, locale) : '—'}</strong>
         <span>
           {quantity > 1 ? quantity + ' × ' : ''}
           {breakdown && breakdown.length > 1
-            ? breakdown.map((line) => formatPrice(line.amount, locale).replace(' AMD', '')).join(' + ') +
-              (isHy ? ' տպագրություն' : ' incl. printing')
+            ? (quantity > 1 ? '(' : '') +
+              breakdown.map((line) => formatPrice(line.amount, locale).replace(' AMD', '')).join(' + ') +
+              (isHy ? ' տպագրություն' : ' incl. printing') +
+              (quantity > 1 ? ')' : '')
             : isHy
               ? 'ներառյալ տպագրությունը'
               : 'incl. printing'}
+          {discount > 0 ? (isHy ? ' · զեղչ −' : ' · discount −') + percent + '%' : ''}
         </span>
       </Price>
 

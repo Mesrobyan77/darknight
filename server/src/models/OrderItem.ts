@@ -17,7 +17,18 @@ export interface DesignSnapshot {
   printConfiguration: { front: boolean; back: boolean }
   /** Print area geometry copied from the product at purchase time. */
   printAreas: Partial<
-    Record<GarmentSide, { widthPx: number; heightPx: number; widthMm: number; heightMm: number }>
+    Record<
+      GarmentSide,
+      {
+        widthPx: number
+        heightPx: number
+        widthMm: number
+        heightMm: number
+        /** Where the box sat on the photograph when the order was placed, for the print shop's sheet. */
+        placement?: { topPct: number; leftPct: number; widthPct: number; heightPct: number }
+        garmentUrl?: string
+      }
+    >
   >
   /** Asset metadata resolved at purchase time, so production never chases dangling refs. */
   assets: Array<{

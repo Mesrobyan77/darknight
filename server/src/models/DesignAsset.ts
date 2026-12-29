@@ -9,6 +9,8 @@ import { ASSET_KINDS, type AssetKind } from '../types/enums.js'
 export interface IDesignAsset {
   _id: Types.ObjectId
   ownerId?: Types.ObjectId
+  /** Who uploaded it before signing in. */
+  guestToken?: string
   filename: string
   storageKey: string
   /** The file exactly as the customer sent it, when the working copy had to be changed. */
@@ -35,6 +37,7 @@ export interface IDesignAsset {
 const assetSchema = new Schema<IDesignAsset>(
   {
     ownerId: { type: Schema.Types.ObjectId, ref: 'User', index: true },
+    guestToken: { type: String, index: true },
     filename: { type: String, required: true, maxlength: 260 },
     storageKey: { type: String, required: true, unique: true },
     originalKey: String,

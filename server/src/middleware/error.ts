@@ -1,6 +1,7 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express'
 import { ZodError } from 'zod'
 import mongoose from 'mongoose'
+import multer from 'multer'
 import { AppError } from '../lib/errors.js'
 import { createLogger } from '../lib/logger.js'
 import { env } from '../config/env.js'
@@ -14,6 +15,12 @@ export const notFoundHandler: RequestHandler = (req, res) => {
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   if (err instanceof AppError) {
     res.status(err.status).json({ error: { code: err.code, message: err.message, details: err.details } })
+    return
+  }
+
+  // A file over the upload limit is the sender's to fix, not a failure of the server.
+  if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+    res.status(413).json({ error: { code: 'IMAGE_TOO_LARGE', message: 'This file is too large. Please choose a smaller picture.' } })
     return
   }
 

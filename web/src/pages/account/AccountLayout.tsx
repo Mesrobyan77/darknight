@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom'
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { useI18n } from '../../lib/i18n'
@@ -44,6 +44,12 @@ export default function AccountLayout() {
           {t('account.logout')}
         </button>
       </header>
+
+      {(user?.role === 'ADMIN' || user?.role === 'MANAGER') && (
+        <Link to="/admin" className="btn btn--primary btn--sm w-fit" data-testid="to-admin">
+          {locale === 'hy' ? 'Կառավարման վահանակ' : 'Admin panel'}
+        </Link>
+      )}
 
       <nav className="account__nav" aria-label={t('account.title')}>
         {LINKS.map(({ to, end, key, Icon }) => (

@@ -67,7 +67,7 @@ export default function Checkout() {
     email: '',
     method: 'YEREVAN',
     region: 'Երևան',
-    city: 'Երևան',
+    city: isHy ? 'Երևան' : 'Yerevan',
     district: '',
     street: '',
     building: '',
@@ -167,7 +167,24 @@ export default function Checkout() {
         { replace: true },
       )
     },
-    onError: (error) => toast.error(error instanceof ApiError ? error.message : t('common.somethingWrong')),
+    onError: (error) => {
+      if (!(error instanceof ApiError)) return toast.error(t('common.somethingWrong'))
+      // Someone else was quicker: say so in the customer's language and show the cart, which names the item.
+      const details = error.details as { variantId?: string; items?: unknown[] } | undefined
+      if (details?.variantId || details?.items) {
+        toast.error(
+          isHy
+            ? 'Պատվերը չձևակերպվեց. ապրանքն այլևս այդ քանակով չկա։ Ստուգիր զամբյուղդ։'
+            : 'The order was not placed: there is no longer enough of one item. Please check your cart.',
+        )
+        void queryClient.invalidateQueries({ queryKey: ['cart'] })
+        return navigate('/cart')
+      }
+      if (error.status === 409) {
+        return toast.error(isHy ? 'Այս պատվերն արդեն ձևակերպվում է։' : 'This order is already being placed.')
+      }
+      toast.error(error.message)
+    },
   })
 
   if (cart.isLoading) return <LoadingState />
