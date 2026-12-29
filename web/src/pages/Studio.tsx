@@ -30,6 +30,7 @@ import { tryOnTemplate } from '../lib/art'
 import { useTemplates } from '../lib/content'
 import { templateObjects } from '../components/customizer/artwork'
 import { quantityDiscount } from '../lib/discount'
+import { page } from '../lib/page'
 import { clearDraft, readDraft, writeDraft } from '../lib/draft'
 import { renderPreview } from '../components/customizer/previewRenderer'
 import { ErrorState, GoneState, LoadingState, Seo } from '../components/ui/Feedback'
@@ -67,6 +68,9 @@ const TOOLS: Array<{ id: Tool; labelKey: string; Icon: typeof IconUpload }> = [
 
 type SavedSide = { width: number; height: number; objects: DesignObject[] }
 
+// The 3D view brings its own library, so it is fetched only when asked for.
+const Garment3D = page(() => import('../components/customizer/Garment3D'))
+
 export default function Studio() {
   const { productSlug, designId } = useParams()
   const [searchParams] = useSearchParams()
@@ -76,6 +80,7 @@ export default function Studio() {
   const user = useAuthStore((s) => s.user)
 
   const [tool, setTool] = useState<Tool>('upload')
+  const [mode, setMode] = useState<'2d' | '3d' | 'split'>('2d')
   const [sheetOpen, setSheetOpen] = useState(false)
   const [reviewing, setReviewing] = useState(false)
   const [validation, setValidation] = useState<DesignValidation | null>(null)
@@ -553,8 +558,20 @@ export default function Studio() {
       </aside>
 
       {/* ------------------------------- Canvas ------------------------------- */}
-      <div className="studio__canvas">
+      <div className="studio__canvas" data-mode={mode}>
         <DesignCanvas garmentUrl={store.mockupUrl()} />
+        {mode !== '2d' && (
+          <Suspense fallback={null}>
+            <Garment3D />
+          </Suspense>
+        )}
+        <div className="studio__mode" role="group" aria-label={isHy ? 'Դիտելու ձևը' : 'How to view'}>
+          {(['2d', '3d', 'split'] as const).map((m) => (
+            <button key={m} type="button" className="studio__mode-btn" data-mode={m} data-testid={'mode-' + m} aria-pressed={mode === m} onClick={() => setMode(m)}>
+              {m === 'split' ? (isHy ? 'Կողք կողքի' : 'Side by side') : m.toUpperCase()}
+            </button>
+          ))}
+        </div>
 
         <div className="zoom">
           <button type="button" onClick={() => store.setZoom(zoom + 0.15)} aria-label={t('studio.zoom') + ' +'}>

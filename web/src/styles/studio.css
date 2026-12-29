@@ -1100,3 +1100,54 @@
   justify-content: center;
   gap: var(--space-2);
 }
+
+/* ---------- the garment in 3D ---------- */
+/* The question about a piece running off the edge belongs to the flat view. */
+.studio__canvas[data-mode='3d'] .wrap-notice { display: none; }
+.studio__mode {
+  position: absolute;
+  z-index: 6;
+  left: var(--space-3);
+  bottom: var(--space-3);
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid color-mix(in srgb, currentColor 18%, transparent);
+}
+.studio__mode-btn { min-height: 36px; padding: 0 14px; border-radius: 999px; font-weight: 700; font-size: 13px; }
+.studio__mode-btn[aria-pressed='true'] { background: var(--text); color: var(--bg); }
+.studio__mode-btn[data-mode='split'] { display: none; }
+.three {
+  position: absolute;
+  z-index: 5;
+  inset: 0;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  background: var(--bg-deep);
+}
+.three__stage { min-height: 0; min-width: 0; overflow: hidden; cursor: grab; touch-action: none; }
+.three__stage:active { cursor: grabbing; }
+.three__note { position: absolute; inset: 0; display: grid; place-items: center; padding: var(--space-4); text-align: center; pointer-events: none; }
+.three__views {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: var(--space-2) var(--space-3) 64px;
+  justify-content: safe center;
+}
+.three__view {
+  flex: none;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, currentColor 22%, transparent);
+  font-size: 13px;
+}
+@media (min-width: 1240px) {
+  .studio__mode-btn[data-mode='split'] { display: block; }
+  .studio__canvas[data-mode='split'] { padding-right: calc(50% + var(--space-4)); }
+  .studio__canvas[data-mode='split'] .three { left: 50%; }
+  .studio__canvas[data-mode='split'] .wrap-notice { left: 25%; bottom: 64px; }
+}

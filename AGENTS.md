@@ -91,6 +91,7 @@ npm run e2e             # the whole order pipeline against the API, 66 checks
 | Page transitions, flight into the bag | `web/src/lib/motion.ts` |
 | Picture carried from home to the studio | `web/src/lib/handoff.ts` |
 | Studio | `web/src/pages/Studio.tsx`, `web/src/components/customizer/`, state in `web/src/store/editor.ts` |
+| The studio's 3D view (2D / 3D / side by side): shape grown in the browser from the garment's mask, each face wearing that side's picture; no 3D files, the thickness is an estimate | `web/src/components/customizer/Garment3D.tsx`, `e2e/three.spec.ts` |
 | Art that runs off the front and carries on at the back | `web/src/lib/wrap.ts`, `WrapNotice.tsx` |
 | Drawings and ready designs | `web/src/lib/art.ts`, `web/src/lib/drawings.ts` (ready designs can also be added in the admin). A ready design may hold a picture from `web/public/photos/designs` (the pomegranate branch); it is uploaded as the customer's own when picked |
 | Site texts, sections, menus | Admin → Content; defaults in `server/src/modules/content/content.defaults.ts` |

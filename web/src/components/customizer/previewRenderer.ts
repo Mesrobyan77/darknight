@@ -26,13 +26,15 @@ export interface PreviewOptions {
   printArea: PrintAreaSpec
   /** Background behind the garment. Transparent by default. */
   background?: string
+  /** How wide to draw it, in pixels. A cart picture needs less than the 3D view. */
+  width?: number
 }
 
 export async function renderPreview(options: PreviewOptions): Promise<string | undefined> {
   const { garmentUrl, objects, printArea } = options
   if (!garmentUrl && objects.length === 0) return undefined
 
-  const width = PREVIEW_WIDTH
+  const width = options.width ?? PREVIEW_WIDTH
   const height = Math.round(width * GARMENT_RATIO)
 
   const element = document.createElement('canvas')
