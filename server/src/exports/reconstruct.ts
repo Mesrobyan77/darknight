@@ -4,7 +4,7 @@ import type { DesignSnapshot } from '../models/OrderItem.js'
 import { faceFile, loadFont, measureText, outlineText, wrapLine } from './fontLoader.js'
 import { storage } from '../lib/storage/index.js'
 import { AppError } from '../lib/errors.js'
-import { toPrintable } from '../lib/image.js'
+import { forPrint } from '../lib/image.js'
 import { inlineSvg } from '../lib/svg.js'
 import { pathBounds } from './pathBounds.js'
 import { escapeRegex } from '../lib/regex.js'
@@ -14,6 +14,10 @@ export interface ReconstructOptions {
   textMode: 'VECTOR_OUTLINES' | 'EDITABLE_TEXT'
   /** Embeds raster assets as data URIs so the file is self-contained. */
   embedAssets: boolean
+  /** Given, pictures are not written into the SVG: each is put here and referred to as `asset:id`. */
+  pictures?: Map<string, { mime: string; buffer: Buffer }>
+  /** Pixels for all the pictures together, when what is drawn is only a small view. */
+  sidePixels?: number
 }
 
 export interface ReconstructResult {
@@ -93,9 +97,10 @@ export async function reconstructSide(
   // Consecutive objects of the same kind share a layer group. Grouping follows z-order so
   // the printed stacking is preserved exactly while the file still reads as layers.
   const chunks: Array<{ layer: string; body: string[] }> = []
+  const images: RenderContext['images'] = new Map()
   for (const obj of ordered) {
     const layer = layerOf(obj)
-    const rendered = await renderObject(obj, { snapshot, assetMap, fontMap, options, notes, usedFonts })
+    const rendered = await renderObject(obj, { snapshot, side, images, assetMap, fontMap, options, notes, usedFonts })
     if (!rendered) continue
     if (rendered.outlined) outlinedAny = true
 
@@ -141,13 +146,48 @@ export async function reconstructSide(
   }
 }
 
+/**
+ * Pixels of all the pictures on one side together. More did not fit in the 512 MB of the small
+ * server while a file was being made; it is about an A3 sheet at 300 DPI.
+ */
+const SIDE_PIXELS = 17_000_000
+
 interface RenderContext {
+  /** Pictures of this side, each read and sized once however often it is placed. */
+  images: Map<string, Promise<Awaited<ReturnType<typeof forPrint>>>>
   snapshot: DesignSnapshot
+  side: 'FRONT' | 'BACK'
   assetMap: Map<string, DesignSnapshot['assets'][number]>
   fontMap: Map<string, DesignSnapshot['fonts'][number]>
   options: ReconstructOptions
   notes: string[]
   usedFonts: Set<string>
+}
+
+async function sizedPicture(assetId: string, storageKey: string, ctx: RenderContext) {
+  const { snapshot, side } = ctx
+  const canvas = side === 'FRONT' ? snapshot.front : snapshot.back
+  const widthMm = snapshot.printAreas[side]?.widthMm
+  const pxPerUnit = widthMm ? ((widthMm / canvas.width) * snapshot.dpi) / 25.4 : 1
+
+  const placed = canvas.objects.filter((o) => o.type === 'image' && !o.hidden)
+  const ids = new Set(placed.map((o) => (o as { assetId: string }).assetId))
+  let needWidth = 1
+  let needHeight = 1
+  for (const obj of placed) {
+    if ((obj as { assetId: string }).assetId !== assetId) continue
+    const { w, h } = transformFor(obj)
+    needWidth = Math.max(needWidth, Math.abs(w) * pxPerUnit)
+    needHeight = Math.max(needHeight, Math.abs(h) * pxPerUnit)
+  }
+
+  const picture = await forPrint(await storage().get(storageKey), {
+    needWidth,
+    needHeight,
+    maxPixels: (ctx.options.sidePixels ?? SIDE_PIXELS) / Math.max(1, ids.size),
+  })
+  if (picture.reduced && !ctx.options.sidePixels) ctx.notes.push('A picture is placed at ' + picture.width + 'x' + picture.height + ' pixels in this file.')
+  return picture
 }
 
 async function renderObject(
@@ -172,8 +212,16 @@ async function renderObject(
       let href = storage().url(asset.storageKey, 'private')
       if (ctx.options.embedAssets) {
         try {
-          const image = await toPrintable(await storage().get(asset.storageKey), false)
-          href = 'data:' + image.mime + ';base64,' + image.buffer.toString('base64')
+          let ready = ctx.images.get(obj.assetId)
+          if (!ready) {
+            ready = sizedPicture(obj.assetId, asset.storageKey, ctx)
+            ctx.images.set(obj.assetId, ready)
+          }
+          const image = await ready
+          if (ctx.options.pictures) {
+            href = 'asset:' + obj.assetId
+            ctx.options.pictures.set(href, image)
+          } else href = 'data:' + image.mime + ';base64,' + image.buffer.toString('base64')
         } catch (err) {
           // A print file with a hole in it is worse than none: the job fails and can be retried.
           throw new AppError(500, 'ASSET_UNREADABLE', 'A picture in this design could not be read: ' + (err as Error).message)

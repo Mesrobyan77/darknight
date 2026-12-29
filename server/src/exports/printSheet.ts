@@ -37,6 +37,8 @@ export async function sheetSide(snapshot: DesignSnapshot, side: 'FRONT' | 'BACK'
     const { svg } = await reconstructSide(side === 'FRONT' ? { ...snapshot, front: one } : { ...snapshot, back: one }, side, {
       textMode: 'VECTOR_OUTLINES',
       embedAssets: true,
+      // The sheet is a small drawing: full pictures only cost memory, once for every piece on it.
+      sidePixels: 1_500_000,
     })
     const sized = svg.replace(/width="[^"]*" height="[^"]*" viewBox/, () => 'width="' + WIDTH + '" height="' + height + '" viewBox')
     return sharp(Buffer.from(sized, 'utf8'), { density: 72, unlimited: true }).resize(WIDTH, height, { fit: 'fill' }).ensureAlpha()

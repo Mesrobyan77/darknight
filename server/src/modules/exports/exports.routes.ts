@@ -2,7 +2,6 @@ import { Router } from 'express'
 import { z } from 'zod'
 import { ah } from '../../lib/asyncHandler.js'
 import { badRequest } from '../../lib/errors.js'
-import { inTurn } from '../../lib/inTurn.js'
 import { validateBody } from '../../middleware/validate.js'
 import { uploadLimiter } from '../../middleware/rateLimit.js'
 import { Product } from '../../models/Product.js'
@@ -43,7 +42,7 @@ exportsRouter.post(
     }
 
     const snapshot = await freezeDesign(design, product)
-    const result = await inTurn(() => exportEngine().export(snapshot, body.format, body.side, { textMode: body.textMode }))
+    const result = await exportEngine().export(snapshot, body.format, body.side, { textMode: body.textMode })
 
     const safeName = design.name.replace(/[^\p{L}\p{N}\-_ ]/gu, '').trim().replace(/\s+/g, '-') || 'design'
     const filename = safeName + '-' + body.side.toLowerCase() + '.' + result.extension

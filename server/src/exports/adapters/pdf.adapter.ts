@@ -1,4 +1,7 @@
 import { BRAND } from '../../config/brand.js'
+import { promisify } from 'node:util'
+import { deflate as deflateRaw } from 'node:zlib'
+import sharp from 'sharp'
 import PDFDocument from 'pdfkit'
 import SVGtoPDF from 'svg-to-pdfkit'
 import { reconstructSide } from '../reconstruct.js'
@@ -6,7 +9,47 @@ import { AppError } from '../../lib/errors.js'
 import type { ExportFormat } from '../../types/enums.js'
 import type { ExportAdapter, ExportOutput, ExportRequest } from './types.js'
 
+const deflate = promisify(deflateRaw)
+
 const MM_TO_PT = 72 / 25.4
+
+/**
+ * The picture as a ready PDF image. Given a PNG, the library reads it byte by byte into an array
+ * and unpacks any transparency in its own code: more than a gigabyte for one large cut-out
+ * photograph, and the small server died mid-download. So a PNG or WEBP is unpacked natively here
+ * and handed over as plain compressed pixels and a mask. No pixel changes. A JPEG goes in as it is.
+ */
+async function forPdf(doc: PDFKit.PDFDocument, label: string, picture: { mime: string; buffer: Buffer }): Promise<unknown> {
+  if (picture.mime === 'image/jpeg') return (doc as unknown as { openImage(b: Buffer): unknown }).openImage(picture.buffer)
+
+  const source = () => sharp(picture.buffer, { limitInputPixels: 400_000_000 }).toColourspace('srgb')
+  const { hasAlpha, width, height } = await source().metadata()
+  const pixels = await deflate(await source().removeAlpha().raw().toBuffer())
+  const mask = hasAlpha ? await deflate(await source().extractChannel('alpha').toColourspace('b-w').raw().toBuffer()) : undefined
+
+  const shape = { Type: 'XObject', Subtype: 'Image', Width: width, Height: height, BitsPerComponent: 8, Filter: 'FlateDecode' }
+  return {
+    label,
+    width,
+    height,
+    obj: null as unknown,
+    embed(this: { obj: unknown }, into: PdfRefs) {
+      if (this.obj) return
+      const image = into.ref({ ...shape, ColorSpace: 'DeviceRGB' })
+      if (mask) {
+        const see = into.ref({ ...shape, ColorSpace: 'DeviceGray' })
+        see.end(mask)
+        image.data.SMask = see
+      }
+      image.end(pixels)
+      this.obj = image
+    },
+  }
+}
+
+interface PdfRefs {
+  ref(data: Record<string, unknown>): { data: Record<string, unknown>; end(chunk: Buffer): void }
+}
 
 /**
  * True vector PDF.
@@ -21,9 +64,11 @@ export class PdfExportAdapter implements ExportAdapter {
   protected illustratorMode = false
 
   async export(request: ExportRequest): Promise<ExportOutput> {
+    const pictures = new Map<string, { mime: string; buffer: Buffer }>()
     const result = await reconstructSide(request.snapshot, request.side, {
       textMode: request.textMode,
       embedAssets: true,
+      pictures,
     })
 
     const area = request.snapshot.printAreas[request.side]
@@ -53,6 +98,11 @@ export class PdfExportAdapter implements ExportAdapter {
     })
 
     try {
+      // The library that draws the SVG asks the document for each picture by its href: put the
+      // light version there before it asks.
+      const known = (doc as unknown as { _imageRegistry: Record<string, unknown> })._imageRegistry
+      let count = 0
+      for (const [href, picture] of pictures) known[href] = await forPdf(doc, 'HG' + ++count, picture)
       SVGtoPDF(doc, result.svg, 0, 0, {
         width: pageWidth,
         height: pageHeight,

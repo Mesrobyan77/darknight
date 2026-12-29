@@ -1,3 +1,6 @@
+import { mkdtemp, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import sharp from 'sharp'
 import { reconstructSide } from '../reconstruct.js'
 import { objectBounds } from '../../services/designValidation.service.js'
@@ -22,9 +25,11 @@ export class PngExportAdapter implements ExportAdapter {
   readonly format = 'PNG' as const
 
   async export(request: ExportRequest): Promise<ExportOutput> {
+    const pictures = new Map<string, { mime: string; buffer: Buffer }>()
     const result = await reconstructSide(request.snapshot, request.side, {
       textMode: 'VECTOR_OUTLINES',
       embedAssets: true,
+      pictures,
     })
     const area = request.snapshot.printAreas[request.side]
     const canvas = request.side === 'FRONT' ? request.snapshot.front : request.snapshot.back
@@ -50,15 +55,29 @@ export class PngExportAdapter implements ExportAdapter {
       () => 'width="' + widthPx + '" height="' + heightPx + '" viewBox="' + [left, top, width, height].join(' ') + '"',
     )
 
+    // The pictures are laid beside the drawing as files: written into it as text they were held
+    // several times over, more than the small server has.
+    const folder = await mkdtemp(join(tmpdir(), 'print-'))
     let buffer: Buffer
     try {
-      buffer = await sharp(Buffer.from(svg, 'utf8'), { density: 72, unlimited: true })
+      let linked = svg
+      let count = 0
+      for (const [href, picture] of pictures) {
+        const name = 'p' + ++count + '.' + picture.mime.split('/')[1]
+        await writeFile(join(folder, name), picture.buffer)
+        linked = linked.replaceAll('xlink:href="' + href + '"', 'xlink:href="' + name + '"')
+      }
+      const drawing = join(folder, 'print.svg')
+      await writeFile(drawing, linked)
+      buffer = await sharp(drawing, { density: 72, unlimited: true })
         .resize(widthPx, heightPx, { fit: 'fill' })
         .png({ compressionLevel: 6 })
         .withMetadata({ density: dpi })
         .toBuffer()
     } catch (err) {
       throw new AppError(500, 'RASTERIZE_FAILED', 'Could not rasterize the artwork: ' + (err as Error).message)
+    } finally {
+      await rm(folder, { recursive: true, force: true })
     }
 
     return {

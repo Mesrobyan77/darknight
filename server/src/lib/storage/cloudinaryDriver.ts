@@ -52,7 +52,8 @@ export class CloudinaryStorageDriver implements StorageDriver {
         sign_url: visibility === 'private',
         secure: true,
       })
-      const response = await fetch(url)
+      // A request that never answers would hold up every file behind it.
+      const response = await fetch(url, { signal: AbortSignal.timeout(60_000) })
       if (response.ok) return Buffer.from(await response.arrayBuffer())
     }
     throw notFound('Stored object not found')

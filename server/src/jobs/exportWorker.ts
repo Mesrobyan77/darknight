@@ -97,8 +97,19 @@ async function tick(): Promise<void> {
   }
 }
 
+/**
+ * A file left half made by a server that stopped would show as being made for ever. It goes back in
+ * the queue, or is marked failed once it has had its tries (each was counted before it started).
+ */
+async function releaseStuck(): Promise<void> {
+  const stuck = { status: 'PROCESSING' as const }
+  await ExportJob.updateMany({ ...stuck, attempts: { $gte: MAX_ATTEMPTS } }, { $set: { status: 'FAILED', error: 'The server stopped while making this file.' } })
+  await ExportJob.updateMany(stuck, { $set: { status: 'QUEUED' } })
+}
+
 export function startExportWorker(): void {
   if (!env.EXPORT_WORKER_ENABLED || timer) return
+  void releaseStuck().catch((err) => log.error('could not release half made files', err))
   timer = setInterval(() => void tick(), env.EXPORT_WORKER_INTERVAL_MS)
   timer.unref()
   log.info('export worker started (' + env.EXPORT_WORKER_INTERVAL_MS + 'ms interval)')

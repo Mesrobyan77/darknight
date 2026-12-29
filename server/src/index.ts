@@ -1,3 +1,4 @@
+import sharp from 'sharp'
 import { createApp } from './app.js'
 import { connectDatabase, disconnectDatabase } from './config/db.js'
 import { env } from './config/env.js'
@@ -7,6 +8,10 @@ import { closePublicAccounts, ensureAdminAccess, startKeepAwake, stopKeepAwake, 
 import { startExportWorker, stopExportWorker } from './jobs/exportWorker.js'
 
 const log = createLogger('server')
+
+// Memory, not speed, is what a small server runs out of: no pictures are kept for later, one thread.
+sharp.cache(false)
+sharp.concurrency(1)
 
 async function main() {
   await connectDatabase()

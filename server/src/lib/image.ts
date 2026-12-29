@@ -12,6 +12,13 @@ export const VECTOR_MIMES = ['image/svg+xml'] as const
  */
 export const MAX_PIXELS = 64_000_000
 
+/**
+ * A new upload larger than this is printed from a smaller copy (the file itself is kept beside it).
+ * One side of a garment takes less than this anyway, and turning or unpacking a bigger picture did
+ * not fit in the server's memory.
+ */
+const STORED_PIXELS = 17_000_000
+
 export interface RasterAnalysis {
   width: number
   height: number
@@ -81,15 +88,49 @@ export async function toPrintable(buffer: Buffer, upright: boolean): Promise<{ b
   const turned = (meta.orientation ?? 1) > 1
   const plain = !turned && meta.space !== 'cmyk'
   // An upload keeps its WebP: it is lossless to store, and is only unpacked for the print file.
-  if (plain && (meta.format === 'png' || meta.format === 'jpeg' || upright)) return { buffer, mime: 'image/' + meta.format }
+  const pixels = (meta.width ?? 0) * (meta.height ?? 0)
+  const shrink = upright && pixels > STORED_PIXELS ? Math.sqrt(STORED_PIXELS / pixels) : 1
+  if (shrink === 1 && plain && (meta.format === 'png' || meta.format === 'jpeg' || upright)) return { buffer, mime: 'image/' + meta.format }
 
   const image = sharp(buffer, { limitInputPixels: 400_000_000 })
   if (upright) image.rotate()
+  // Sizes are those of the file as it lies; fitting inside a square holds whichever way it turns.
+  if (shrink < 1) {
+    const edge = Math.floor(Math.max(meta.width!, meta.height!) * shrink)
+    image.resize(edge, edge, { fit: 'inside' })
+  }
   image.toColourspace('srgb')
   return meta.hasAlpha
     ? { buffer: await image.png().toBuffer(), mime: 'image/png' }
     : // Without the second pass that shaves the file, the picture is written as it is read: a third of the memory.
       { buffer: await image.jpeg({ quality: 95, chromaSubsampling: '4:4:4', optimiseCoding: false }).toBuffer(), mime: 'image/jpeg' }
+}
+
+/**
+ * The picture a print file is made from, never larger than the print can use or the server can
+ * hold. `need` is its placed size at full print resolution; `maxPixels` is what the memory allows.
+ * A picture already within both goes in untouched. The shape is kept and it is not turned, so it
+ * lies on the garment exactly as before.
+ */
+export async function forPrint(
+  buffer: Buffer,
+  limits: { needWidth: number; needHeight: number; maxPixels: number },
+): Promise<{ buffer: Buffer; mime: string; width: number; height: number; reduced: boolean }> {
+  const meta = await sharp(buffer, { limitInputPixels: 400_000_000 }).metadata()
+  const width = meta.width ?? 1
+  const height = meta.height ?? 1
+  const factor = Math.min(
+    1,
+    Math.max(limits.needWidth / width, limits.needHeight / height),
+    Math.sqrt(limits.maxPixels / (width * height)),
+  )
+  if (!(factor < 0.97)) return { ...(await toPrintable(buffer, false)), width, height, reduced: false }
+
+  const size = { width: Math.max(1, Math.round(width * factor)), height: Math.max(1, Math.round(height * factor)) }
+  const image = sharp(buffer, { limitInputPixels: 400_000_000 }).resize(size.width, size.height, { fit: 'fill' }).toColourspace('srgb')
+  return meta.hasAlpha
+    ? { buffer: await image.png().toBuffer(), mime: 'image/png', ...size, reduced: true }
+    : { buffer: await image.jpeg({ quality: 95, chromaSubsampling: '4:4:4', optimiseCoding: false }).toBuffer(), mime: 'image/jpeg', ...size, reduced: true }
 }
 
 /** Small square image used in asset lists and layer rows. */

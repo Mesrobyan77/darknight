@@ -1,5 +1,6 @@
 import { storage } from '../lib/storage/index.js'
 import { badRequest } from '../lib/errors.js'
+import { inTurn } from '../lib/inTurn.js'
 import { createLogger } from '../lib/logger.js'
 import type { DesignSnapshot } from '../models/OrderItem.js'
 import type { ExportFormat, GarmentSide } from '../types/enums.js'
@@ -50,11 +51,16 @@ export class ExportEngine {
     return this.adapters.has(format)
   }
 
-  async export(
+  /** One file at a time: each holds whole pictures in memory, and two at once do not fit. */
+  export(snapshot: DesignSnapshot, format: ExportFormat, side: GarmentSide, options: ExportOptions = {}): Promise<ExportResult> {
+    return inTurn(() => this.produce(snapshot, format, side, options))
+  }
+
+  private async produce(
     snapshot: DesignSnapshot,
     format: ExportFormat,
     side: GarmentSide,
-    options: ExportOptions = {},
+    options: ExportOptions,
   ): Promise<ExportResult> {
     const adapter = this.adapters.get(format)
     if (!adapter) throw badRequest('Export format ' + format + ' is not supported.')
