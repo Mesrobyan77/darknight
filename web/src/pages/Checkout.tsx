@@ -17,8 +17,8 @@ import type {
 import { EmptyState, ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
 import { IconAlert, IconArrowLeft } from '../components/ui/Icons'
 
+const YEREVAN = 'Երևան'
 const REGIONS = [
-  'Երևան',
   'Արագածոտն',
   'Արարատ',
   'Արմավիր',
@@ -66,8 +66,8 @@ export default function Checkout() {
     phone: '',
     email: '',
     method: 'YEREVAN',
-    region: 'Երևան',
-    city: isHy ? 'Երևան' : 'Yerevan',
+    region: YEREVAN,
+    city: isHy ? YEREVAN : 'Yerevan',
     district: '',
     street: '',
     building: '',
@@ -107,6 +107,15 @@ export default function Checkout() {
 
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
+
+  /** Yerevan is filled in only for Yerevan: left in a regional order, it would send the parcel there. */
+  const chooseMethod = (method: DeliveryMethod) =>
+    setForm((prev) => {
+      const inYerevan = [YEREVAN, 'Yerevan'].includes(prev.city.trim())
+      if (method === 'REGIONS') return { ...prev, method, region: prev.region === YEREVAN ? '' : prev.region, city: inYerevan ? '' : prev.city }
+      if (method === 'YEREVAN') return { ...prev, method, region: YEREVAN, city: isHy ? YEREVAN : 'Yerevan' }
+      return { ...prev, method }
+    })
 
   const needsAddress = form.method !== 'PICKUP'
 
@@ -307,7 +316,7 @@ export default function Checkout() {
                   type="button"
                   className="option-card"
                   aria-pressed={form.method === option.method}
-                  onClick={() => set('method', option.method)}
+                  onClick={() => chooseMethod(option.method)}
                 >
                   <span className="option-card__mark" aria-hidden="true" />
                   <span className="option-card__body">
@@ -327,6 +336,9 @@ export default function Checkout() {
               {form.method === 'REGIONS' && (
                 <Field label={t('checkout.region')} error={touched.region ? errors.region : undefined} required>
                   <select className="select" {...field('region')}>
+                    <option value="" disabled>
+                      {isHy ? 'Ընտրիր մարզը' : 'Choose the region'}
+                    </option>
                     {REGIONS.map((region) => (
                       <option key={region} value={region}>
                         {region}

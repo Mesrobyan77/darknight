@@ -2,6 +2,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api, getAccessToken, refreshSession } from '../../lib/api'
+import { regionLabel } from '../../lib/adminLabels'
 import { adminError } from '../../lib/adminError'
 import { saveFile } from '../../lib/exportFile'
 import { formatBytes, formatDateTime } from '../../lib/format'
@@ -42,9 +43,6 @@ const LEVEL = {
   LOW: ['Ցածր որակ', 'Low quality', 'warn'], CRITICAL: ['Շատ ցածր որակ', 'Very low quality', 'danger'],
 } as const
 const STATUS = { GREEN: ['Պատրաստ է տպագրության', 'Ready for printing', 'ok'], YELLOW: ['Պահանջվում է ստուգում', 'Review required', 'warn'], RED: ['Սխալներ են հայտնաբերվել', 'Errors found', 'danger'] } as const
-const REGION: Record<string, [string, string]> = {
-  FRONT: ['Դիմաց', 'Front'], BACK: ['Հետև', 'Back'], LEFT_SLEEVE: ['Ձախ թև', 'Left sleeve'], RIGHT_SLEEVE: ['Աջ թև', 'Right sleeve'], LEFT_SIDE: ['Ձախ կողք', 'Left side'], RIGHT_SIDE: ['Աջ կողք', 'Right side'], HOOD: ['Գլխարկ', 'Hood'],
-}
 const STEP: Record<string, [string, string]> = {
   CHECK: ['Ստուգում ենք', 'Checking'], PNG: ['Պատրաստում ենք PNG ֆայլերը', 'Making the PNG files'], TIFF: ['Պատրաստում ենք TIFF ֆայլերը', 'Making the TIFF files'], PDF: ['Պատրաստում ենք PDF ֆայլերը', 'Making the PDF files'],
   SVG: ['Պատրաստում ենք գծային ֆայլերը', 'Making the vector files'], ORIGINALS: ['Հավաքում ենք սկզբնական նկարները', 'Collecting the original pictures'], PREVIEW: ['Պատրաստում ենք տեսքը', 'Drawing the previews'],
@@ -278,10 +276,10 @@ function PrintItem({ item, refresh }: { item: Item; refresh: () => Promise<unkno
       <div className="print-item__regions">
         {report.regions.map((r) => (
           <section key={r.id} className="print-region" data-testid={'region-' + r.id}>
-            <Thumb path={'/admin/print/items/' + item.id + '/regions/' + r.id + '/thumb?v=' + item.enhanced.filter((e) => e.use).length} alt={say(REGION[r.region] ?? [r.region, r.region])} />
+            <Thumb path={'/admin/print/items/' + item.id + '/regions/' + r.id + '/thumb?v=' + item.enhanced.filter((e) => e.use).length} alt={regionLabel(r.region, isHy)} />
             <div className="print-region__body">
               <h4 className="print-region__name">
-                {say(REGION[r.region] ?? [r.region, r.region])}
+                {regionLabel(r.region, isHy)}
                 {r.name.endsWith('-HALF') && (r.side === 'BACK' ? (isHy ? ', հետևի կեսը' : ', back half') : isHy ? ', դիմացի կեսը' : ', front half')}
               </h4>
               <p className="print-region__size">{cm(r.widthMm)} × {cm(r.heightMm)} {isHy ? 'սմ' : 'cm'}</p>

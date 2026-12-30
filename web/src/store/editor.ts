@@ -273,8 +273,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   commit: () => {
     const { objects, printConfiguration, past } = get()
     const snapshot: Snapshot = {
-      FRONT: objects.FRONT.map(serializeObject),
-      BACK: objects.BACK.map(serializeObject),
+      FRONT: objects.FRONT.map(kept),
+      BACK: objects.BACK.map(kept),
       printConfiguration: { ...printConfiguration },
     }
     set({ past: [...past, snapshot].slice(-HISTORY_LIMIT), future: [] })
@@ -447,8 +447,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
     const previous = past[past.length - 1]
     const current: Snapshot = {
-      FRONT: objects.FRONT.map(serializeObject),
-      BACK: objects.BACK.map(serializeObject),
+      FRONT: objects.FRONT.map(kept),
+      BACK: objects.BACK.map(kept),
       printConfiguration: { ...printConfiguration },
     }
 
@@ -468,8 +468,8 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
     const next = future[0]
     const current: Snapshot = {
-      FRONT: objects.FRONT.map(serializeObject),
-      BACK: objects.BACK.map(serializeObject),
+      FRONT: objects.FRONT.map(kept),
+      BACK: objects.BACK.map(kept),
       printConfiguration: { ...printConfiguration },
     }
 
@@ -552,6 +552,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     }
   },
 }))
+
+/** For the history: whole, with the picture's address and the drawing's markup. Without them a piece brought back
+ *  by «undo» stayed in the order but could no longer be drawn, on the shirt, in 3D or after a reload. */
+const kept = (object: DesignObject): DesignObject => ({ ...object })
 
 /** The other sleeve does what this one does, as in a mirror, and stays exactly the same size. */
 function twin(before: DesignObject, after: DesignObject, other: DesignObject): DesignObject {

@@ -11,7 +11,9 @@ import { EmptyState, ErrorState, LoadingState } from '../../components/ui/Feedba
 import { IconCopy, IconPencil, IconTrash } from '../../components/ui/Icons'
 
 export default function Designs() {
-  const { t, locale, isHy } = useI18n()
+  const { t, locale, isHy, pick } = useI18n()
+  // Never named by its owner: the garment's name says more than the working title.
+  const titleOf = (design: DesignSummary) => (design.product && design.name.endsWith(' — custom') ? pick(design.product, 'name') : design.name)
   const queryClient = useQueryClient()
 
   const query = useQuery({
@@ -74,18 +76,18 @@ export default function Designs() {
           <article key={design.id} className="design-card">
             <Link to={'/studio/design/' + design.id} className="design-card__preview">
               {design.preview?.front || design.preview?.back ? (
-                <img src={design.preview.front ?? design.preview.back} alt={design.name} loading="lazy" />
+                <img src={design.preview.front ?? design.preview.back} alt={titleOf(design)} loading="lazy" />
               ) : (
                 <span className="design-card__empty">{isHy ? 'Առանց նախադիտման' : 'No preview'}</span>
               )}
             </Link>
 
             <div className="design-card__body">
-              <h3 className="design-card__name" title={design.name}>
-                {design.name}
+              <h3 className="design-card__name" title={titleOf(design)}>
+                {titleOf(design)}
               </h3>
               <p className="meta">
-                {design.product?.name}
+                {design.product && pick(design.product, 'name')}
                 <span className="slash">·</span>
                 {design.objectCount ?? 0} {isHy ? 'տարր' : 'objects'}
               </p>

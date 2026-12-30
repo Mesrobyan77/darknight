@@ -69,6 +69,9 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus[]>> = {
   SHIPPED: ['DELIVERED'],
 }
 
+/** Notes the shop writes by itself; what a person wrote stays as it is. */
+const NOTE_HY: Record<string, string> = { 'Order placed': 'Պատվերն ընդունվեց', 'Cancelled by customer': 'Հաճախորդը չեղարկեց' }
+
 export default function OrderDetail() {
   const { id } = useParams()
   const queryClient = useQueryClient()
@@ -502,7 +505,7 @@ export default function OrderDetail() {
                       {entry.previousStatus ? statusLabel(entry.previousStatus, locale) + ' → ' : ''}
                       {statusLabel(entry.newStatus, locale)}
                     </span>
-                    {entry.note && <span className="meta">{entry.note}</span>}
+                    {entry.note && <span className="meta">{isHy ? (NOTE_HY[entry.note] ?? entry.note) : entry.note}</span>}
                   </span>
                   <span className="meta text-right">
                     {formatDateTime(entry.at, locale)}

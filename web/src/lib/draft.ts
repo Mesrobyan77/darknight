@@ -17,6 +17,8 @@ const key = (slug: string) => 'hagnem.draft.' + slug
 export function readDraft(slug: string): Draft | null {
   try {
     const draft = JSON.parse(localStorage.getItem(key(slug)) ?? 'null') as Draft | null
+    // A piece that can no longer be drawn must not come back unseen and be printed.
+    if (draft) for (const side of ['FRONT', 'BACK'] as const) draft.objects[side] = draft.objects[side].filter((o) => (o.type === 'image' ? o.src : o.type === 'svg' ? o.markup : true))
     return draft && Date.now() - draft.at < WEEK && draft.objects.FRONT.length + draft.objects.BACK.length > 0 ? draft : null
   } catch {
     return null

@@ -31,6 +31,17 @@ const payment = pick({
 export const paymentLabel = (order: { paymentProvider: string; paymentStatus: string }, isHy: boolean) =>
   provider(order.paymentProvider, isHy) + ' · ' + payment(order.paymentStatus, isHy)
 
+/** Parts of a garment; the sleeves are the wearer's. */
+export const regionLabel = pick({
+  FRONT: { en: 'Front', hy: 'Դիմաց' },
+  BACK: { en: 'Back', hy: 'Հետև' },
+  LEFT_SLEEVE: { en: 'Left sleeve', hy: 'Ձախ թև' },
+  RIGHT_SLEEVE: { en: 'Right sleeve', hy: 'Աջ թև' },
+  LEFT_SIDE: { en: 'Left side', hy: 'Ձախ կողք' },
+  RIGHT_SIDE: { en: 'Right side', hy: 'Աջ կողք' },
+  HOOD: { en: 'Hood', hy: 'Գլխարկ' },
+})
+
 export const roleLabel = pick({
   ADMIN: { en: 'Admin', hy: 'Ադմին' },
   MANAGER: { en: 'Manager', hy: 'Մենեջեր' },

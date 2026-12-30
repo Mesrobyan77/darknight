@@ -10,6 +10,7 @@ import { ExportJob } from '../../models/ExportJob.js'
 import { OrderItem } from '../../models/OrderItem.js'
 import { Product } from '../../models/Product.js'
 import { ProductVariant } from '../../models/ProductVariant.js'
+import { filesOf } from '../../exports/preflight.js'
 import { sheetSide } from '../../exports/printSheet.js'
 import { printAreaFor } from '../designs/designs.service.js'
 import { ProductionJob } from '../../models/ProductionJob.js'
@@ -98,6 +99,7 @@ adminProductionRouter.get(
       const read = <T>(map: unknown, key: string) =>
         (map instanceof Map ? map.get(key) : (map as Record<string, T> | undefined)?.[key]) as T | undefined
 
+      const files = await filesOf(snapshot, item.production)
       const out = []
       for (const side of ['FRONT', 'BACK'] as const) {
         if (!snapshot.printConfiguration[side === 'FRONT' ? 'front' : 'back']) continue
@@ -110,6 +112,7 @@ adminProductionRouter.get(
         out.push({
           side,
           ...drawn,
+          files: files.filter((file) => file.side === side),
           garmentUrl: frozen.garmentUrl ?? read<string>(variant?.mockups, side),
           placement: frozen.placement ?? (same ? (read<typeof now.placement>(variant?.placements, side) ?? now.placement) : undefined),
         })

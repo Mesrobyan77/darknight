@@ -5,6 +5,7 @@ import { api } from '../../lib/api'
 import { maskUrl } from '../../lib/garments'
 import { useI18n } from '../../lib/i18n'
 import { placeOf } from '../../lib/printPlace'
+import { regionLabel } from '../../lib/adminLabels'
 import { sideLabel } from '../../lib/exportFile'
 import type { PrintAreaSpec } from '../../lib/types'
 
@@ -18,17 +19,32 @@ interface Element {
   heightMm: number
 }
 
+/** One print file: its size is the file's own, empty margins of the picture included. */
+interface PrintFile {
+  id: string
+  region: string
+  widthMm: number
+  heightMm: number
+  fromCollarMm?: number
+  fromCentreMm?: number
+  fromCuffMm?: number
+}
+
 interface Side {
   side: 'FRONT' | 'BACK'
   art: string
   widthMm: number
   heightMm: number
   elements: Element[]
+  files: PrintFile[]
   garmentUrl?: string
   placement?: PrintAreaSpec['placement']
 }
 
 const cm = (mm: number) => (Math.round(Math.abs(mm) / 5) / 2).toLocaleString('hy-AM')
+
+/** A file's size is said as the print centre says it, to the millimetre. */
+const exact = (mm: number) => (Math.round(mm) / 10).toLocaleString('en', { maximumFractionDigits: 1 })
 
 const KIND: Record<string, [string, string]> = {
   image: ['Նկար', 'Picture'],
@@ -87,8 +103,8 @@ export default function PrintSheet({ itemId, title }: { itemId: string; title: s
       </div>
       <p className="meta">
         {isHy
-          ? 'Չափերը մոտավոր են (լուսանկարի վրայից)։ «Ձախ» ու «աջ»՝ ինչպես նայում ես շապիկին։'
-          : 'Sizes are approximate (taken from the photograph). Left and right are as you look at the garment.'}
+          ? 'Ֆայլը կարող է երևացող մասից մեծ լինել. նկարի դատարկ եզրերն էլ ֆայլի մեջ են։ Տեղերը մոտավոր են (լուսանկարի վրայից)։ Մեջտեղի գծից ձախ ու աջ՝ ինչպես նայում ես նկարին, իսկ ձախ ու աջ թևը՝ հագնողինն է։'
+          : 'A file may be larger than what is seen: the empty margins of a picture belong to it. Places are approximate (taken from the photograph). Left and right of the middle line are as you look at the picture; the left and right sleeve are the wearer’s.'}
       </p>
     </div>
   )
@@ -114,21 +130,21 @@ function SheetSide({ side, isHy }: { side: Side; isHy: boolean }) {
     return { element, x, y, w, h, down: (y - neck) * mmPerUnit, aside: (x + w / 2 - centre) * mmPerUnit }
   })
 
-  // Everything on this side is one file: this is what gets placed on the press.
-  const whole = boxes.length
-    ? (() => {
-        const x = Math.min(...boxes.map((b) => b.x))
-        const right = Math.max(...boxes.map((b) => b.x + b.w))
-        const y = Math.min(...boxes.map((b) => b.y))
-        const bottom = Math.max(...boxes.map((b) => b.y + b.h))
-        return { widthMm: (right - x) * mmPerUnit, heightMm: (bottom - y) * mmPerUnit, down: (y - neck) * mmPerUnit, aside: ((x + right) / 2 - centre) * mmPerUnit }
-      })()
-    : undefined
+  const Aside = (mm: number) => (
+    <span>
+      {isHy ? 'Մեջտեղի գծից' : 'From the middle line'}՝{' '}
+      <b>
+        {Math.abs(mm) < 7.5
+          ? isHy ? 'ուղիղ մեջտեղում' : 'centred'
+          : cm(mm) + (isHy ? ' սմ ' : ' cm ') + (mm < 0 ? (isHy ? 'ձախ' : 'left') : isHy ? 'աջ' : 'right')}
+      </b>
+    </span>
+  )
 
   const Measures = ({ widthMm, heightMm, down, aside }: { widthMm: number; heightMm: number; down: number; aside: number }) => (
     <>
       <span>
-        {isHy ? 'Չափը' : 'Size'}՝ <b>{cm(widthMm)} × {cm(heightMm)} {isHy ? 'սմ' : 'cm'}</b>
+        {isHy ? 'Երևացող մասը' : 'What is seen of it'}՝ <b>{cm(widthMm)} × {cm(heightMm)} {isHy ? 'սմ' : 'cm'}</b>
       </span>
       {placement && (
         <>
@@ -136,14 +152,7 @@ function SheetSide({ side, isHy }: { side: Side; isHy: boolean }) {
             {known ? (isHy ? 'Օձիքի կարից' : 'From the collar seam') : isHy ? 'Վերևի եզրից' : 'From the top'}՝{' '}
             <b>{cm(down)} {isHy ? 'սմ' : 'cm'} {down < -2 ? (isHy ? 'վերև' : 'up') : isHy ? 'ներքև' : 'down'}</b>
           </span>
-          <span>
-            {isHy ? 'Մեջտեղի գծից' : 'From the middle line'}՝{' '}
-            <b>
-              {Math.abs(aside) < 7.5
-                ? isHy ? 'ուղիղ մեջտեղում' : 'centred'
-                : cm(aside) + (isHy ? ' սմ ' : ' cm ') + (aside < 0 ? (isHy ? 'ձախ' : 'left') : isHy ? 'աջ' : 'right')}
-            </b>
-          </span>
+          {Aside(aside)}
         </>
       )}
     </>
@@ -176,12 +185,27 @@ function SheetSide({ side, isHy }: { side: Side; isHy: boolean }) {
       ) : (
         <img className="print-side__plain" src={side.art} alt="" />
       )}
-      {whole && (
-        <div className="print-side__whole notice notice--info" data-testid="print-whole">
-          <strong>{isHy ? 'Ամբողջ տպագրությունը (ֆայլը)' : 'The whole print (the file)'}</strong>
-          {Measures(whole)}
+      {side.files.map((file) => (
+        <div key={file.id} className="print-side__whole notice notice--info" data-testid="print-file">
+          <strong>
+            {isHy ? 'Տպվող ֆայլ՝ ' : 'Print file: '}
+            {regionLabel(file.region, isHy)}, {exact(file.widthMm)} × {exact(file.heightMm)} {isHy ? 'սմ' : 'cm'}
+          </strong>
+          {file.fromCollarMm !== undefined && (
+            <span>
+              {isHy ? 'Օձիքի կարից՝ ' : 'From the collar seam: '}
+              <b>{cm(file.fromCollarMm)} {isHy ? 'սմ' : 'cm'} {file.fromCollarMm < -2 ? (isHy ? 'վերև' : 'up') : isHy ? 'ներքև' : 'down'}</b>
+            </span>
+          )}
+          {file.fromCentreMm !== undefined && Aside(file.fromCentreMm)}
+          {file.fromCuffMm !== undefined && (
+            <span>
+              {isHy ? 'Թևի ծայրից՝ ' : 'From the end of the sleeve: '}
+              <b>{cm(file.fromCuffMm)} {isHy ? 'սմ' : 'cm'}</b>
+            </span>
+          )}
         </div>
-      )}
+      ))}
       <ol className="print-side__list">
         {boxes.map(({ element, down, aside }, i) => (
           <li key={i}>

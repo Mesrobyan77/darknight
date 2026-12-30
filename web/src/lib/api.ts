@@ -15,7 +15,53 @@ export interface ApiErrorBody {
 /** Refusals a customer can meet and can act on, said in Armenian wherever they surface. */
 const IN_ARMENIAN: Record<string, string> = {
   IMAGE_TOO_LARGE: 'Նկարը չափազանց մեծ է։ Ընտրիր ավելի փոքր նկար։',
+  RATE_LIMITED: 'Շատ փորձեր եղան։ Մի փոքր սպասիր և նորից փորձիր։',
   PICTURE_NOT_YOURS: 'Այս նկարը հասանելի չէ։ Մուտք գործիր քո հաշիվ կամ նորից վերբեռնիր այն։',
+}
+
+/** The rest are told apart only by their English sentence. */
+const SENTENCES: Record<string, string> = {
+  'An account with this email already exists. Try signing in instead.': 'Այս էլ. փոստով հաշիվ արդեն կա։ Փորձիր մուտք գործել։',
+  'Email or password is incorrect.': 'Էլ. փոստը կամ գաղտնաբառը սխալ է։',
+  'This account has been deactivated. Please contact support.': 'Այս հաշիվն անջատված է։',
+  'This account has been deactivated.': 'Այս հաշիվն անջատված է։',
+  'Your session has expired. Please sign in again.': 'Մուտք գործիր նորից։',
+  'Your current password is incorrect.': 'Ներկայիս գաղտնաբառը սխալ է։',
+  'This size is out of stock.': 'Այս չափսն այժմ չկա։',
+  'Your cart is empty.': 'Զամբյուղը դատարկ է։',
+  'This item is no longer in your cart.': 'Սա այլևս զամբյուղում չէ։',
+  'An item in your cart is no longer available. Please review your cart.': 'Զամբյուղի ապրանքներից մեկն այլևս չկա։ Նայիր զամբյուղը։',
+  'A design in your cart is no longer available.': 'Զամբյուղի դիզայներից մեկն այլևս չկա։ Նայիր զամբյուղը։',
+  'This order is already being placed.': 'Այս պատվերն արդեն ուղարկվում է։',
+  'This design cannot be ordered yet. Open the design studio to fix the issues.': 'Այս դիզայնը դեռ չի կարելի պատվիրել։ Բացիր այն և ուղղիր նշվածը։',
+  'This design has been ordered and can no longer be edited. Duplicate it to make changes.': 'Այս դիզայնն արդեն պատվիրված է և չի փոխվում։ Պատճենիր այն և փոխիր պատճենը։',
+  'This delivery method is not available.': 'Առաքման այս ձևը հասանելի չէ։',
+  'Artwork must be a PNG, JPG, WEBP or SVG file.': 'Ընտրիր PNG, JPG, WEBP կամ SVG նկար։',
+  'The uploaded file is empty.': 'Այս ֆայլը դատարկ է։ Ընտրիր ուրիշ նկար։',
+}
+
+const FIELDS: Record<string, string> = {
+  firstName: 'անունը',
+  lastName: 'ազգանունը',
+  email: 'էլ. փոստը',
+  phone: 'հեռախոսը (օրինակ՝ 077 12 34 56)',
+  password: 'գաղտնաբառը (առնվազն 8 նիշ, տառ և թիվ)',
+  newPassword: 'նոր գաղտնաբառը (առնվազն 8 նիշ, տառ և թիվ)',
+}
+
+/** Which of the filled fields to look at again. */
+function invalidFields(details: unknown): string {
+  const paths = Array.isArray(details) ? details.map((d: { path?: string }) => d.path?.split('.').pop() ?? '') : []
+  const names = [...new Set(paths.map((path) => FIELDS[path]).filter(Boolean))]
+  return names.length ? 'Ստուգիր ' + names.join(', ') + '։' : 'Ստուգիր լրացված տվյալները։'
+}
+
+function inArmenian({ code, message, details }: ApiErrorBody): string | undefined {
+  const left = /^Only (\d+) left in this size/.exec(message)
+  if (left) return 'Այս չափսից մնացել է ' + left[1] + ' հատ։'
+  const short = /^"(.+)" no longer has enough stock/.exec(message)
+  if (short) return '«' + short[1] + '»՝ այսքան հատ այլևս չկա։ Պակասեցրու քանակը։'
+  return IN_ARMENIAN[code] ?? SENTENCES[message] ?? (code === 'VALIDATION_FAILED' ? invalidFields(details) : undefined)
 }
 
 export class ApiError extends Error {
@@ -24,7 +70,7 @@ export class ApiError extends Error {
   readonly details?: unknown
 
   constructor(status: number, body: ApiErrorBody) {
-    super((typeof document !== 'undefined' && document.documentElement.lang === 'hy' && IN_ARMENIAN[body.code]) || body.message)
+    super((typeof document !== 'undefined' && document.documentElement.lang === 'hy' && inArmenian(body)) || body.message)
     this.name = 'ApiError'
     this.status = status
     this.code = body.code

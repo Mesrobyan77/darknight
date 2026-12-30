@@ -35,11 +35,11 @@ type Picture = HTMLImageElement | HTMLCanvasElement
 
 /**
  * The studio photograph has a backdrop, so only the garment is kept. Both faces are given the
- * front's outline (turned over for the back): two photographs never match exactly, and where they
+ * front's outline: two photographs never match exactly, and where they
  * differed a slit showed down the side. Just outside its own edge a photograph is stretched a
  * little, to fill what the other one's outline asks for.
  */
-async function cutOut(picture: HTMLImageElement, ownUrl: string, frontUrl: string, back: boolean): Promise<{ cloth: Picture; shape: Picture }> {
+async function cutOut(picture: HTMLImageElement, ownUrl: string, frontUrl: string): Promise<{ cloth: Picture; shape: Picture }> {
   const own = maskUrl(ownUrl)
   const front = maskUrl(frontUrl)
   if (!own || !front) return { cloth: picture, shape: picture }
@@ -53,7 +53,6 @@ async function cutOut(picture: HTMLImageElement, ownUrl: string, frontUrl: strin
     return [canvas, canvas.getContext('2d')!] as const
   }
   const [shape, s] = sheet()
-  if (back) s.setTransform(-1, 0, 0, 1, w, 0)
   s.drawImage(outer, 0, 0, w, h)
 
   const [cut, c] = sheet()
@@ -62,7 +61,7 @@ async function cutOut(picture: HTMLImageElement, ownUrl: string, frontUrl: strin
   c.drawImage(mine, 0, 0, w, h)
 
   // Colour runs on past the outline, with no holes in it: seen from the side the picture is read very
-  // coarsely, and a see-through edge used to open small holes along the seam. The mesh does the cutting.
+  // coarsely, and a see-through edge used to open small holes along the seam. The mesh itself ends there.
   const [dot, one] = sheet()
   dot.width = dot.height = 1
   one.drawImage(cut, 0, 0, 1, 1)
@@ -74,38 +73,34 @@ async function cutOut(picture: HTMLImageElement, ownUrl: string, frontUrl: strin
   return { cloth, shape }
 }
 
-/** The outline as white on black, which is how a material reads where to end. */
-function ending(shape: Picture): HTMLCanvasElement {
-  const canvas = document.createElement('canvas')
-  canvas.width = shape.width
-  canvas.height = shape.height
-  const c = canvas.getContext('2d')!
-  c.drawImage(shape, 0, 0)
-  c.globalCompositeOperation = 'source-in'
-  c.fillStyle = '#fff'
-  c.fillRect(0, 0, canvas.width, canvas.height)
-  c.globalCompositeOperation = 'destination-over'
-  c.fillStyle = '#000'
-  c.fillRect(0, 0, canvas.width, canvas.height)
-  return canvas
-}
+/** How many times finer than the grid the outline is read. */
+const FINE = 4
 
-/** One face of the garment as a fine grid, pushed out more the further it is from the edge. */
-function face(picture: Picture, back: boolean): THREE.BufferGeometry {
+/**
+ * One face of the garment as a fine grid, pushed out more the further it is from the edge. Its outermost
+ * points are moved onto the outline, so the edge is smooth without cutting anything away by transparency.
+ * Both faces are made from the same outline in the same frame: along the seam they share every point.
+ */
+function face(outer: Picture, back: boolean): THREE.BufferGeometry {
+  const fw = NX * FINE + 1
+  const fh = NY * FINE + 1
   const probe = document.createElement('canvas')
-  probe.width = NX + 1
-  probe.height = NY + 1
+  probe.width = fw
+  probe.height = fh
   const c = probe.getContext('2d', { willReadFrequently: true })!
-  c.drawImage(picture, 0, 0, NX + 1, NY + 1)
-  const rgba = c.getImageData(0, 0, NX + 1, NY + 1).data
+  c.drawImage(outer, 0, 0, fw, fh)
+  const rgba = c.getImageData(0, 0, fw, fh).data
+  const cloth = (x: number, y: number) => x >= 0 && y >= 0 && x < fw && y < fh && rgba[(y * fw + x) * 4 + 3]! > 127
 
   const W = NX + 1
   const inside = new Uint8Array(W * (NY + 1))
   const far = new Float32Array(W * (NY + 1))
-  for (let i = 0; i < inside.length; i++) {
-    inside[i] = rgba[i * 4 + 3] > 40 ? 1 : 0
-    far[i] = inside[i] ? 1e6 : 0
-  }
+  for (let y = 0; y <= NY; y++)
+    for (let x = 0; x <= NX; x++) {
+      const i = y * W + x
+      inside[i] = cloth(x * FINE, y * FINE) ? 1 : 0
+      far[i] = inside[i] ? 1e6 : 0
+    }
   // Distance to the edge, in two sweeps.
   const relax = (i: number, j: number, cost: number) => {
     if (far[j] + cost < far[i]) far[i] = far[j] + cost
@@ -127,22 +122,40 @@ function face(picture: Picture, back: boolean): THREE.BufferGeometry {
       relax(i, i + W - 1, 1.4)
     }
 
+  /** The nearest point of cloth to a grid point just outside it, in fine steps. */
+  const nearest = (x: number, y: number): [number, number] => {
+    const reach = Math.ceil(FINE * 1.5)
+    let best: [number, number] = [x, y]
+    let least = Infinity
+    for (let dy = -reach; dy <= reach; dy++)
+      for (let dx = -reach; dx <= reach; dx++) {
+        const d = dx * dx + dy * dy
+        if (d < least && cloth(x + dx, y + dy)) {
+          least = d
+          best = [x + dx, y + dy]
+        }
+      }
+    return best
+  }
+
   const position: number[] = []
   const uv: number[] = []
   const index: number[] = []
-  const border: number[] = []
   for (let y = 0; y <= NY; y++)
     for (let x = 0; x <= NX; x++) {
-      const u = x / NX
-      const v = y / NY
+      const i = y * W + x
+      const near = !inside[i] && [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => x + dx >= 0 && x + dx <= NX && inside[i + dy * W + dx]))
+      const [fx, fy] = near ? nearest(x * FINE, y * FINE) : [x * FINE, y * FINE]
+      const u = fx / (NX * FINE)
+      const v = fy / (NY * FINE)
       // The first cells inside stay flat: the two faces have to meet where the cloth ends.
-      const t = Math.min(Math.max(far[y * W + x] - 1.5, 0) / ROUND, 1)
+      const t = Math.min(Math.max(far[i] - 1.5, 0) / ROUND, 1)
       // A round shoulder to the edge, with slow soft folds that fade out at the seams.
       const fold = 1 + 0.07 * Math.sin(u * 23 + v * 7) * Math.sin(v * 11 - u * 5)
       const z = DEPTH * Math.sqrt(t * (2 - t)) * fold
-      // The back is photographed from behind, so it is laid the other way round.
-      position.push((u - 0.5) * WIDE * (back ? -1 : 1), (0.5 - v) * TALL, back ? -z : z)
-      uv.push(u, 1 - v)
+      position.push((u - 0.5) * WIDE, (0.5 - v) * TALL, back ? -z : z)
+      // The back is photographed from behind, so its picture is read the other way round.
+      uv.push(back ? 1 - u : u, 1 - v)
     }
   for (let y = 0; y < NY; y++)
     for (let x = 0; x < NX; x++) {
@@ -151,18 +164,14 @@ function face(picture: Picture, back: boolean): THREE.BufferGeometry {
       const d = a + W
       const e = d + 1
       if (!(inside[a] || inside[b] || inside[d] || inside[e])) continue
-      // The same winding for both: laying the back the other way round already turns it outwards.
-      const whole = inside[a] && inside[b] && inside[d] && inside[e]
-      ;(whole ? index : border).push(a, d, b, b, d, e)
+      if (back) index.push(a, b, d, b, e, d)
+      else index.push(a, d, b, b, d, e)
     }
 
   const geometry = new THREE.BufferGeometry()
   geometry.setAttribute('position', new THREE.Float32BufferAttribute(position, 3))
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
-  geometry.setIndex([...index, ...border])
-  // Only the outermost cells are cut to the outline.
-  geometry.addGroup(0, index.length, 0)
-  geometry.addGroup(index.length, border.length, 1)
+  geometry.setIndex(index)
   geometry.computeVertexNormals()
   return geometry
 }
@@ -220,7 +229,7 @@ function build(holder: HTMLElement, onTurned: () => void): Scene {
   controls.maxDistance = 40
 
   const cotton = weave()
-  const meshes: Partial<Record<SideKey, THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial[]>>> = {}
+  const meshes: Partial<Record<SideKey, THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>>> = {}
 
   let waiting = 0
   const draw = () => {
@@ -265,12 +274,6 @@ function build(holder: HTMLElement, onTurned: () => void): Scene {
   watch.observe(holder)
   resize()
 
-  const outlineMap = (shape: Picture) => {
-    const map = new THREE.CanvasTexture(ending(shape))
-    map.anisotropy = renderer.capabilities.getMaxAnisotropy()
-    return map
-  }
-
   return {
     dress: (side, picture, shape) => {
       const map = new THREE.Texture(picture)
@@ -281,15 +284,11 @@ function build(holder: HTMLElement, onTurned: () => void): Scene {
       const mesh = meshes[side]
       if (mesh) {
         mesh.geometry.dispose()
-        mesh.material[0]!.map?.dispose()
+        mesh.material.map?.dispose()
         mesh.geometry = geometry
-        for (const material of mesh.material) material.map = map
-        mesh.material[1]!.alphaMap?.dispose()
-        mesh.material[1]!.alphaMap = outlineMap(shape)
+        mesh.material.map = map
       } else {
-        const paint = { map, roughness: 0.95, bumpMap: cotton, bumpScale: 0.6 }
-        const edge = new THREE.MeshStandardMaterial({ ...paint, alphaMap: outlineMap(shape), alphaTest: 0.5 })
-        meshes[side] = new THREE.Mesh(geometry, [new THREE.MeshStandardMaterial(paint), edge])
+        meshes[side] = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map, roughness: 0.95, bumpMap: cotton, bumpScale: 0.6 }))
         scene.add(meshes[side])
       }
       draw()
@@ -301,9 +300,8 @@ function build(holder: HTMLElement, onTurned: () => void): Scene {
       controls.dispose()
       for (const mesh of Object.values(meshes)) {
         mesh.geometry.dispose()
-        mesh.material[0]!.map?.dispose()
-        mesh.material[1]!.alphaMap?.dispose()
-        for (const material of mesh.material) material.dispose()
+        mesh.material.map?.dispose()
+        mesh.material.dispose()
       }
       cotton.dispose()
       renderer.dispose()
@@ -353,7 +351,7 @@ export default function Garment3D({ pictures }: { pictures?: Record<SideKey, { g
       const timer = window.setTimeout(async () => {
         const png = src ?? (await renderPreview({ garmentUrl: url, objects: list, printArea: area!, width: TEXTURE }))
         if (!png || gone) return
-        const { cloth, shape } = await cutOut(await load(png), url, frontUrl ?? url, side === 'BACK')
+        const { cloth, shape } = await cutOut(await load(png), url, frontUrl ?? url)
         if (gone) return
         scene.current?.dress(side, cloth, shape)
         setReady(true)

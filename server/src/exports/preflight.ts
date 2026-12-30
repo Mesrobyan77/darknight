@@ -150,6 +150,12 @@ function picturesOf(plan: RegionPlan, original: DesignSnapshot, production: Item
 
 const round = (v: number) => Math.round(v * 10) / 10
 
+/** The print files of an ordered garment: one for each part, as large as the file itself. */
+export async function filesOf(snapshot: DesignSnapshot, production: ItemProduction | undefined) {
+  const { plans } = await plansOf(withEnhanced(snapshot, production))
+  return plans.map((plan) => ({ id: plan.id, region: plan.region, side: plan.side, widthMm: round(plan.widthMm), heightMm: round(plan.heightMm), angle: plan.angle, ...placeOf(plan) }))
+}
+
 function placeOf(plan: RegionPlan): Place {
   const { cut, at } = plan
   if (!cut || !at) return {}

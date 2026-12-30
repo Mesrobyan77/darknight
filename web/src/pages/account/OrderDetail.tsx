@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
+import { paymentLabel } from '../../lib/adminLabels'
 import { formatDateTime, formatPhone, formatPrice } from '../../lib/format'
 import { toast } from '../../store/toast'
 import type { OrderStatus, OrderSummary } from '../../lib/types'
@@ -181,9 +182,7 @@ export default function OrderDetail() {
               <p className="meta mt-4">
                 {t('checkout.payment')}
                 <span className="slash">·</span>
-                {payment.provider}
-                <span className="slash">·</span>
-                {payment.status}
+                {paymentLabel({ paymentProvider: payment.provider, paymentStatus: payment.status }, isHy)}
               </p>
             )}
           </div>
