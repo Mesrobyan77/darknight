@@ -275,18 +275,3 @@ export async function renameShop(): Promise<void> {
   await Setting.updateOne({ key: RENAMED_KEY }, { $set: { value: true } }, { upsert: true })
   log.info('the old shop name was replaced in the saved texts')
 }
-
-let keepAwake: NodeJS.Timeout | undefined
-
-/** The free hosting plan stops a quiet site, and the next visitor then waits most of a minute. */
-export function startKeepAwake(): void {
-  if (!env.RENDER_EXTERNAL_URL) return
-  keepAwake = setInterval(() => {
-    fetch(env.RENDER_EXTERNAL_URL + '/api/health', { signal: AbortSignal.timeout(20_000) }).catch(() => undefined)
-  }, 10 * 60_000)
-  keepAwake.unref()
-}
-
-export function stopKeepAwake(): void {
-  clearInterval(keepAwake)
-}

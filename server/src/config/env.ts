@@ -88,9 +88,6 @@ export const env = {
   EXPORT_WORKER_ENABLED: bool('EXPORT_WORKER_ENABLED', true),
   EXPORT_WORKER_INTERVAL_MS: num('EXPORT_WORKER_INTERVAL_MS', 10_000),
 
-  /** Set by the hosting platform; empty anywhere else. */
-  RENDER_EXTERNAL_URL: process.env.RENDER_EXTERNAL_URL || '',
-
   // Optional: a Telegram message to the shop for every new order.
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',
   TELEGRAM_CHAT_ID: process.env.TELEGRAM_CHAT_ID || '',

@@ -106,7 +106,7 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 | Art put on a sleeve in the studio, and on both alike | `web/src/lib/place.ts`, `placeOn` / `onBothSleeves` in `web/src/store/editor.ts` |
 | Accountant's Excel table of orders by dates (Yerevan days, built in the browser) | `web/src/components/admin/OrdersReport.tsx`, `web/src/lib/xlsx.ts`, `GET /api/admin/orders/report` |
 | Admin API, staff accounts | `server/src/modules/admin/` |
-| Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, new garments, one-time swap of the old site pictures, keep-awake ping) |
+| Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, new garments, one-time swap of the old site pictures) |
 | Garment photographs, print areas | `server/src/seed/bases.ts`, `web/public/cutouts`, `web/public/masks`, made by `tools/*.mts` |
 | Pictures of the site itself (hero, kinds, occasions, story, admin sign-in) | `web/public/photos`; the owner can replace those of the cards, occasions and story in Admin → Content |
 | Garments added in December 2026 (grey/black/white tee, black/beige/white wide tee, black/cream hoodie) | `NEW_GARMENTS` in `server/src/seed/bases.ts`, photographs cut by `tools/garments.mts` |
@@ -115,6 +115,7 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 
 - A picture's id proves nothing: whatever takes an asset id from the browser goes through `assertCanUseAssets` (`modules/uploads/assetAccess.ts`). Guest uploads carry `guestToken`; ones made before that was added open only for those who already have them in a design.
 - Pictures are decoded one at a time (`lib/inTurn.ts`) and refused above `MAX_PIXELS` (`lib/image.ts`): the free server has 512 MB. Turning a sideways JPEG with `optimiseCoding` on took three times the memory; keep it off.
+- Do not make the site keep itself awake. The free plan gives 750 hours a month to **all** the owner's services together; a ping every ten minutes used them up and Render suspended the shop on 30 December 2026. The owner chose: it sleeps when nobody is there and wakes for the next visitor, who may wait up to a minute.
 - Request limits count the visitor from `CF-Connecting-IP` on Render (`middleware/rateLimit.ts`). Checked live on 29 December 2026: a made-up value of that header did not start a new count.
 - On a live server `closePublicAccounts` (`startup.ts`) switches off `@darknight.am` accounts that still have the README password; an administrator only when another one has its own password.
 - Lists of products load their colours with `groupVariantsOf`, never one `groupVariants` per product.

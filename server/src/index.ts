@@ -4,7 +4,7 @@ import { connectDatabase, disconnectDatabase } from './config/db.js'
 import { env } from './config/env.js'
 import { BRAND } from './config/brand.js'
 import { createLogger } from './lib/logger.js'
-import { closePublicAccounts, ensureAdminAccess, startKeepAwake, stopKeepAwake, addGarments, addGarmentColours, addNewPages, renameShop, replacePictures, syncStudioBases } from './startup.js'
+import { closePublicAccounts, ensureAdminAccess, addGarments, addGarmentColours, addNewPages, renameShop, replacePictures, syncStudioBases } from './startup.js'
 import { startExportWorker, stopExportWorker } from './jobs/exportWorker.js'
 import { releaseStuckPackages } from './exports/package.js'
 
@@ -25,7 +25,6 @@ async function main() {
 
   startExportWorker()
   void releaseStuckPackages().catch((err) => log.error('half made print packages not released', err))
-  startKeepAwake()
   // None of these may stop the shop from opening.
   void ensureAdminAccess()
     // After it, so the owner's own password is already in place when the test ones are looked for.
@@ -47,7 +46,6 @@ async function main() {
   const shutdown = async (signal: string) => {
     log.info('received ' + signal + ', shutting down')
     stopExportWorker()
-    stopKeepAwake()
     server.close()
     await disconnectDatabase()
     process.exit(0)
