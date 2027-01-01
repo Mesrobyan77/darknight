@@ -182,5 +182,12 @@ export const DEFAULT_CONTENT: SiteContent = {
         'The print lasts longer when you wash the garment like this.\n\n## Washing\n\n1. Turn it inside out, so the print is on the inside.\n2. Wash in cold or lukewarm water, up to 30°, on a gentle cycle.\n3. Wash dark with dark and light with light.\n4. Do not use bleach.\n\n## Drying\n\n- Hang it to dry, in the shade\n- Do not tumble dry\n- Do not wring the printed part\n\n## Ironing\n\n- Iron only from the inside, on a low heat\n- Never put the iron on the print',
       ),
     },
+    {
+      // Empty and off: only the owner can say what the shop takes back. It shows once it is written and published.
+      slug: 'returns',
+      title: l('Վերադարձ և փոխանակում', 'Returns and exchanges'),
+      published: false,
+      body: l('', ''),
+    },
   ],
 }

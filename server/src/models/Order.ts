@@ -61,6 +61,9 @@ export interface IOrder {
   deliveredAt?: Date
   cancelledAt?: Date
   cancellationReason?: string
+  /** When somebody of the shop said the cash is in hand, and who. */
+  cashReceivedAt?: Date
+  cashReceivedBy?: string
   createdAt: Date
   updatedAt: Date
 }
@@ -107,6 +110,8 @@ const orderSchema = new Schema<IOrder>(
     deliveredAt: Date,
     cancelledAt: Date,
     cancellationReason: String,
+    cashReceivedAt: Date,
+    cashReceivedBy: String,
   },
   { timestamps: true },
 )

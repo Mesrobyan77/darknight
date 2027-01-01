@@ -33,6 +33,7 @@ test('a new product gets a colour, sizes and a photo, and reaches the shop', asy
   await admin.getByLabel('Name (EN)').fill('E2E tee ' + stamp)
   await admin.getByLabel('Name (HY)').fill('Փորձնական շապիկ')
   await admin.getByLabel('SLUG').fill(slug)
+  await expect(admin.getByLabel('Base price (AMD)')).toHaveValue('')
   await admin.getByLabel('Base price (AMD)').fill('9000')
   await admin.getByLabel('M width').fill('54')
   await admin.locator('form button[type=submit]').click()
@@ -49,6 +50,11 @@ test('a new product gets a colour, sizes and a photo, and reaches the shop', asy
   await color.getByLabel('Stock for each new size').fill('5')
   await color.getByTestId('color-save').click()
   await expect(admin.getByTestId('color-Night')).toBeVisible()
+  // Complete, but hidden until somebody says so.
+  expect(await shopHas()).toBe(false)
+  await admin.getByLabel('Active', { exact: true }).check()
+  await admin.locator('form button[type=submit]').click()
+  await expect.poll(shopHas).toBe(true)
 
   await visitor.goto('/product/' + slug)
   await expect(visitor.locator('.pdp__size:enabled')).toHaveCount(4)

@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { isValidObjectId } from 'mongoose'
+import { z } from 'zod'
 import { ah } from '../../lib/asyncHandler.js'
 import { badRequest, forbidden, notFound } from '../../lib/errors.js'
 import { artworkUpload } from '../../middleware/upload.js'
@@ -7,6 +8,9 @@ import { uploadLimiter } from '../../middleware/rateLimit.js'
 import { storage } from '../../lib/storage/index.js'
 import { DesignAsset } from '../../models/DesignAsset.js'
 import { STAFF_ROLES } from '../../types/enums.js'
+import { cutBackground } from '../../lib/cutout.js'
+import { inTurn } from '../../lib/inTurn.js'
+import { validateBody } from '../../middleware/validate.js'
 import { assertCanUseAssets } from './assetAccess.js'
 import { ingestArtwork, publicAsset } from './uploads.service.js'
 import { extractSvgColors } from '../../lib/svg.js'
@@ -34,6 +38,33 @@ uploadsRouter.get(
     }
     const assets = await DesignAsset.find({ ownerId: req.auth.id }).sort({ createdAt: -1 }).limit(60).lean()
     res.json({ items: assets.map(publicAsset) })
+  }),
+)
+
+/** One picture, for whoever may use it: the studio goes back to the one with its background. */
+uploadsRouter.get(
+  '/design-assets/:id',
+  ah(async (req, res) => {
+    const asset = isValidObjectId(req.params.id) && (await DesignAsset.findById(req.params.id).lean())
+    if (!asset) throw notFound('Picture not found.')
+    await assertCanUseAssets(req, [req.params.id])
+    res.json({ asset: publicAsset(asset) })
+  }),
+)
+
+/** A copy without its plain background. The picture itself is kept, so it can always be put back. */
+uploadsRouter.post(
+  '/design-assets/:id/cutout',
+  uploadLimiter,
+  validateBody(z.object({ inside: z.boolean().default(false) })),
+  ah(async (req, res) => {
+    const asset = isValidObjectId(req.params.id) && (await DesignAsset.findById(req.params.id).lean())
+    if (!asset || asset.kind !== 'RASTER') throw notFound('Picture not found.')
+    await assertCanUseAssets(req, [req.params.id])
+    const picture = await storage().get(asset.storageKey)
+    const cut = await inTurn(() => cutBackground(picture, req.body.inside))
+    // The same picture cut the same way gives the same file, which is then found instead of stored again.
+    res.status(201).json(await ingestArtwork(cut, asset.filename, req.auth?.id, req.guestToken))
   }),
 )
 

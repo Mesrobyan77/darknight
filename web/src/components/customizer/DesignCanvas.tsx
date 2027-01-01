@@ -284,6 +284,12 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
           scaleY: (productionHeight * scale) / (existing.height || 1),
         })
       } else {
+        // The same piece with another picture: its background was taken away or put back.
+        if (object.type === 'image' && object.src && existing.dnSrc !== object.src) {
+          existing.dnSrc = object.src
+          await (existing as unknown as fabric.FabricImage).setSrc(object.src, { crossOrigin: 'anonymous' })
+          if (fabricRef.current !== canvas) return
+        }
         existing.set({
           scaleX: (productionWidth * scale) / (existing.width || 1),
           scaleY: (productionHeight * scale) / (existing.height || 1),

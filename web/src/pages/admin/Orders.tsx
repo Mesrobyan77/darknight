@@ -102,6 +102,7 @@ export default function Orders() {
               {statusLabel(value, locale)}
             </option>
           ))}
+          <option value="CASH_DUE">{isHy ? 'Առաքված, բայց կանխիկը նշված չէ' : 'Delivered, cash not marked'}</option>
         </select>
 
         <span className="meta numeric ml-auto">

@@ -40,6 +40,8 @@ export interface ImageDesignObject extends BaseDesignObject {
   assetId: string
   naturalWidth?: number
   naturalHeight?: number
+  /** The same picture before its background was taken away. */
+  uncut?: string
   /** Editor-only: the preview URL used for on-canvas rendering. Not persisted. */
   src?: string
 }

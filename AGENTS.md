@@ -1,7 +1,7 @@
 # Start here: HAGNEM
 
 For any person or AI agent taking over this project. Read this file first; it says what is true now.
-Last checked: 28 December 2026. When something here stops being true, change it in the same commit.
+Last checked: 1 January 2027. When something here stops being true, change it in the same commit.
 
 ## What it is
 
@@ -98,7 +98,9 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 | Prices | `server/src/services/pricing.service.ts` (the server decides, the browser only shows) |
 | Armenian words for the admin's codes (statuses, stages, payment, permissions) | `web/src/lib/adminLabels.ts`; order statuses in `web/src/components/account/OrderStatus.tsx` |
 | What goes where on an ordered garment (admin order and production pages): photograph, artwork, each piece measured from the collar seam and the middle line | `server/src/exports/printSheet.ts`, `web/src/components/admin/PrintSheet.tsx`; the two points per photograph are in `web/src/lib/printPlace.ts` |
-| Studio work kept in the browser until it reaches the cart | `web/src/lib/draft.ts` |
+| Studio work kept in the browser until it reaches the cart, and work put aside when a ready design is opened over it | `web/src/lib/draft.ts`, `AsideNotice.tsx` |
+| A picture's plain background taken away | `server/src/lib/cutout.ts`, `web/src/components/customizer/CutBackground.tsx` |
+| Cash marked as received, the courier's paper | `PATCH /api/admin/orders/:id/cash`, `web/src/pages/admin/OrderDetail.tsx`, `web/src/components/admin/CourierSheet.tsx` |
 | Finding an order again: by number and phone, or from this device | `POST /api/track/lookup`, `web/src/pages/Track.tsx`, `web/src/lib/myOrders.ts` |
 | Print files | `server/src/exports/`: `reconstruct.ts` rebuilds the design, `regions.ts` cuts it into parts of the garment, `regionFiles.ts` writes PNG/TIFF/PDF/SVG of one part, `preflight.ts` checks, `package.ts` makes the ZIP in the background, `gang.ts` lays prints on a film, `documents.ts` writes the PDFs, `fontLoader.ts` turns text into outlines |
 | Print centre in the admin, and a product's measurements | `web/src/components/admin/PrintCenter.tsx`, `PrintMeasures.tsx`; `server/src/modules/admin/admin.print.routes.ts` |
@@ -152,6 +154,9 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 - The order sheet says the size of the print **files** (`filesOf` in `preflight.ts`), the same numbers as the print centre and the file names; the size of what is seen of each piece is said beside it and may be smaller.
 - Print files are rebuilt from the frozen design at every download, so export fixes also reach old orders.
 - Sessions are changed with atomic database updates in `auth.service.ts`; saving the whole user there brings back failed sign-ins.
+- Taking a background away only works on a background of one plain colour; anything else is refused in words. It makes a second picture and keeps the first (`uncut` in the design), so it can be put back. Do not promise more: telling a person from a street needs a paid service.
+- The studio draws a piece again when its picture's address changes (`dnSrc` in `DesignCanvas.tsx`). Without that the print had no background while the screen still showed it.
+- A new product starts hidden and without a price, and the page `returns` starts switched off and empty. A published page without words is not shown. Do not write return terms for the owner.
 - Motion must stop for `prefers-reduced-motion`, and `LivingTee` must fall back to the plain picture.
 
 ## State of the work
@@ -160,7 +165,9 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 
 28 December 2026 (security): access to pictures by id, picture size, staff rights, request limits, test accounts, double orders and repeated status changes were fixed, and `jsdom` updated. A review, not a full audit.
 
-30 December 2026: seven AI testers (Haiku; four customers, an order manager, a printer, the owner; on a local copy, not real people) walked the shop. Fixed on the branch: pictures lost after undo, steps on the 3D edge, sheet sizes that differed from the files, regional orders left with «Երևան», English messages and codes shown to customers. Asked for, not built: marking cash as received, a paper for the courier, a question before «Առաքված», removing a picture's background, a page of return terms (the owner's words are needed).
+30 December 2026: seven AI testers (Haiku; four customers, an order manager, a printer, the owner; on a local copy, not real people) walked the shop. Fixed on the branch: pictures lost after undo, steps on the 3D edge, sheet sizes that differed from the files, regional orders left with «Երևան», English messages and codes shown to customers.
+
+1 January 2027: what those testers asked for was built on the same branch: cash marked as received (with a list of delivered orders whose cash is not marked, and in the accountant's table), a paper for the courier, a question before «Ուղարկված» and «Առաքված», a plain background taken off a picture, new products hidden and without a price, unfinished studio work kept when a ready design is opened, an empty page for the return terms.
 
 28 December 2026: AI testers (five customers' and three staff roles, on a local copy, not real people) walked the shop; what they found and was confirmed is fixed, and admins got the sheet of what goes where. The sheet's centimetres are estimated from photographs and have **not** been checked against a real printed garment.
 
@@ -178,7 +185,8 @@ Not confirmed yet:
 Waiting for the owner:
 - To confirm the washing advice (general care for printed clothes, not tested on these prints).
 - True measurements of every garment and size, in Admin → Products → «Տպագրության չափեր». Until then every order asks to be checked.
-- Phone, Instagram, return terms, garment measurements in centimetres, true stock and prices.
+- The return terms: Admin → Content → «Վերադարձ և փոխանակում» is waiting, switched off.
+- Phone, Instagram, garment measurements in centimetres, true stock and prices.
 - Photographs of real printed orders.
 - Which of the new garments exist, with stock and prices, to switch them on. Then the old products go with one button (Admin → Products).
 - A domain name, if wanted. After adding it in Render, set `PUBLIC_BASE_URL` and `CORS_ORIGINS`.
@@ -188,7 +196,8 @@ Asked for by the synthetic panels of 25 December 2026 (20 customers, 5 staff; `o
 - Saving Admin → Content section by section, with a preview; search in Designs; paying by transfer with an invoice for companies.
 
 Known limits:
-- Nothing records that cash was handed over: `paymentStatus` of a delivered cash order stays `PENDING`. The accountant's table therefore shows the method and the delivery date, never "not paid".
+- Cash is marked by hand: a delivered order without the mark may still have been paid. Orders delivered before January 2027 have no mark.
+- The memory taken by removing a background was measured on a Mac only, not in a Linux container of 512 MB.
 - "Today" and "this month" on the dashboard follow the server's clock (UTC on Render), the accountant's table follows Yerevan.
 - Typing a word on the home page replaces a picture chosen there; both together are possible in the studio.
 - Products that already have orders can be hidden, not deleted.

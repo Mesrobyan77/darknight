@@ -36,5 +36,7 @@ export async function addDesignToCart(page: Page) {
   await expect(dialog.getByTestId('review-confirm')).toBeDisabled()
   await dialog.locator('.filters__size:enabled').first().click()
   await dialog.getByTestId('review-confirm').click()
-  await expect(page.getByText('Added to cart').first()).toBeVisible()
+  // The message leaves by itself after a few seconds; the cart with the design in it stays.
+  await expect(page).toHaveURL(/\/cart$/)
+  await expect(page.getByText('Custom design').first()).toBeVisible()
 }

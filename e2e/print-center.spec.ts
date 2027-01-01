@@ -18,7 +18,10 @@ test('art on the front and on both sleeves leaves as separate files of their tru
   const height = page.getByTestId('size-cm').locator('input').nth(1)
   const upload = async (name: string, buffer: Buffer) => {
     await page.getByRole('tab', { name: 'UPLOAD' }).click()
+    // The piece that was there keeps its panel open until the new one arrives.
+    const sent = page.waitForResponse((r) => r.url().includes('/design-assets') && r.request().method() === 'POST' && r.ok())
     await page.locator('input[type=file]').first().setInputFiles({ name, mimeType: 'image/png', buffer })
+    await sent
     await expect(width).toBeVisible()
     await page.waitForTimeout(1500)
   }

@@ -36,6 +36,7 @@ export const imageObjectSchema = z.object({
   type: z.literal('image'),
   assetId: objectId,
   naturalWidth: z.number().positive().optional(),
+  uncut: objectId.optional(),
   naturalHeight: z.number().positive().optional(),
 })
 

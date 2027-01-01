@@ -17,7 +17,8 @@ import { containsRegex } from '../../lib/regex.js'
 export const adminOrdersRouter = Router()
 
 const listSchema = z.object({
-  status: z.enum(ORDER_STATUSES).optional(),
+  /** CASH_DUE: handed over, but nobody has said that the cash was received. */
+  status: z.enum([...ORDER_STATUSES, 'CASH_DUE']).optional(),
   search: z.string().trim().max(120).optional(),
   custom: z.enum(['true', 'false']).optional(),
   page: z.coerce.number().int().min(1).default(1),
@@ -31,7 +32,8 @@ adminOrdersRouter.get(
   ah(async (req, res) => {
     const q = query<z.infer<typeof listSchema>>(req)
     const filter: Record<string, unknown> & { $or?: object[] } = {}
-    if (q.status) filter.status = q.status
+    if (q.status === 'CASH_DUE') Object.assign(filter, { status: 'DELIVERED', paymentProvider: 'CASH', paymentStatus: 'PENDING' })
+    else if (q.status) filter.status = q.status
     if (q.custom) filter.hasCustomItems = q.custom === 'true'
     if (q.search) {
       const rx = containsRegex(q.search)
@@ -105,7 +107,7 @@ adminOrdersRouter.get(
     })
       .sort({ createdAt: 1 })
       .limit(REPORT_LIMIT + 1)
-      .select('orderNumber customer totals status paymentProvider paymentStatus itemCount createdAt deliveredAt')
+      .select('orderNumber customer totals status paymentProvider paymentStatus itemCount createdAt deliveredAt cashReceivedAt')
       .lean()
     if (orders.length > REPORT_LIMIT) throw badRequest('Too many orders for one file. Choose fewer days.')
 
@@ -132,6 +134,7 @@ adminOrdersRouter.get(
         itemCount: o.itemCount,
         createdAt: o.createdAt,
         deliveredAt: o.deliveredAt,
+        cashReceivedAt: o.cashReceivedAt,
         items: (byOrder.get(String(o._id)) ?? []).map((i) => ({
           name: i.snapshot.productName,
           nameHy: i.snapshot.productNameHy,
@@ -177,6 +180,8 @@ adminOrdersRouter.get(
         confirmedAt: order.confirmedAt,
         shippedAt: order.shippedAt,
         deliveredAt: order.deliveredAt,
+        cashReceivedAt: order.cashReceivedAt,
+        cashReceivedBy: order.cashReceivedBy,
       },
       items: items.map((i) => ({
         id: String(i._id),
@@ -221,6 +226,43 @@ adminOrdersRouter.patch(
   validateBody(z.object({ status: z.enum(ORDER_STATUSES), note: z.string().trim().max(1000).optional() })),
   ah(async (req, res) => {
     await transitionOrder(req.params.id, req.body.status, { id: req.auth!.id, label: req.auth!.email }, req.body.note)
+    res.json({ ok: true })
+  }),
+)
+
+/** Cash is taken by a person, so a person says so here; a mistaken mark can be taken back. */
+adminOrdersRouter.patch(
+  '/:id/cash',
+  requirePermission('orders:write'),
+  validateBody(z.object({ received: z.boolean() })),
+  ah(async (req, res) => {
+    if (!Types.ObjectId.isValid(req.params.id)) throw notFound('Order not found.')
+    const order = await Order.findById(req.params.id).select('paymentProvider paymentStatus status').lean()
+    if (!order) throw notFound('Order not found.')
+    if (order.paymentProvider !== 'CASH') throw badRequest('This order is not paid in cash.')
+
+    const { received } = req.body
+    const now = new Date()
+    const marked = await Order.updateOne(
+      received
+        ? { _id: order._id, paymentStatus: 'PENDING', status: { $ne: 'CANCELLED' } }
+        : { _id: order._id, paymentStatus: 'PAID' },
+      received
+        ? { $set: { paymentStatus: 'PAID', cashReceivedAt: now, cashReceivedBy: req.auth!.email } }
+        : { $set: { paymentStatus: 'PENDING' }, $unset: { cashReceivedAt: 1, cashReceivedBy: 1 } },
+    )
+    if (marked.modifiedCount === 1) {
+      await Payment.updateOne(
+        { orderId: order._id, provider: 'CASH' },
+        {
+          $set: { status: received ? 'PAID' : 'PENDING', ...(received ? { paidAt: now } : {}) },
+          ...(received ? {} : { $unset: { paidAt: 1 } }),
+          $push: { events: { at: now, type: received ? 'cash-received' : 'cash-mark-removed', payload: { by: req.auth!.email } } },
+        },
+      )
+    } else if (received && order.status === 'CANCELLED') {
+      throw badRequest('This order is cancelled.')
+    }
     res.json({ ok: true })
   }),
 )

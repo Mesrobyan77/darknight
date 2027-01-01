@@ -47,6 +47,8 @@ export interface ImageDesignObject extends BaseDesignObject {
   assetId: string
   /** Natural pixel dimensions of the source asset, used for real print-quality analysis. */
   naturalWidth?: number
+  /** The same picture before its background was taken away. */
+  uncut?: string
   naturalHeight?: number
 }
 

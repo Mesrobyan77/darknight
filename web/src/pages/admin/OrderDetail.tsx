@@ -15,6 +15,7 @@ import { StatusPill, statusLabel } from '../../components/account/OrderStatus'
 import FileChecks from '../../components/admin/FileChecks'
 import PrintCenter from '../../components/admin/PrintCenter'
 import PrintSheet from '../../components/admin/PrintSheet'
+import CourierSheet, { addressOf } from '../../components/admin/CourierSheet'
 import { confirmDialog } from '../../store/confirm'
 import { useAdminPage } from './AdminLayout'
 import { IconAlert, IconArrowLeft, IconCheck, IconDownload, IconRotate } from '../../components/ui/Icons'
@@ -33,10 +34,12 @@ interface AdminOrderDetail {
     customerNote?: string
     internalNote?: string
     createdAt: string
+    cashReceivedAt?: string
+    cashReceivedBy?: string
   }
   items: Array<{
     id: string
-    snapshot: { productName: string; color: string; colorHex: string; size: string; sku: string; image?: string }
+    snapshot: { productName: string; productNameHy?: string; color: string; colorHy?: string; colorHex: string; size: string; sku: string; image?: string }
     quantity: number
     unitPrice: number
     lineTotal: number
@@ -103,6 +106,15 @@ export default function OrderDetail() {
     onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not update the status.'),
   })
 
+  const markCash = useMutation({
+    mutationFn: (received: boolean) => api.patch('/admin/orders/' + id + '/cash', { received }),
+    onSuccess: (_, received) => {
+      void invalidate()
+      toast.success(received ? (isHy ? 'Նշված է՝ կանխիկն ստացվել է' : 'Marked: cash received') : isHy ? 'Նշումը հանված է' : 'The mark is removed')
+    },
+    onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not save.'),
+  })
+
   const saveNote = useMutation({
     mutationFn: (internalNote: string) => api.patch('/admin/orders/' + id + '/note', { internalNote }),
     onSuccess: () => {
@@ -124,29 +136,51 @@ export default function OrderDetail() {
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
 
   const { order, items, history, exports } = query.data!
-  const address = [
-    order.delivery.street,
-    order.delivery.building,
-    order.delivery.apartment ? 'apt ' + order.delivery.apartment : null,
-    order.delivery.district,
-    order.delivery.city,
-    order.delivery.region,
-  ]
-    .filter(Boolean)
-    .join(', ')
+  const address = addressOf(order.delivery, isHy)
+  const cash = order.paymentProvider === 'CASH'
+  const paid = order.paymentStatus === 'PAID'
+  const total = formatPrice(order.totals.total, locale)
 
   const move = async (status: OrderStatus) => {
     if (status === 'CANCELLED') {
       const sure = await confirmDialog({
         title: isHy ? 'Չեղարկե՞լ ' + order.orderNumber + ' պատվերը' : 'Cancel order ' + order.orderNumber + '?',
-        message: isHy ? 'Հետ բերել հնարավոր չի լինի։' : 'This cannot be undone.',
+        message:
+          (isHy ? 'Հետ բերել հնարավոր չի լինի։' : 'This cannot be undone.') +
+          (cash && paid ? (isHy ? ' Կանխիկն ստացված է՝ ' + total + '. չմոռանաս վերադարձնել հաճախորդին։' : ' The cash was received (' + total + '): remember to give it back.') : ''),
         confirmLabel: isHy ? 'Չեղարկել պատվերը' : 'Cancel the order',
         cancelLabel: isHy ? 'Ոչ, թողնել' : 'No, keep it',
         danger: true,
       })
       if (!sure) return
     }
+    if (status === 'SHIPPED' || status === 'DELIVERED') {
+      const sure = await confirmDialog({
+        title:
+          status === 'SHIPPED'
+            ? isHy ? order.orderNumber + ' պատվերն ուղարկվե՞լ է' : 'Has ' + order.orderNumber + ' been sent?'
+            : isHy ? 'Հաճախորդն ստացե՞լ է ' + order.orderNumber + ' պատվերը' : 'Has the customer received ' + order.orderNumber + '?',
+        message:
+          (status === 'SHIPPED'
+            ? isHy ? 'Հաճախորդն իր էջում կտեսնի, որ պատվերը ճանապարհին է։' : 'The customer will see that the order is on its way.'
+            : isHy ? 'Ապրանքը կհանվի պահեստից։' : 'The garments leave the stock.') +
+          (isHy ? ' Այս քայլը հետ բերել չի լինի։' : ' This step cannot be taken back.'),
+        confirmLabel: status === 'SHIPPED' ? (isHy ? 'Այո, ուղարկված է' : 'Yes, it is sent') : isHy ? 'Այո, ստացել է' : 'Yes, received',
+        cancelLabel: isHy ? 'Ոչ, դեռ ոչ' : 'No, not yet',
+      })
+      if (!sure) return
+    }
     changeStatus.mutate(status)
+  }
+
+  const unmarkCash = async () => {
+    const sure = await confirmDialog({
+      title: isHy ? 'Հանե՞լ նշումը' : 'Remove the mark?',
+      message: isHy ? 'Պատվերը նորից կերևա որպես չվճարված։' : 'The order will show as not paid again.',
+      confirmLabel: isHy ? 'Հանել նշումը' : 'Remove the mark',
+      cancelLabel: isHy ? 'Ոչ, թողնել' : 'No, keep it',
+    })
+    if (sure) markCash.mutate(false)
   }
 
   const lineTitle = (item: AdminOrderDetail['items'][number], index: number) =>
@@ -215,6 +249,29 @@ export default function OrderDetail() {
             onChange={(event) => setNote(event.target.value)}
             placeholder={isHy ? 'Նշում այս փոփոխության համար (ըստ ցանկության)' : 'Note for this change (optional)'}
           />
+          {cash && (paid || order.status !== 'CANCELLED') && (
+            <div className="cash" data-testid="cash">
+              <span>
+                {paid
+                  ? (isHy ? 'Կանխիկն ստացված է՝ ' : 'Cash received: ') + total
+                  : (isHy ? 'Կանխիկ՝ ' : 'Cash: ') + total + (isHy ? ', դեռ ստացված չէ' : ', not received yet')}
+                {paid && order.cashReceivedAt && (
+                  <span className="meta block">
+                    {formatDateTime(order.cashReceivedAt, locale)} · {order.cashReceivedBy}
+                  </span>
+                )}
+              </span>
+              {paid ? (
+                <button type="button" className="btn btn--ghost btn--sm" disabled={markCash.isPending} onClick={() => void unmarkCash()}>
+                  {isHy ? 'Հանել նշումը' : 'Remove the mark'}
+                </button>
+              ) : (
+                <button type="button" className={'btn btn--sm ' + (order.status === 'DELIVERED' ? 'btn--primary' : 'btn--ghost')} disabled={markCash.isPending} onClick={() => markCash.mutate(true)}>
+                  {isHy ? 'Գումարն ստացա' : 'Cash received'}
+                </button>
+              )}
+            </div>
+          )}
         </div>
       </section>
 
@@ -467,6 +524,15 @@ export default function OrderDetail() {
               {paymentLabel(order, isHy)}
             </p>
           </div>
+        </div>
+      </section>
+
+      <section className="chart-card">
+        <div className="chart-card__head">
+          <h2 className="chart-card__title">{isHy ? 'Թերթիկ առաքիչի համար' : 'Paper for the courier'}</h2>
+        </div>
+        <div className="chart-card__body">
+          <CourierSheet order={order} items={items} />
         </div>
       </section>
 

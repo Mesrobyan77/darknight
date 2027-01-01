@@ -74,6 +74,42 @@ test('admin creates a page and it is served at /p/<slug>', async ({ browser }) =
   await expect(page.getByText('Saved')).toBeVisible()
 })
 
+test('the return terms stay hidden until the owner has written them', async ({ browser }) => {
+  const page = admin
+  const visitor = await browser.newPage()
+  const shown = async () => {
+    const { content } = await (await visitor.request.get('/api/settings/content')).json()
+    return content.pages.some((p: { slug: string }) => p.slug === 'returns')
+  }
+  const open = async () => {
+    await page.goto('/admin/content')
+    return page.locator('[data-testid^="page-"]').filter({ has: page.locator('input[value="returns"]') })
+  }
+  const save = async () => {
+    const saved = page.waitForResponse((r) => r.url().includes('/content') && r.request().method() !== 'GET' && r.ok())
+    await page.getByTestId('content-save').click()
+    await saved
+  }
+  let row = await open()
+  await expect(row.getByLabel('Published')).not.toBeChecked()
+  await expect(row.getByLabel(/Body.*\(HY\)/)).toHaveValue('')
+  expect(await shown()).toBe(false)
+  // Switched on with no words in it, it is still not shown.
+  await row.getByLabel('Published').check()
+  await save()
+  expect(await shown()).toBe(false)
+  await row.getByLabel(/Body.*\(HY\)/).fill('## Test\n\nOnly a test')
+  await save()
+  await expect.poll(shown).toBe(true)
+  // As it was.
+  row = await open()
+  await row.getByLabel(/Body.*\(HY\)/).fill('')
+  await row.getByLabel('Published').uncheck()
+  await save()
+  await expect.poll(shown).toBe(false)
+  await visitor.close()
+})
+
 test('admin uploads a hero image', async () => {
   const page = admin
   await page.goto('/admin/content')

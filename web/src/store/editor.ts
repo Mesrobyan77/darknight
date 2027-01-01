@@ -255,7 +255,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   },
 
   updateObject: (id, patch) => {
-    const { side, objects } = get()
+    const { side: shown, objects } = get()
+    // Work that takes a moment may end after the customer has turned the garment over.
+    const side = objects[shown].some((o) => o.id === id) ? shown : shown === 'FRONT' ? 'BACK' : 'FRONT'
     const other = side === 'FRONT' ? 'BACK' : 'FRONT'
     const before = objects[side].find((o) => o.id === id)
     if (!before) return

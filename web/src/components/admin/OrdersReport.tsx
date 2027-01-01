@@ -22,6 +22,7 @@ interface ReportOrder {
   itemCount: number
   createdAt: string
   deliveredAt?: string
+  cashReceivedAt?: string
   items: Array<{ name: string; nameHy: string; color: string; colorHy: string; size: string; quantity: number }>
 }
 
@@ -33,6 +34,8 @@ function month(back: 0 | 1): { from: string; to: string } {
   const first = (offset: number) => new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + offset, 1))
   return back ? { from: day(first(-1)), to: day(new Date(first(0).getTime() - 86_400_000)) } : { from: day(first(0)), to: day(now) }
 }
+
+const cashOf = (o: ReportOrder) => (o.paymentProvider === 'CASH' && o.paymentStatus === 'PAID' ? o.totals.total : 0)
 
 function table(orders: ReportOrder[], isHy: boolean) {
   const t = (hy: string, en: string) => (isHy ? hy : en)
@@ -55,7 +58,9 @@ function table(orders: ReportOrder[], isHy: boolean) {
       { title: t('Զեղչ, դրամ', 'Discount, AMD'), width: 16 },
       { title: t('Առաքում, դրամ', 'Delivery, AMD'), width: 17 },
       { title: t('Ընդամենը, դրամ', 'Total, AMD'), width: 18 },
-      { title: t('Վճարում', 'Payment'), width: 26 },
+      { title: t('Վճարում', 'Payment'), width: 34 },
+      { title: t('Ստացված կանխիկ, դրամ', 'Cash received, AMD'), width: 24 },
+      { title: t('Կանխիկն ստացվել է', 'Cash received on'), width: 20 },
     ],
     rows: orders.map((o) => [
       o.orderNumber,
@@ -71,8 +76,12 @@ function table(orders: ReportOrder[], isHy: boolean) {
       o.totals.discount,
       o.totals.delivery,
       o.totals.total,
-      // The shop does not record when cash is handed over, so nothing is claimed about it.
-      o.paymentProvider === 'CASH' ? t('Կանխիկ՝ ստանալիս', 'Cash on delivery') : paymentLabel(o, isHy),
+      // An unmarked order may still have been paid: the table says only what somebody has said.
+      o.paymentProvider !== 'CASH'
+        ? paymentLabel(o, isHy)
+        : t('Կանխիկ՝ ստանալիս', 'Cash on delivery') + (o.paymentStatus === 'PAID' ? t(', ստացված է', ', received') : t(', ստացումը նշված չէ', ', not marked as received')),
+      cashOf(o) || null,
+      o.cashReceivedAt ? new Date(o.cashReceivedAt) : null,
     ]),
     footer: [
       t('Ընդամենը՝ առանց չեղարկվածների', 'Total without cancelled orders'),
@@ -83,6 +92,8 @@ function table(orders: ReportOrder[], isHy: boolean) {
       sum((o) => o.totals.discount),
       sum((o) => o.totals.delivery),
       sum((o) => o.totals.total),
+      null,
+      sum(cashOf),
     ],
   })
 }

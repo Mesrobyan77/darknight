@@ -15,7 +15,7 @@ export interface SceneContext {
   scale: number
 }
 
-type FabricObject = fabric.FabricObject & { dnId?: string; dnType?: DesignObject['type'] }
+type FabricObject = fabric.FabricObject & { dnId?: string; dnType?: DesignObject['type']; dnSrc?: string }
 
 /** Pieces whose side handles are always there. */
 export const stretches = (object: DesignObject) => object.type === 'text' || object.type === 'shape'
@@ -98,6 +98,7 @@ export async function buildFabricObject(
       if (!object.src) return null
       const image = await fabric.FabricImage.fromURL(object.src, { crossOrigin: 'anonymous' })
       target = image as FabricObject
+      target.dnSrc = object.src
       break
     }
 

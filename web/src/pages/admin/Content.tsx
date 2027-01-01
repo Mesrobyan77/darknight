@@ -200,6 +200,13 @@ export default function Content() {
               </div>
               <LField label={T('Վերնագիր', 'Title')} value={p.title} onChange={(v) => upd('pages', c.pages.map((x, j) => (j === i ? { ...x, title: v } : x)))} />
               <LField label={T('Տեքստ (## վերնագիր, - ցուցակ, 1. քայլեր)', 'Body (## heading, - list, 1. steps)')} rows={8} value={p.body} onChange={(v) => upd('pages', c.pages.map((x, j) => (j === i ? { ...x, body: v } : x)))} />
+              {!p.body.hy.trim() && !p.body.en.trim() && (
+                <p className="field__hint">
+                  {p.slug === 'returns'
+                    ? T('Այս էջը քո խոսքերին է սպասում։ Գրիր՝ քանի օրում կարելի է վերադարձնել, ինչ եք անում, եթե տպագրությունը վնասված է կամ չափսը չի եկել, և ով է վճարում հետ ուղարկելու համար։ Հետո նշիր «Հրապարակված»։', 'This page waits for your words: within how many days a return is possible, what you do if the print is damaged or the size is wrong, and who pays for sending it back. Then tick “Published”.')
+                    : T('Քանի դեռ տեքստ չկա, էջը կայքում չի երևա։', 'While there is no text, the page does not show on the site.')}
+                </p>
+              )}
             </Row>
           ))}
         </div>

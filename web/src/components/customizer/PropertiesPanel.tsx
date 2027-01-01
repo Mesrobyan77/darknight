@@ -8,6 +8,7 @@ import { regionsHere } from '../../lib/place'
 import { assessPrintQuality, type DesignObject, type PlacedRegion, type TextDesignObject } from '../../lib/design'
 import type { FontEntry } from '../../lib/types'
 import { ARMENIAN } from './TextPanel'
+import CutBackground from './CutBackground'
 import {
   IconAlert,
   IconCenter,
@@ -198,6 +199,8 @@ export default function PropertiesPanel() {
           )}
         </div>
       )}
+
+      {selected.type === 'image' && !selected.id.endsWith('-wrap') && <CutBackground key={selected.id} object={selected} />}
 
       {/* -------------------------------- Place ------------------------------- */}
       {!selected.id.endsWith('-wrap') && regionsHere(garmentUrl, sidePanels).length > 0 && (

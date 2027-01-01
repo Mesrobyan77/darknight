@@ -24,7 +24,8 @@ interface ProductForm {
   descriptionHy: string
   categoryId: string
   type: Product['type']
-  basePrice: number
+  /** Empty in a new product: a price nobody typed must not reach the shop. */
+  basePrice: number | ''
   compareAtPrice?: number
   materials: string
   materialsHy: string
@@ -81,7 +82,7 @@ const EMPTY: ProductForm = {
   descriptionHy: '',
   categoryId: '',
   type: 'T_SHIRT',
-  basePrice: 12000,
+  basePrice: '',
   materials: '',
   materialsHy: '',
   care: '',
@@ -91,7 +92,7 @@ const EMPTY: ProductForm = {
   badges: '',
   featured: false,
   bestseller: false,
-  active: true,
+  active: false,
   customizationEnabled: true,
   audience: 'UNISEX',
   sides: ['FRONT', 'BACK'],
@@ -230,7 +231,7 @@ export default function ProductEdit() {
     },
     onSuccess: (result) => {
       void queryClient.invalidateQueries({ queryKey: ['admin'] })
-      toast.success(isHy ? 'Պահպանված է' : 'Saved')
+      toast.success(!isNew || form.active ? (isHy ? 'Պահպանված է' : 'Saved') : isHy ? 'Պահպանված է։ Կայքում դեռ չի երևում։' : 'Saved. It is not in the shop yet.')
       if (isNew) navigate('/admin/products/' + result.product.id, { replace: true })
     },
     onError: (error) => toast.error(adminError(error, isHy)),
@@ -335,11 +336,11 @@ export default function ProductEdit() {
                 <span className="field__label">{isHy ? 'Գին (AMD)' : 'Base price (AMD)'}</span>
                 <input
                   type="number"
-                  min={0}
+                  min={1}
                   className="input numeric"
                   required
                   value={form.basePrice}
-                  onChange={(e) => set('basePrice', Number(e.target.value))}
+                  onChange={(e) => set('basePrice', e.target.value === '' ? '' : Number(e.target.value))}
                 />
               </label>
             </div>
@@ -479,6 +480,9 @@ export default function ProductEdit() {
                 </label>
               ))}
             </div>
+            {!form.active && (
+              <p className="field__hint">{isHy ? 'Ապրանքը թաքցված է։ Երբ նկարները, չափսերն ու պահեստը լրացնես, նշիր «Երևում է կայքում» և պահպանիր։' : 'The product is hidden. Once the photos, sizes and stock are in, tick “Active” and save.'}</p>
+            )}
           </div>
         </section>
 

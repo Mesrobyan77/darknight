@@ -8,6 +8,7 @@ import { placeOf } from '../../lib/printPlace'
 import { regionLabel } from '../../lib/adminLabels'
 import { sideLabel } from '../../lib/exportFile'
 import type { PrintAreaSpec } from '../../lib/types'
+import { printOnly } from '../../lib/printOnly'
 
 interface Element {
   kind: string
@@ -80,19 +81,11 @@ export default function PrintSheet({ itemId, title }: { itemId: string; title: s
       </p>
     )
 
-  const print = () => {
-    const node = sheet.current
-    if (!node) return
-    node.classList.add('print-now')
-    window.addEventListener('afterprint', () => node.classList.remove('print-now'), { once: true })
-    window.print()
-  }
-
   return (
     <div className="print-sheet" ref={sheet} data-testid="print-sheet">
       <div className="print-sheet__head">
         <strong>{title}</strong>
-        <button type="button" className="btn btn--ghost btn--sm print-sheet__button" onClick={print}>
+        <button type="button" className="btn btn--ghost btn--sm print-sheet__button" onClick={() => printOnly(sheet.current)}>
           {isHy ? 'Տպել թերթիկը' : 'Print the sheet'}
         </button>
       </div>

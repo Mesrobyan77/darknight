@@ -252,6 +252,20 @@ export async function addNewPages(): Promise<void> {
   await Setting.updateOne({ key: LINKED_KEY }, { $set: { value: true } }, { upsert: true })
 }
 
+const RETURNS_KEY = 'returns-page'
+
+/** Once: pages saved before get the empty page for the return terms, switched off, for the owner to write. */
+export async function addReturnsPage(): Promise<void> {
+  if (await Setting.exists({ key: RETURNS_KEY })) return
+  const content = await Setting.findOne({ key: CONTENT_KEY }).lean()
+  const saved = content?.value as Partial<SiteContent> | undefined
+  const returns = DEFAULT_CONTENT.pages.find((p) => p.slug === 'returns')!
+  if (saved?.pages && saved.pages.length < 20 && !saved.pages.some((p) => p.slug === returns.slug)) {
+    await setSetting(CONTENT_KEY, { ...saved, pages: [...saved.pages, returns] })
+  }
+  await Setting.updateOne({ key: RETURNS_KEY }, { $set: { value: true } }, { upsert: true })
+}
+
 const RENAMED_KEY = 'renamed-from-darknight'
 /** The old name as a word, also with an Armenian ending ("Darknight-ը"), but not inside an address. */
 const OLD_NAME = /(?<![\w@/.-])darknight(?:\.am)?(?!-?\w|\.\w|@|\/)/gi

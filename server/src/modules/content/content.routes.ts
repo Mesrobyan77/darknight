@@ -98,7 +98,7 @@ publicContentRouter.get(
   '/',
   ah(async (_req, res) => {
     const content = await getContent()
-    res.json({ content: { ...content, pages: content.pages.filter((p) => p.published) } })
+    res.json({ content: { ...content, pages: content.pages.filter((p) => p.published && (p.body.hy.trim() || p.body.en.trim())) } })
   }),
 )
 

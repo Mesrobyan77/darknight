@@ -183,14 +183,74 @@ test('admin: the order is found, noted and taken all the way to delivered', asyn
 
   const steps = [/^confirmed/i, /^in production/i, /^printing/i, /^quality/i, /^ready/i, /^shipped/i, /^delivered/i]
   for (const step of steps) {
+    const press = () => admin.locator('main').getByRole('button', { name: step }).first().click()
+    const asks = /shipped|delivered/.test(String(step))
+    if (asks) {
+      // These two cannot be taken back, so a slip of the finger changes nothing.
+      await press()
+      await admin.getByRole('alertdialog').getByRole('button', { name: 'No, not yet' }).click()
+      await expect(admin.getByRole('alertdialog')).toHaveCount(0)
+      await expect(admin.locator('main').getByRole('button', { name: step })).toHaveCount(1)
+    }
     const saved = admin.waitForResponse((r) => r.url().endsWith('/status') && r.request().method() === 'PATCH')
-    await admin.locator('main').getByRole('button', { name: step }).first().click()
+    await press()
+    if (asks) await admin.getByRole('alertdialog').getByRole('button', { name: /^Yes/ }).click()
     expect((await saved).ok(), String(step)).toBe(true)
     await expect(admin.locator('main').getByRole('button', { name: step })).toHaveCount(0)
   }
   expect(admin.url()).toBe(url)
   await shop.goto('/track/' + token)
   await expect(shop.locator('main')).toContainText(/delivered/i)
+})
+
+test('admin: the courier has a paper, and received cash is marked and can be unmarked', async () => {
+  const paper = admin.getByTestId('courier-sheet')
+  await expect(paper).toContainText(orderNumber)
+  await expect(paper).toContainText('+374 77 12 34 56')
+  await expect(paper).not.toContainText('Call before noon') // the shop's own note
+  await expect(admin.getByTestId('courier-take')).toContainText('Take in cash')
+  // Only the paper is left when it goes to the printer.
+  await admin.evaluate(() => { window.print = () => undefined })
+  await paper.getByRole('button', { name: 'Print for the courier' }).click()
+  await admin.emulateMedia({ media: 'print' })
+  await expect(paper).toBeVisible()
+  await expect(admin.getByTestId('cash')).toBeHidden()
+  await admin.emulateMedia({ media: null })
+  await admin.evaluate(() => window.dispatchEvent(new Event('afterprint')))
+
+  const url = admin.url()
+  const due = async () => {
+    await admin.goto('/admin/orders?status=CASH_DUE&search=' + orderNumber)
+    await expect(admin.locator('.table-toolbar, .admin__main').getByText(/\d+ orders/).first()).toBeVisible()
+    return admin.getByRole('link', { name: new RegExp(orderNumber) }).filter({ visible: true }).count()
+  }
+  expect(await due()).toBe(1)
+  await admin.goto(url)
+  const cash = admin.getByTestId('cash')
+  await cash.getByRole('button', { name: 'Cash received' }).click()
+  await expect(cash).toContainText('admin@')
+  await expect(admin.getByTestId('courier-take')).toContainText('Take no money')
+  expect(await due()).toBe(0)
+  await admin.goto(url)
+  await cash.getByRole('button', { name: 'Remove the mark' }).click()
+  await admin.getByRole('alertdialog').getByRole('button', { name: 'Remove the mark' }).click()
+  await expect(cash).toContainText('not received yet')
+  await cash.getByRole('button', { name: 'Cash received' }).click()
+  await expect(cash.getByRole('button', { name: 'Remove the mark' })).toBeVisible()
+})
+
+test('admin: cash cannot be marked on a cancelled order, nor by a visitor', async ({ playwright }) => {
+  const token = await admin.evaluate(async () => (await (await fetch('/api/auth/refresh', { method: 'POST' })).json()).accessToken)
+  const headers = { authorization: 'Bearer ' + token }
+  const { items } = await (await admin.request.get('/api/admin/orders?status=CANCELLED', { headers })).json()
+  const answer = await admin.request.patch('/api/admin/orders/' + items[0].id + '/cash', { headers, data: { received: true } })
+  expect(answer.status()).toBe(400)
+  const visitor = await playwright.request.newContext({ baseURL: new URL(admin.url()).origin })
+  expect((await visitor.patch('/api/admin/orders/' + items[0].id + '/cash', { data: { received: true } })).status()).toBe(401)
+  await visitor.dispose()
+  await admin.goto('/admin/orders/' + items[0].id)
+  await expect(admin.getByTestId('courier-take')).toContainText('Do not hand it over')
+  await expect(admin.getByRole('button', { name: 'Cash received' })).toHaveCount(0)
 })
 
 test('admin: the accountant gets an Excel table of the orders by dates', async () => {
@@ -212,6 +272,8 @@ test('admin: the accountant gets an Excel table of the orders by dates', async (
   const sums = [...row.matchAll(/<c r="([I-M])\d+" s="2"><v>(\d+)<\/v>/g)].map((m) => Number(m[2]))
   expect(sums).toHaveLength(5)
   expect(sums[0] + sums[1] - sums[2] + sums[3]).toBe(sums[4])
+  expect(row).toContain('Cash on delivery, received')
+  expect(Number(row.match(/<c r="O\d+" s="2"><v>(\d+)</)?.[1])).toBe(sums[4])
 
   await from.fill('2020-01-31')
   await to.fill('2020-01-01')

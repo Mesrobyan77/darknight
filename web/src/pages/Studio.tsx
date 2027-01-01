@@ -26,12 +26,13 @@ import { GarmentChoices } from '../components/customizer/GarmentPicker'
 import ReviewDialog, { type OrderSize } from '../components/customizer/ReviewDialog'
 import { homeSpot, moveArtwork } from '../lib/garments'
 import WrapNotice from '../components/customizer/WrapNotice'
+import AsideNotice from '../components/customizer/AsideNotice'
 import { tryOnTemplate } from '../lib/art'
 import { useTemplates } from '../lib/content'
 import { templateObjects } from '../components/customizer/artwork'
 import { quantityDiscount } from '../lib/discount'
 import { page } from '../lib/page'
-import { clearDraft, readDraft, writeDraft } from '../lib/draft'
+import { clearDraft, readDraft, setAside, writeDraft } from '../lib/draft'
 import { renderPreview } from '../components/customizer/previewRenderer'
 import { ErrorState, GoneState, LoadingState, Seo } from '../components/ui/Feedback'
 import {
@@ -104,6 +105,11 @@ export default function Studio() {
   // Decided on arrival: the address loses its parameters once a ready design is placed.
   const keepsDraft = useRef(!designId && !['template', 'art', 'text', 'item'].some((name) => searchParams.has(name)) && !hasPicture())
 
+  /** Garments already opened on this visit: the design travels between them, and is not its own rival. */
+  const visited = useRef(new Set<string>())
+  /** How long the undo history was when a ready design had been laid down; anything longer is the customer's own work. */
+  const readyAt = useRef(-1)
+
   /* ------------------------------ Load data ------------------------------- */
 
   const designQuery = useQuery({
@@ -154,6 +160,8 @@ export default function Studio() {
     // Changing the garment carries the art across, so an older draft of the new one stays out.
     const empty = Object.values(useEditorStore.getState().objects).every((list) => list.length === 0)
     const draft = keepsDraft.current && empty ? readDraft(loaded.slug) : null
+    if (!draft && !designId && !visited.current.has(loaded.slug)) setAside(loaded.slug)
+    visited.current.add(loaded.slug)
     store.loadProduct(loaded, {
       colorIndex: draft && !colorParam && loaded.colors[draft.colorIndex] ? draft.colorIndex : colorIndex,
       sizeIndex: sizeIndex >= 0 ? sizeIndex : undefined,
@@ -232,7 +240,9 @@ export default function Studio() {
     handedOver.current = true
     state.setSide(side)
     void templateObjects(template, homeSpot(area, state.mockupUrl(side)), inkFor(state.activeColor()?.colorHex)).then((list) => {
+      if (searchParams.has('template')) readyAt.current = Infinity
       for (const object of list) useEditorStore.getState().addObject({ ...object, zIndex: undefined })
+      if (searchParams.has('template')) readyAt.current = useEditorStore.getState().past.length
     }).catch(() => {
       toast.error(isHy ? 'Չստացվեց բացել այս դիզայնը։ Ընտրիր այն «Պատրաստի» բաժնից։' : 'This design could not be opened. Pick it under “Ready”.')
     }).finally(() => navigate('/studio/' + productSlug, { replace: true }))
@@ -260,7 +270,7 @@ export default function Studio() {
       useEditorStore.subscribe((state, before) => {
         if (designId || !state.product || state.product.slug !== productSlug || !before.product) return
         if (state.objects === before.objects && state.printConfiguration === before.printConfiguration && state.colorIndex === before.colorIndex) return
-        draftSaved.current = writeDraft(state.product.slug, { objects: state.objects, printConfiguration: state.printConfiguration, colorIndex: state.colorIndex })
+        draftSaved.current = writeDraft(state.product.slug, { objects: state.objects, printConfiguration: state.printConfiguration, colorIndex: state.colorIndex, ready: state.past.length <= readyAt.current })
       }),
     [designId, productSlug],
   )
@@ -587,6 +597,7 @@ export default function Studio() {
         </div>
 
         <WrapNotice />
+        {!designId && product && <AsideNotice slug={product.slug} />}
 
         {errors.length > 0 && (
           <div className="studio__issues" role="alert">
