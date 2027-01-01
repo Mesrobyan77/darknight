@@ -77,7 +77,7 @@ export default function Footer() {
                 <Link to="/account/orders">{t('account.orders')}</Link>
               </li>
               <li>
-                <Link to="/track">{t('order.track')}</Link>
+                <Link to="/track">{isHy ? 'Հետևել պատվերին' : 'Track an order'}</Link>
               </li>
             </ul>
           </div>

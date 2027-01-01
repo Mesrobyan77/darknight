@@ -137,7 +137,7 @@ function SheetSide({ side, isHy }: { side: Side; isHy: boolean }) {
   const Measures = ({ widthMm, heightMm, down, aside }: { widthMm: number; heightMm: number; down: number; aside: number }) => (
     <>
       <span>
-        {isHy ? 'Երևացող մասը' : 'What is seen of it'}՝ <b>{cm(widthMm)} × {cm(heightMm)} {isHy ? 'սմ' : 'cm'}</b>
+        {isHy ? 'Երևացող մասը՝ մոտ ' : 'What is seen of it: about '}<b>{cm(widthMm)} × {cm(heightMm)} {isHy ? 'սմ' : 'cm'}</b>
       </span>
       {placement && (
         <>

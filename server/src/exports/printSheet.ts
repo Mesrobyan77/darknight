@@ -1,5 +1,5 @@
 import sharp from 'sharp'
-import { reconstructSide } from './reconstruct.js'
+import { reconstructSide, wordsOf } from './reconstruct.js'
 import type { DesignSnapshot } from '../models/OrderItem.js'
 import type { DesignObject } from '../types/design.js'
 
@@ -63,7 +63,7 @@ export async function sheetSide(snapshot: DesignSnapshot, side: 'FRONT' | 'BACK'
     if (right < 0) continue
     elements.push({
       kind: object.type,
-      text: object.type === 'text' ? object.text : undefined,
+      text: object.type === 'text' ? wordsOf(object) : undefined,
       wrap: object.id.endsWith('-wrap'),
       leftMm: left * mmPerPx,
       topMm: top * mmPerPx,

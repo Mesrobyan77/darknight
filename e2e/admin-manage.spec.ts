@@ -70,7 +70,7 @@ test('changing the price changes what the customer pays; a size with its own pri
   await color.getByLabel('Price XL').fill('11000')
   await color.getByLabel('XXL', { exact: true }).check()
   await color.getByTestId('color-save').click()
-  await expect(admin.getByText('Saved').first()).toBeVisible()
+  await expect(admin.getByText('Saved', { exact: true }).first()).toBeVisible()
 
   await admin.getByLabel('Base price (AMD)').fill('9500')
   await admin.locator('form button[type=submit]').click()
@@ -135,7 +135,7 @@ test('home sections, menu, ready designs and the story follow the admin', async 
     await admin.getByTestId('template-0').getByLabel('Word', { exact: true }).fill('ԱՆԻ')
     await admin.getByTestId('chapter-0').getByLabel('Chapter title (EN)').fill('Chapter ' + stamp)
     await admin.getByTestId('content-save').click()
-    await expect(admin.getByText('Saved').first()).toBeVisible()
+    await expect(admin.getByText('Saved', { exact: true }).first()).toBeVisible()
 
     await visitor.goto('/')
     await expect(visitor.getByRole('heading', { name: 'Choose a garment ' + stamp })).toBeVisible()
@@ -171,7 +171,7 @@ test('delivery wording and discounts can be edited, and a broken value is refuse
     await admin.goto('/admin/settings')
     await admin.getByLabel('Time (EN)').first().fill('same day ' + stamp)
     await admin.getByRole('button', { name: 'Save' }).first().click()
-    await expect(admin.getByText('Saved').first()).toBeVisible()
+    await expect(admin.getByText('Saved', { exact: true }).first()).toBeVisible()
     await visitor.goto('/product/apex-t-shirt')
     await expect(visitor.locator('.pdp__accordion').last()).toContainText('same day ' + stamp)
     await expect(visitor.getByTestId('quantity-tiers')).toContainText('%')

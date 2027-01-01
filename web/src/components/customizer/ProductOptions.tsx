@@ -1,4 +1,5 @@
 import { useI18n } from '../../lib/i18n'
+import { toast } from '../../store/toast'
 import { useEditorStore } from '../../store/editor'
 import { formatPrice } from '../../lib/format'
 import { GarmentChoices } from './GarmentPicker'
@@ -35,6 +36,18 @@ export default function ProductOptions() {
   const size = color?.sizes[sizeIndex]
 
   const togglePrintSide = (side: 'front' | 'back') => {
+    const key = side === 'front' ? 'FRONT' : 'BACK'
+    const { objects, setSide } = useEditorStore.getState()
+    // An empty side is neither printed nor charged: the press shows it, ready for something to be put there.
+    if (!printConfiguration[side] && objects[key].length === 0) {
+      setSide(key)
+      toast.info(
+        side === 'back'
+          ? isHy ? 'Հետևը դեռ դատարկ է։ Դիր նկար կամ գրություն, և այն կտպվի։' : 'The back is still empty. Put a picture or words on it and it will be printed.'
+          : isHy ? 'Դիմացը դեռ դատարկ է։ Դիր նկար կամ գրություն, և այն կտպվի։' : 'The front is still empty. Put a picture or words on it and it will be printed.',
+      )
+      return
+    }
     commit()
     useEditorStore.setState({
       printConfiguration: { ...printConfiguration, [side]: !printConfiguration[side] },

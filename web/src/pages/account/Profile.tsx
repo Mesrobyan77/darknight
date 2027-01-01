@@ -35,6 +35,7 @@ export default function Profile() {
       }),
     onSuccess: async () => {
       await refreshUser()
+      setError(null)
       toast.success(isHy ? 'Պահպանված է' : 'Saved')
     },
     onError: (err) => toast.error(err instanceof ApiError ? err.message : t('common.somethingWrong')),

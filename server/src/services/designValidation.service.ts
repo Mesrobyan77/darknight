@@ -84,7 +84,7 @@ export async function validateDesign(
       severity: 'ERROR',
       code: 'NO_PRINT_SIDE',
       message: 'Select at least one side to print.',
-      messageHy: 'Ընտրեք առնվազն մեկ կողմ տպագրության համար.',
+      messageHy: 'Դիր նկար կամ գրություն հագուստի գոնե մեկ կողմում։',
     })
   }
 
@@ -100,7 +100,7 @@ export async function validateDesign(
         code: 'EMPTY_SIDE',
         side,
         message: `The ${side.toLowerCase()} is marked for printing but has no artwork.`,
-        messageHy: 'Այս կողմը նշված է տպագրության համար, բայց դատարկ է.',
+        messageHy: 'Այս կողմը նշված է տպագրության համար, բայց դատարկ է։',
       })
     }
 
@@ -110,7 +110,7 @@ export async function validateDesign(
         code: 'NO_PRINT_AREA',
         side,
         message: `This product has no print area configured for the ${side.toLowerCase()}.`,
-        messageHy: 'Այս ապրանքի համար տպագրական տարածք սահմանված չէ.',
+        messageHy: 'Այս հագուստի այս կողմում տպել հնարավոր չէ։',
       })
       continue
     }
@@ -149,7 +149,7 @@ export async function validateDesign(
           side,
           objectId: obj.id,
           message: `"${obj.name ?? obj.type}" is too small to print reliably.`,
-          messageHy: 'Տարրը չափազանց փոքր է որակյալ տպագրության համար.',
+          messageHy: 'Տարրը չափազանց փոքր է որակյալ տպագրության համար։',
         })
       }
 

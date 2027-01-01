@@ -101,6 +101,7 @@ test('the bag: more, fewer, away, and it survives a reload', async () => {
   await shop.getByRole('button', { name: 'Decrease' }).click()
   await expect.poll(total).toBe(one)
   await shop.getByRole('button', { name: /remove/i }).first().click()
+  await shop.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click() // a design took work, so its bin asks
   await expect(shop.getByRole('button', { name: 'Increase' })).toHaveCount(0)
 })
 

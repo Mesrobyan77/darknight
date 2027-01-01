@@ -18,6 +18,7 @@ const IN_ARMENIAN: Record<string, string> = {
   RATE_LIMITED: 'Շատ փորձեր եղան։ Մի փոքր սպասիր և նորից փորձիր։',
   BACKGROUND_NOT_PLAIN: 'Այս նկարի ֆոնը միագույն չէ, ուստի մաքուր հեռացնել չի ստացվի։ Ընտրիր նկար, որի ֆոնը մեկ գույնի է, օրինակ՝ սպիտակ։',
   NO_BACKGROUND: 'Այս նկարն արդեն առանց ֆոնի է։',
+  FORBIDDEN: 'Այս բաժնի կամ գործողության իրավունքը չունես։',
   PICTURE_NOT_YOURS: 'Այս նկարը հասանելի չէ։ Մուտք գործիր քո հաշիվ կամ նորից վերբեռնիր այն։',
 }
 
@@ -39,6 +40,10 @@ const SENTENCES: Record<string, string> = {
   'This design has been ordered and can no longer be edited. Duplicate it to make changes.': 'Այս դիզայնն արդեն պատվիրված է և չի փոխվում։ Պատճենիր այն և փոխիր պատճենը։',
   'This delivery method is not available.': 'Առաքման այս ձևը հասանելի չէ։',
   'Artwork must be a PNG, JPG, WEBP or SVG file.': 'Ընտրիր PNG, JPG, WEBP կամ SVG նկար։',
+  'This file could not be read as an image. It may be corrupted or in an unsupported format.': 'Այս ֆայլը որպես նկար չի բացվում։ Գուցե վնասված է։ Ընտրիր ուրիշ նկար։',
+  'The file is not a valid PNG, JPG or WEBP image.': 'Այս ֆայլը նկար չէ։ Ընտրիր PNG, JPG կամ WEBP նկար։',
+  'This order was just changed. Open it again.': 'Պատվերը հենց նոր ուրիշ տեղից փոխվեց։ Նայիր՝ հիմա ինչ վիճակում է։',
+  'This order is cancelled.': 'Այս պատվերը չեղարկված է։',
   'The uploaded file is empty.': 'Այս ֆայլը դատարկ է։ Ընտրիր ուրիշ նկար։',
 }
 
@@ -58,7 +63,19 @@ function invalidFields(details: unknown): string {
   return names.length ? 'Ստուգիր ' + names.join(', ') + '։' : 'Ստուգիր լրացված տվյալները։'
 }
 
+const FIELDS_EN: Record<string, string> = {
+  firstName: 'the first name', lastName: 'the last name', email: 'the email', phone: 'the phone (for example 077 12 34 56)',
+  password: 'the password (at least 8 characters, with a letter and a number)', newPassword: 'the new password (at least 8 characters, with a letter and a number)',
+}
+/** The same in English, where the server says only that something is wrong. */
+function inEnglish({ code, details }: ApiErrorBody): string | undefined {
+  if (code !== 'VALIDATION_FAILED' || !Array.isArray(details)) return undefined
+  const names = [...new Set(details.map((d: { path?: string }) => FIELDS_EN[d.path?.split('.').pop() ?? '']).filter(Boolean))]
+  return names.length ? 'Check ' + names.join(', ') + '.' : undefined
+}
+
 function inArmenian({ code, message, details }: ApiErrorBody): string | undefined {
+  if (message.startsWith('An order cannot move from')) return 'Պատվերն արդեն ուրիշ վիճակում է։ Նայիր՝ հիմա որտեղ է, և շարունակիր այնտեղից։'
   const left = /^Only (\d+) left in this size/.exec(message)
   if (left) return 'Այս չափսից մնացել է ' + left[1] + ' հատ։'
   const short = /^"(.+)" no longer has enough stock/.exec(message)
@@ -72,7 +89,7 @@ export class ApiError extends Error {
   readonly details?: unknown
 
   constructor(status: number, body: ApiErrorBody) {
-    super((typeof document !== 'undefined' && document.documentElement.lang === 'hy' && inArmenian(body)) || body.message)
+    super((typeof document !== 'undefined' && (document.documentElement.lang === 'hy' ? inArmenian(body) : inEnglish(body))) || body.message)
     this.name = 'ApiError'
     this.status = status
     this.code = body.code

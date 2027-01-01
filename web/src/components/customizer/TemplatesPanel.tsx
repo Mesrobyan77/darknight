@@ -17,8 +17,11 @@ export default function TemplatesPanel() {
 
   const use = async (template: Template) => {
     const store = useEditorStore.getState()
+    if (busy) return
+    // One made for the back goes there, whichever side is in view.
+    if (template.side === 'BACK' && store.allowedSides().includes('BACK')) store.setSide('BACK')
     const area = store.printArea()
-    if (!area || busy) return
+    if (!area) return
     setBusy(true)
     try {
       const objects = await templateObjects(template, homeSpot(area, store.mockupUrl()), inkFor(store.activeColor()?.colorHex))

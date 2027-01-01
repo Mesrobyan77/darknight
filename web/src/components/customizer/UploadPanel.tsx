@@ -1,5 +1,5 @@
 import { homeSpot } from '../../lib/garments'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useId } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 
@@ -41,6 +41,8 @@ const MAX_BYTES = 25 * 1024 * 1024
 export default function UploadPanel() {
   const { t, isHy } = useI18n()
   const inputRef = useRef<HTMLInputElement>(null)
+  // The panel stands on the page twice, beside the garment and in the phone's sheet: each needs its own.
+  const inputId = useId()
   const abortRef = useRef<AbortController | null>(null)
 
   const [dragging, setDragging] = useState(false)
@@ -64,7 +66,7 @@ export default function UploadPanel() {
       // The upload took a moment: the picture still belongs to the side it was chosen for.
       const add = (object: DesignObject) => {
         store.setSide(side)
-        store.addObject(object)
+        store.addObject(object, { free: true })
       }
 
       const home = homeSpot(printArea, store.mockupUrl(side))
@@ -160,7 +162,10 @@ export default function UploadPanel() {
         void library.refetch()
       } catch (err) {
         if ((err as Error).name === 'AbortError') return
-        setError(err instanceof ApiError ? err.message : t('common.somethingWrong'))
+        const message = err instanceof ApiError ? err.message : t('common.somethingWrong')
+        setError(message)
+        // On a phone the panel that did the work may be the one that is not in view.
+        if (!inputRef.current?.offsetParent) toast.error(message)
       } finally {
         setProgress(null)
       }
@@ -203,7 +208,8 @@ export default function UploadPanel() {
           type="file"
           accept={ACCEPT}
           className="sr-only"
-          id="artwork-input"
+          id={inputId}
+          data-testid="artwork-input"
           onChange={(e) => {
             const file = e.target.files?.[0]
             if (file) void upload(file)
@@ -215,7 +221,7 @@ export default function UploadPanel() {
           <>
             <IconUpload size={26} />
             <p className="dropzone__title">{t('studio.dropHere')}</p>
-            <label htmlFor="artwork-input" className="btn btn--ghost btn--sm cursor-pointer">
+            <label htmlFor={inputId} className="btn btn--ghost btn--sm cursor-pointer">
               {t('studio.orBrowse')}
             </label>
             <p className="meta">{t('studio.accepted')}</p>

@@ -1,10 +1,11 @@
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useEffect, useState, useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { formatPrice } from '../../lib/format'
+import { useAuthStore } from '../../store/auth'
 import { toast } from '../../store/toast'
 import type { Category, ColorGroup, PrintAreaSpec, Product, SizeChartRow } from '../../lib/types'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
@@ -176,10 +177,16 @@ export default function ProductEdit() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [query.data?.product?.id, categories.data, isNew])
 
+  const canWrite = useAuthStore((s) => s.can('products:write'))
   const set = <K extends keyof ProductForm>(key: K, value: ProductForm[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
 
+  /** Two quick presses must not make two products. */
+  const sending = useRef(false)
   const save = useMutation({
+    onSettled: () => {
+      sending.current = false
+    },
     mutationFn: () => {
       const existing = query.data?.product
       // Print areas are geometry, not copy: they are preserved as-is on an edit and
@@ -261,13 +268,15 @@ export default function ProductEdit() {
         className="grid gap-4"
         onSubmit={(event) => {
           event.preventDefault()
+          if (sending.current) return
+          sending.current = true
           save.mutate()
         }}
       >
         <section className="chart-card">
           <div className="chart-card__head">
             <h2 className="chart-card__title">{isHy ? 'Հիմնական' : 'Basics'}</h2>
-            {!isNew && (
+            {!isNew && canWrite && (
               <button
                 type="button"
                 className="btn btn--sm ml-auto"
@@ -280,7 +289,7 @@ export default function ProductEdit() {
                 {isHy ? 'Ջնջել ապրանքը' : 'Delete product'}
               </button>
             )}
-            <button type="submit" className="btn btn--primary btn--sm" data-busy={save.isPending} disabled={save.isPending}>
+            <button type="submit" className="btn btn--primary btn--sm" data-busy={save.isPending} disabled={save.isPending || !canWrite}>
               {isHy ? 'Պահպանել' : 'Save'}
             </button>
           </div>

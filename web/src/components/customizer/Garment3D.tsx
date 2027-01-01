@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 
 import { maskUrl, outline } from '../../lib/garments'
+import { roundSleeves } from '../../lib/wrap'
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore, type SideKey } from '../../store/editor'
 import { renderPreview } from './previewRenderer'
@@ -344,12 +345,16 @@ export default function Garment3D({ pictures }: { pictures?: Record<SideKey, { g
   // Each face on its own, so moving a piece on the front does not repaint the back.
   const useFace = (side: SideKey, url: string | undefined, area: typeof frontArea) => {
     const list = objects[side]
+    const [far, farUrl, farArea] = side === 'FRONT' ? [objects.BACK, backUrl, backArea] : [objects.FRONT, frontUrl, frontArea]
+    // Only sleeve pieces of the other side reach this one; for anything else it is not painted again.
+    const sleeves = JSON.stringify(far.filter((o) => o.region?.endsWith('SLEEVE')).map(({ id, x, y, scaleX, scaleY, rotation, flipX, flipY, opacity, hidden, ...rest }) => [id, x, y, scaleX, scaleY, rotation, flipX, flipY, opacity, hidden, 'src' in rest && rest.src, 'text' in rest && rest.text, 'fill' in rest && rest.fill, 'stroke' in rest && rest.stroke]))
     const src = pictures?.[side].src
     useEffect(() => {
       if (!url || !(src || area)) return
       let gone = false
       const timer = window.setTimeout(async () => {
-        const png = src ?? (await renderPreview({ garmentUrl: url, objects: list, printArea: area!, width: TEXTURE }))
+        const round = src || !farArea ? [] : await roundSleeves(far, farArea, area!, farUrl, url)
+        const png = src ?? (await renderPreview({ garmentUrl: url, objects: [...list, ...round], printArea: area!, width: TEXTURE }))
         if (!png || gone) return
         const { cloth, shape } = await cutOut(await load(png), url, frontUrl ?? url)
         if (gone) return
@@ -360,7 +365,8 @@ export default function Garment3D({ pictures }: { pictures?: Record<SideKey, { g
         gone = true
         window.clearTimeout(timer)
       }
-    }, [side, url, area, list, frontUrl, src])
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [side, url, area, list, frontUrl, src, sleeves])
   }
   useFace('FRONT', frontUrl, frontArea)
   useFace('BACK', backUrl, backArea)

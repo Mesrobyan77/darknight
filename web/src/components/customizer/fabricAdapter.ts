@@ -1,5 +1,6 @@
 import * as fabric from 'fabric'
-import type { DesignObject, ShapeDesignObject, TextDesignObject } from '../../lib/design'
+import type { DesignObject, PathDesignObject, ShapeDesignObject, TextDesignObject } from '../../lib/design'
+import { capitals } from '../../lib/i18n'
 
 /**
  * Bridge between the stored design model and the Fabric scene.
@@ -80,7 +81,7 @@ export function styleControls(target: fabric.FabricObject, stretch: boolean): vo
 /** Text drawn before its face arrives is measured in another one, and Fabric remembers that. */
 export async function faceReady(object: TextDesignObject): Promise<void> {
   const css = object.fontWeight + ' 40px "' + object.fontFamily + '"'
-  const text = object.uppercase ? object.text.toLocaleUpperCase('hy-AM') : object.text
+  const text = object.uppercase ? capitals(object.text) : object.text
   if (document.fonts.check(css, text)) return
   await document.fonts.load(css, text).catch(() => undefined)
   fabric.cache.clearFontCache(object.fontFamily)
@@ -127,8 +128,7 @@ export async function buildFabricObject(
 
     case 'path': {
       target = new fabric.Path(object.d, {
-        fill: object.fill,
-        stroke: object.stroke,
+        ...pathInk(object),
         strokeWidth: object.strokeWidth ?? 0,
       }) as FabricObject
       break
@@ -144,8 +144,11 @@ export async function buildFabricObject(
   return target
 }
 
+/** A canvas does not know the word "none": it would fill an open drawing with black, which the print does not. */
+export const pathInk = (object: PathDesignObject) => ({ fill: object.fill === 'none' ? '' : object.fill, stroke: object.stroke })
+
 function buildText(object: TextDesignObject, ctx: SceneContext): fabric.FabricObject {
-  const content = object.uppercase ? object.text.toLocaleUpperCase('hy-AM') : object.text
+  const content = object.uppercase ? capitals(object.text) : object.text
 
   return new fabric.Textbox(content, {
     fontFamily: object.fontFamily,

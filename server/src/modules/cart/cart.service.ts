@@ -10,6 +10,9 @@ import type { DeliveryMethod } from '../../types/enums.js'
 import { runValidation } from '../designs/designs.service.js'
 import type { Requester } from '../designs/designs.service.js'
 
+const frontOf = (variant: { mockups?: unknown; images?: string[] }): string | undefined =>
+  (variant.mockups instanceof Map ? variant.mockups.get('FRONT') : (variant.mockups as Record<string, string> | undefined)?.FRONT) ?? variant.images?.[0]
+
 export interface CartLine {
   itemId: string
   productId: string
@@ -152,7 +155,8 @@ export async function buildCart(
       name: product.name,
       nameHy: product.nameHy,
       slug: product.slug,
-      image: design?.preview?.front ?? product.images?.find((i) => i.primary)?.url ?? product.images?.[0]?.url,
+      // The product's first photograph may be of another colour.
+      image: design?.preview?.front ?? frontOf(variant) ?? product.images?.find((i) => i.primary)?.url ?? product.images?.[0]?.url,
       color: variant.color,
       colorHy: variant.colorHy,
       colorHex: variant.colorHex,

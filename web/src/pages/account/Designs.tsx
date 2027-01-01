@@ -13,7 +13,10 @@ import { IconCopy, IconPencil, IconTrash } from '../../components/ui/Icons'
 export default function Designs() {
   const { t, locale, isHy, pick } = useI18n()
   // Never named by its owner: the garment's name says more than the working title.
-  const titleOf = (design: DesignSummary) => (design.product && design.name.endsWith(' — custom') ? pick(design.product, 'name') : design.name)
+  const titleOf = (design: DesignSummary) => {
+    const working = / — custom( \(\d+\))?$/.exec(design.name)
+    return design.product && working ? pick(design.product, 'name') + (working[1] ?? '') : design.name
+  }
   const queryClient = useQueryClient()
 
   const query = useQuery({

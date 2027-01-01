@@ -86,6 +86,25 @@ export default function Header() {
     return () => window.removeEventListener('bag', show)
   }, [])
 
+  // The owner decides how many links there are. When they do not fit, they wait behind the menu button.
+  const navRef = useRef<HTMLElement>(null)
+  const [crowded, setCrowded] = useState(false)
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav) return
+    const measure = () => {
+      if (!nav.clientWidth) return
+      // The menu button itself takes room; what it takes must not decide whether it is needed.
+      const button = nav.parentElement?.querySelector<HTMLElement>('.header__menu-btn')?.offsetWidth ?? 0
+      setCrowded(nav.scrollWidth > nav.clientWidth + button + 5)
+    }
+    const watch = new ResizeObserver(measure)
+    watch.observe(nav)
+    for (const link of nav.children) watch.observe(link)
+    measure()
+    return () => watch.disconnect()
+  }, [menu.length, isHy])
+
   // Close the menu on navigation and lock the page behind it while it is open.
   useEffect(() => setMenuOpen(false), [location.pathname])
   useEffect(() => {
@@ -112,13 +131,13 @@ export default function Header() {
           </button>
         </div>
       )}
-      <header className="header" data-ground="ink" data-hidden={hidden}>
+      <header className="header" data-ground="ink" data-hidden={hidden} data-crowded={crowded || undefined}>
         <div className="shell header__bar">
           <Link to="/" className="logo" aria-label={BRAND + ' home'}>
             {BRAND}<span className="logo__dot" />
           </Link>
 
-          <nav className="header__nav" aria-label="Main">
+          <nav className="header__nav" aria-label="Main" ref={navRef}>
             {menu.map((item) => (
               <MenuLink key={item.link} to={item.link}>{tx(item.label)}</MenuLink>
             ))}

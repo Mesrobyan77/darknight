@@ -3,8 +3,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../lib/api'
 import { useI18n } from '../lib/i18n'
-import { DeliveryPrices } from '../components/customizer/ReviewDialog'
+import { DeliveryPrices } from '../components/product/DeliveryPrices'
 import { formatPrice } from '../lib/format'
+import { confirmDialog } from '../store/confirm'
 import { toast } from '../store/toast'
 import type { CartResponse, DeliveryOption } from '../lib/types'
 import { EmptyState, ErrorState, LoadingState, Seo } from '../components/ui/Feedback'
@@ -31,8 +32,22 @@ export default function Cart() {
         ? api.delete<CartResponse>('/cart/items/' + action.itemId)
         : api.put<CartResponse>('/cart/items/' + action.itemId, { quantity: action.quantity }),
     onSuccess: (data) => queryClient.setQueryData(['cart'], data),
-    onError: (error) => toast.error(error instanceof ApiError ? error.message : t('common.somethingWrong')),
+    onError: (error) => {
+      toast.error(error instanceof ApiError ? error.message : t('common.somethingWrong'))
+      // Changed in another tab: show the bag as it is now.
+      void queryClient.invalidateQueries({ queryKey: ['cart'] })
+    },
   })
+
+  /** A plain garment is added again in a moment; a design took work, so its bin asks first. */
+  const remove = async (line: CartResponse['items'][number]) => {
+    const sure = !line.designId || (await confirmDialog({
+      title: isHy ? 'Հանե՞լ այս դիզայնը զամբյուղից' : 'Remove this design from the bag?',
+      confirmLabel: isHy ? 'Հանել' : 'Remove',
+      danger: true,
+    }))
+    if (sure) mutateCart.mutate({ type: 'remove', itemId: line.itemId })
+  }
 
   if (cart.isLoading) return <LoadingState />
   if (cart.isError) {
@@ -97,7 +112,7 @@ export default function Cart() {
                 <button
                   type="button"
                   className="icon-btn"
-                  onClick={() => mutateCart.mutate({ type: 'remove', itemId: line.itemId })}
+                  onClick={() => void remove(line)}
                   aria-label={t('cart.remove')}
                 >
                   <IconTrash size={17} />
@@ -110,7 +125,7 @@ export default function Cart() {
                   {line.printConfiguration.front && <span className="badge">{t('studio.front')}</span>}
                   {line.printConfiguration.back && <span className="badge">{t('studio.back')}</span>}
                   {line.premiumPrint && <span className="badge">{isHy ? 'Պրեմիում' : 'Premium'}</span>}
-                  <Link to={'/studio/design/' + line.designId + '?item=' + line.itemId + '&color=' + encodeURIComponent(line.color) + '&size=' + encodeURIComponent(line.size)} className="link meta inline-flex items-center gap-1">
+                  <Link to={'/studio/design/' + line.designId + '?item=' + line.itemId + '&color=' + encodeURIComponent(line.color) + '&size=' + encodeURIComponent(line.size) + '&quantity=' + line.quantity + (line.premiumPrint ? '&premium=1' : '')} className="link meta inline-flex items-center gap-1">
                     <IconPencil size={13} />
                     {t('common.edit')}
                   </Link>
@@ -143,6 +158,9 @@ export default function Cart() {
                   >
                     <IconPlus size={15} />
                   </button>
+                  {line.quantity > 1 && line.quantity >= line.available && (
+                    <span className="meta" style={{ width: 'auto', paddingInline: '0.75rem' }}>{isHy ? 'Ավելին չկա' : 'No more left'}</span>
+                  )}
                 </div>
 
                 <div className="text-right">

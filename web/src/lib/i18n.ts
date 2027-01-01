@@ -14,6 +14,9 @@ export function calm(text: string): string {
 /** For words the page sets in capitals: a browser turns «և» into «ԵՒ», while Armenian writes «ԵՎ». */
 export const loud = (text: string): string => text.replace(/և/g, 'եվ')
 
+/** What a customer's own words become in capitals: on the screen and, the same way, in `reconstruct.ts`. */
+export const capitals = (text: string): string => loud(text).toLocaleUpperCase('hy-AM')
+
 const STORAGE_KEY = 'dn.locale'
 
 function readStoredLocale(): Locale {

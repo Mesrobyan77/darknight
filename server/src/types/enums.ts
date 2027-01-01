@@ -39,7 +39,8 @@ export const ORDER_STATUS_FLOW: Record<OrderStatus, OrderStatus[]> = {
   PRINTING: ['QUALITY_CHECK', 'CANCELLED'],
   QUALITY_CHECK: ['READY', 'PRINTING', 'CANCELLED'],
   READY: ['SHIPPED', 'CANCELLED'],
-  SHIPPED: ['DELIVERED'],
+  // Cancelled after sending: the customer refused the parcel or was not found.
+  SHIPPED: ['DELIVERED', 'CANCELLED'],
   DELIVERED: [],
   CANCELLED: [],
 }

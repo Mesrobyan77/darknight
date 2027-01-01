@@ -4,7 +4,7 @@ import { deflate as deflateRaw } from 'node:zlib'
 import sharp from 'sharp'
 import PDFDocument from 'pdfkit'
 import SVGtoPDF from 'svg-to-pdfkit'
-import { reconstructSide } from '../reconstruct.js'
+import { reconstructSide, type ReconstructOptions, type ReconstructResult } from '../reconstruct.js'
 import { AppError } from '../../lib/errors.js'
 import type { ExportFormat } from '../../types/enums.js'
 import type { ExportAdapter, ExportOutput, ExportRequest } from './types.js'
@@ -51,9 +51,66 @@ interface PdfRefs {
   ref(data: Record<string, unknown>): { data: Record<string, unknown>; end(chunk: Buffer): void }
 }
 
+/** The points of our own cut lines: straight, in whole coordinates, M L H V Z. */
+function ringsOf(defs: string, id: string): Array<Array<[number, number]>> {
+  const d = new RegExp('<clipPath id="' + id + '"><path[^>]* d="([^"]*)"').exec(defs)?.[1]
+  if (!d) throw new Error('the cut line "' + id + '" is missing')
+  const rings: Array<Array<[number, number]>> = []
+  for (const [, command, rest] of d.matchAll(/([MLHVZ])([^MLHVZ]*)/g)) {
+    if (command === 'Z') continue
+    const n = rest.trim().split(/[\s,]+/).map(Number)
+    if (n.some((v) => !Number.isFinite(v))) throw new Error('the cut line "' + id + '" cannot be read')
+    if (command === 'M') rings.push([])
+    const ring = rings.at(-1)!
+    const last = ring.at(-1)
+    if (command === 'H') ring.push([n[0], last![1]])
+    else if (command === 'V') ring.push([last![0], n[0]])
+    else for (let i = 0; i + 1 < n.length; i += 2) ring.push([n[i], n[i + 1]])
+  }
+  return rings
+}
+
+/**
+ * Draws one rebuilt side at the top left of the current place. The library cuts a shape with a
+ * see-through mask inside another mask, and some programs (the Mac's Preview among them) then show
+ * only a scrap of the picture. Here the cloth and the seams are plain cutting paths, which every
+ * program that opens a PDF understands.
+ */
+export function drawSide(doc: PDFKit.PDFDocument, drawn: ReconstructResult, frame: ReconstructOptions['frame'], width: number, height: number): void {
+  for (const { cuts, svg } of drawn.slices()) {
+    doc.save()
+    if (frame) {
+      for (const id of cuts) {
+        for (const ring of ringsOf(frame.defs ?? '', id)) {
+          ring.forEach(([px, py], i) => {
+            const x = frame.mirrored ? 2 * frame.x + frame.width - px : px
+            const at = [((x - frame.x) / frame.width) * width, ((py - frame.y) / frame.height) * height] as const
+            if (i) doc.lineTo(...at)
+            else doc.moveTo(...at)
+          })
+          doc.closePath()
+        }
+        doc.clip(id === 'part' ? 'even-odd' : 'non-zero')
+      }
+    }
+    SVGtoPDF(doc, svg, 0, 0, {
+      width,
+      height,
+      preserveAspectRatio: 'none',
+      assumePt: false,
+      // The library only warns when a picture does not open, and leaves its place empty.
+      warningCallback: (warning: string) => {
+        if (warning.includes('failed to open image')) throw new Error('a picture in the design could not be placed')
+      },
+    })
+    doc.restore()
+  }
+}
+
 /** One page of exactly this size with the drawing on it, shapes as shapes and pictures as they are. */
 export async function drawPdf(input: {
-  svg: string
+  drawn: ReconstructResult
+  frame?: ReconstructOptions['frame']
   pictures: Map<string, { mime: string; buffer: Buffer }>
   widthMm: number
   heightMm: number
@@ -89,16 +146,7 @@ export async function drawPdf(input: {
     const known = (doc as unknown as { _imageRegistry: Record<string, unknown> })._imageRegistry
     let count = 0
     for (const [href, picture] of input.pictures) known[href] = await forPdf(doc, 'HG' + ++count, picture)
-    SVGtoPDF(doc, input.svg, 0, 0, {
-      width: pageWidth,
-      height: pageHeight,
-      preserveAspectRatio: 'none',
-      assumePt: false,
-      // The library only warns when a picture does not open, and leaves its place empty.
-      warningCallback: (warning: string) => {
-        if (warning.includes('failed to open image')) throw new Error('a picture in the design could not be placed')
-      },
-    })
+    drawSide(doc, input.drawn, input.frame, pageWidth, pageHeight)
   } catch (err) {
     doc.end()
     throw new AppError(500, 'PDF_FAILED', 'Could not build the vector PDF: ' + (err as Error).message)
@@ -133,7 +181,7 @@ export class PdfExportAdapter implements ExportAdapter {
     const heightMm = area?.heightMm || (result.heightPx / request.dpi) * 25.4
 
     const buffer = await drawPdf({
-      svg: result.svg,
+      drawn: result,
       pictures,
       widthMm,
       heightMm,

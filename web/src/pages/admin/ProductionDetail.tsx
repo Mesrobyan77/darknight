@@ -5,6 +5,8 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ApiError, api } from '../../lib/api'
 import { exportStatus, formatLabel, formatNotice, saveExport, sideLabel } from '../../lib/exportFile'
 import { stageLabel } from '../../lib/adminLabels'
+import { adminError } from '../../lib/adminError'
+import { confirmDialog } from '../../store/confirm'
 import { useI18n } from '../../lib/i18n'
 import { formatBytes, formatDateTime } from '../../lib/format'
 import { toast } from '../../store/toast'
@@ -25,8 +27,9 @@ interface Detail {
     orderId: string
     itemId: string
     stage: Stage
+    cancelled: boolean
     quantity: number
-    garment: { productName: string; color: string; colorHex: string; size: string; sku: string }
+    garment: { productName: string; productNameHy?: string; color: string; colorHy?: string; colorHex: string; size: string; sku: string }
     sides: Array<{ side: 'FRONT' | 'BACK'; widthMm: number; heightMm: number; dpi: number; filesReady: boolean }>
     notes: Array<{ at: string; authorLabel: string; text: string }>
   }
@@ -68,12 +71,16 @@ export default function ProductionDetail() {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin'] })
 
   const setStage = useMutation({
-    mutationFn: (stage: Stage) => api.patch('/admin/production/' + id + '/stage', { stage }),
+    mutationFn: (stage: Stage) => api.patch('/admin/production/' + id + '/stage', { stage, from: query.data!.job.stage }),
     onSuccess: () => {
       void invalidate()
       toast.success(isHy ? 'Փուլը թարմացվեց' : 'Stage updated')
     },
-    onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not update the stage.'),
+    onError: (error) => {
+      const moved = error instanceof ApiError && error.status === 409
+      if (moved) void invalidate()
+      toast.error(moved ? (isHy ? 'Փուլն արդեն փոխվել է ուրիշ տեղից։ Նայիր նորից։' : 'The stage was changed elsewhere meanwhile. Look at it again.') : adminError(error, isHy))
+    },
   })
 
   const addNote = useMutation({
@@ -94,6 +101,8 @@ export default function ProductionDetail() {
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
 
   const { job, design, exports } = query.data!
+  const garment = (isHy && job.garment.productNameHy) || job.garment.productName
+  const colour = (isHy && job.garment.colorHy) || job.garment.color
 
   const download = async (exportJob: ExportJobView) => {
     try {
@@ -119,6 +128,11 @@ export default function ProductionDetail() {
             {job.orderNumber}
           </Link>
         </div>
+        {job.cancelled && (
+          <p className="notice notice--warn mx-4 mt-4" role="status" data-testid="job-cancelled">
+            <IconAlert size={14} /> {isHy ? 'Պատվերը չեղարկված է։ Չտպել։' : 'This order is cancelled. Do not print.'}
+          </p>
+        )}
         <div className="chart-card__body flex flex-wrap gap-2">
           {STAGES.map((stage) => (
             <button
@@ -126,8 +140,16 @@ export default function ProductionDetail() {
               type="button"
               className="chip"
               aria-pressed={job.stage === stage}
-              onClick={() => setStage.mutate(stage)}
-              disabled={setStage.isPending}
+              onClick={async () => {
+                if (stage === job.stage) return
+                if (stage === 'SHIPPED' && !(await confirmDialog({
+                  title: isHy ? 'Ուղարկվա՞ծ է' : 'Has it been sent?',
+                  message: isHy ? 'Սա միայն արտադրության նշումն է։ Հաճախորդը կտեսնի «Ուղարկված», երբ նույնը նշես պատվերի էջում։' : 'This marks the production job only. The customer sees “Shipped” once you mark it on the order’s page too.',
+                  confirmLabel: isHy ? 'Այո, ուղարկված է' : 'Yes, it has',
+                }))) return
+                setStage.mutate(stage)
+              }}
+              disabled={setStage.isPending || job.cancelled}
             >
               {stageLabel(stage, isHy)}
             </button>
@@ -144,36 +166,27 @@ export default function ProductionDetail() {
           <div className="chart-card__body grid gap-3">
             <p className="flex items-center gap-2 text-step--1">
               <span className="swatch pointer-events-none" style={{ background: job.garment.colorHex }} aria-hidden="true" />
-              <strong>{job.garment.productName}</strong>
+              <strong>{garment}</strong>
             </p>
             <dl className="row-card__meta">
               <div>
                 <dt>{isHy ? 'Գույն' : 'Color'}</dt>
-                <dd>{job.garment.color}</dd>
+                <dd>{colour}</dd>
               </div>
               <div>
                 <dt>{isHy ? 'Չափս' : 'Size'}</dt>
                 <dd>{job.garment.size}</dd>
               </div>
               <div>
-                <dt>SKU</dt>
+                <dt>{isHy ? 'Ապրանքի կոդ' : 'SKU'}</dt>
                 <dd>{job.garment.sku}</dd>
               </div>
             </dl>
 
-            {job.sides.map((side) => (
-              <p key={side.side} className="notice notice--info">
-                <strong>{sideLabel(side.side, isHy)}</strong>
-                <span className="slash">·</span>
-                {Math.round(side.widthMm)} × {Math.round(side.heightMm)} mm @ {side.dpi} DPI
-                <span className="slash">·</span>
-                {side.filesReady ? (
-                  <span className="text-ok">{isHy ? 'Ֆայլերը պատրաստ են' : 'Files ready'}</span>
-                ) : (
-                  <span className="text-warn">{isHy ? 'Սպասում է' : 'Pending'}</span>
-                )}
-              </p>
-            ))}
+            <p className="meta">
+              {isHy ? 'Տպվում է՝ ' : 'Printed: '}
+              {job.sides.map((side) => sideLabel(side.side, isHy)).join(', ')}
+            </p>
           </div>
         </div>
 
@@ -202,22 +215,6 @@ export default function ProductionDetail() {
                     <dt>{isHy ? 'Անվանում' : 'Name'}</dt>
                     <dd>{design.name}</dd>
                   </div>
-                  <div>
-                    <dt>DPI</dt>
-                    <dd>{design.dpi}</dd>
-                  </div>
-                  <div>
-                    <dt>{isHy ? 'Դիմաց' : 'Front'}</dt>
-                    <dd>
-                      {design.front.width}×{design.front.height} px
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>{isHy ? 'Հետև' : 'Back'}</dt>
-                    <dd>
-                      {design.back.width}×{design.back.height} px
-                    </dd>
-                  </div>
                 </dl>
                 {design.fonts.length > 0 && (
                   <p className="meta">
@@ -242,7 +239,7 @@ export default function ProductionDetail() {
           <div className="chart-card__body">
             <PrintSheet
               itemId={job.itemId}
-              title={job.orderNumber + ' · ' + job.garment.productName + ' · ' + job.garment.color + ' · ' + job.garment.size + ' · × ' + job.quantity}
+              title={job.orderNumber + ' · ' + garment + ' · ' + colour + ' · ' + job.garment.size + ' · × ' + job.quantity}
             />
           </div>
         </section>

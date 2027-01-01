@@ -1,6 +1,10 @@
 import { BRAND } from '../lib/brand'
 import { Fragment } from 'react'
 import { useParams } from 'react-router-dom'
+import { useQuery } from '@tanstack/react-query'
+import { api } from '../lib/api'
+import type { DeliveryOption } from '../lib/types'
+import { DeliveryPrices } from '../components/product/DeliveryPrices'
 import { useI18n } from '../lib/i18n'
 import { useContent } from '../lib/content'
 import { LoadingState, Seo } from '../components/ui/Feedback'
@@ -26,6 +30,19 @@ function renderBody(source: string) {
   })
 }
 
+/** Straight from the shop's settings, so this page can never quote an old price. */
+function Delivery() {
+  const { isHy } = useI18n()
+  const delivery = useQuery({ queryKey: ['delivery-options'], queryFn: () => api.get<{ methods: DeliveryOption[] }>('/settings/delivery') })
+  if (!delivery.data?.methods.length) return null
+  return (
+    <>
+      <h2>{isHy ? 'Առաքման գինը' : 'What delivery costs'}</h2>
+      <DeliveryPrices methods={delivery.data.methods} />
+    </>
+  )
+}
+
 export default function ContentPage() {
   const { slug } = useParams()
   const { isHy } = useI18n()
@@ -38,6 +55,7 @@ export default function ContentPage() {
       <Seo title={tx(page.title) + ' — ' + BRAND} description={tx(page.title)} path={'/p/' + page.slug} />
       <h1 lang={isHy ? 'hy' : 'en'}>{tx(page.title)}</h1>
       {renderBody(isHy ? page.body.hy || page.body.en : page.body.en || page.body.hy)}
+      {page.slug === 'how-to-order' && <Delivery />}
     </article>
   )
 }

@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { adminError } from '../../lib/adminError'
+import { confirmDialog } from '../../store/confirm'
 import { toast } from '../../store/toast'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
 import ImageField from '../../components/admin/ImageField'
@@ -38,6 +39,9 @@ export interface SiteContent {
 export interface CollectionItem { product: string; color: string; template: string; side: 'FRONT' | 'BACK' }
 export interface Collection { id: string; title: L; text: L; show: boolean; items: CollectionItem[] }
 
+/** Typed but not saved. Kept while the owner looks at another section, so a press in the menu does not cost it. */
+let unsaved: SiteContent | null = null
+
 export default function Content() {
   const { isHy } = useI18n()
   const queryClient = useQueryClient()
@@ -48,9 +52,21 @@ export default function Content() {
     queryFn: () => api.get<{ content: SiteContent }>('/admin/content'),
   })
   const [c, setC] = useState<SiteContent | null>(null)
+  const saved = query.data?.content
   useEffect(() => {
-    if (query.data) setC(query.data.content)
-  }, [query.data])
+    if (!saved) return
+    if (unsaved) toast.info(isHy ? 'Չպահպանված փոփոխություններդ այստեղ են' : 'Your unsaved changes are still here')
+    setC(unsaved ?? saved)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved])
+  const changed = Boolean(c && saved && c !== saved && JSON.stringify(c) !== JSON.stringify(saved))
+  useEffect(() => {
+    if (c) unsaved = changed ? c : null
+    if (!changed) return
+    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
+    window.addEventListener('beforeunload', ask)
+    return () => window.removeEventListener('beforeunload', ask)
+  }, [c, changed])
 
   const save = useMutation({
     mutationFn: () => api.put<{ content: SiteContent }>('/admin/content', {
@@ -61,7 +77,10 @@ export default function Content() {
         collections: c?.collections.map((g) => ({ ...g, items: g.items.filter((i) => i.product) })),
         menu: c?.menu.filter((m) => m.label.hy.trim() || m.label.en.trim()),
       }),
-    onSuccess: () => {
+    onSuccess: (result) => {
+      unsaved = null
+      setC(result.content)
+      queryClient.setQueryData(['admin', 'content'], (before: object | undefined) => ({ ...before, content: result.content }))
       void queryClient.invalidateQueries({ queryKey: ['admin', 'content'] })
       void queryClient.invalidateQueries({ queryKey: ['content'] })
       toast.success(isHy ? 'Պահպանված է' : 'Saved')
@@ -79,6 +98,27 @@ export default function Content() {
     <>
       <div className="save-bar">
         <p className="meta">{T('Խանութի էջերի տեքստերն ու նկարները։ Կայքում երևում են, երբ սեղմես «Պահպանել ամեն ինչ»։', 'Storefront text and imagery. They appear on the site as soon as you save.')}</p>
+        {changed && (
+          <>
+            <strong data-testid="content-unsaved">{T('Կան չպահպանված փոփոխություններ', 'There are unsaved changes')}</strong>
+            <button
+              type="button"
+              className="btn btn--sm"
+              data-testid="content-discard"
+              onClick={async () => {
+                const sure = await confirmDialog({
+                  title: T('Հետ վերցնե՞լ չպահպանված փոփոխությունները', 'Undo the unsaved changes?'),
+                  message: T('Կմնա այն, ինչ հիմա կայքում է։', 'What is on the site now will stay.'),
+                  confirmLabel: T('Հետ վերցնել', 'Undo'),
+                  danger: true,
+                })
+                if (sure) setC(saved!)
+              }}
+            >
+              {T('Հետ վերցնել', 'Undo all')}
+            </button>
+          </>
+        )}
         <button type="button" className="btn btn--primary" onClick={() => save.mutate()} disabled={save.isPending} data-testid="content-save">
           {T('Պահպանել ամեն ինչ', 'Save all')}
         </button>
@@ -101,7 +141,7 @@ export default function Content() {
         <div className="chart-card__body grid gap-4">
           <LField label={T('Վերնագիր', 'Title')} value={c.heroIntro.title} onChange={(v) => upd('heroIntro', { ...c.heroIntro, title: v })} />
           <LField label={T('Նկարագրություն', 'Subtitle')} rows={2} value={c.heroIntro.subtitle} onChange={(v) => upd('heroIntro', { ...c.heroIntro, subtitle: v })} />
-          <Text label={T('Կոճակի հղում', 'Button link')} value={c.heroIntro.ctaLink} onChange={(v) => upd('heroIntro', { ...c.heroIntro, ctaLink: v })} />
+          <Text label={T('«Շարունակել ստուդիայում» կոճակի հղում', 'Button link')} value={c.heroIntro.ctaLink} onChange={(v) => upd('heroIntro', { ...c.heroIntro, ctaLink: v })} />
         </div>
       </section>
 
@@ -177,7 +217,7 @@ export default function Content() {
             <Text label={T('Հեռախոս', 'Phone')} value={c.contact.phone} onChange={(v) => upd('contact', { ...c.contact, phone: v })} />
             <Text label="Email" value={c.contact.email} onChange={(v) => upd('contact', { ...c.contact, email: v })} />
           </div>
-          <Text label="Instagram" value={c.contact.instagram} onChange={(v) => upd('contact', { ...c.contact, instagram: v })} />
+          <Text label="Instagram" value={c.contact.instagram} onChange={(v) => upd('contact', { ...c.contact, instagram: v })} onDone={(v) => /^@?[\w.]+$/.test(v.trim()) && upd('contact', { ...c.contact, instagram: 'https://www.instagram.com/' + v.trim().replace(/^@/, '') })} />
           <LField label={T('Հասցե', 'Address')} value={c.contact.address} onChange={(v) => upd('contact', { ...c.contact, address: v })} />
           <LField label={T('Աշխատանքային ժամեր', 'Hours')} value={c.contact.hours} onChange={(v) => upd('contact', { ...c.contact, hours: v })} />
         </div>
@@ -192,7 +232,7 @@ export default function Content() {
           {c.pages.map((p, i) => (
             <Row first={i === 0} last={i === c.pages.length - 1} key={i} name={'page-' + i} onRemove={() => upd('pages', c.pages.filter((_, j) => j !== i))} onUp={() => upd('pages', move(c.pages, i, Math.max(0, i - 1)))} onDown={() => upd('pages', move(c.pages, i, Math.min(c.pages.length - 1, i + 1)))}>
               <div className="field-grid field-grid--2">
-                <Text label={T('Հասցե (slug) → /p/…', 'Slug → /p/…')} value={p.slug} onChange={(v) => upd('pages', c.pages.map((x, j) => (j === i ? { ...x, slug: v.toLowerCase().replace(/[^a-z0-9-]/g, '-') } : x)))} />
+                <Text label={T('Էջի հասցեն՝ անգլերեն տառերով → /p/…', 'Slug → /p/…')} value={p.slug} onChange={(v) => upd('pages', c.pages.map((x, j) => (j === i ? { ...x, slug: v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-/, '') } : x)))} />
                 <label className="check" style={{ alignSelf: 'end' }}>
                   <input type="checkbox" checked={p.published} onChange={(e) => upd('pages', c.pages.map((x, j) => (j === i ? { ...x, published: e.target.checked } : x)))} />
                   <span>{T('Հրապարակված', 'Published')}</span>

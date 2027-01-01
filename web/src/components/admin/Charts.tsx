@@ -41,6 +41,8 @@ function smoothPath(points: Array<{ x: number; y: number }>): string {
 
 function niceMax(value: number): number {
   if (value <= 0) return 10
+  // Four equal steps of whole numbers: otherwise 9 orders gave an axis of 9, 7, 5, 2.
+  if (value > 4 && value <= 40) return Math.ceil(value / 4) * 4
   const magnitude = 10 ** Math.floor(Math.log10(value))
   return Math.ceil(value / magnitude) * magnitude
 }
@@ -182,7 +184,7 @@ export function BarChart({
   label: string
   formatValue?: (value: number) => string
 }) {
-  const width = 460
+  const [box, width] = useWidth(460)
   const padding = { top: 12, right: 8, bottom: 26, left: 44 }
   const plotWidth = width - padding.left - padding.right
   const plotHeight = height - padding.top - padding.bottom
@@ -195,6 +197,7 @@ export function BarChart({
   const ticks = axisTicks(max)
 
   return (
+    <div ref={box} className="chart-box">
     <svg className="chart" viewBox={'0 0 ' + width + ' ' + height} role="img" aria-label={label}>
       {ticks.map((tick) => {
         const y = padding.top + plotHeight - tick * plotHeight
@@ -224,12 +227,15 @@ export function BarChart({
                 {d.label}: {formatValue(d.value)}
               </title>
             </rect>
-            <text className="chart__axis" x={x + barWidth / 2} y={height - 8} textAnchor="middle">
-              {d.label}
-            </text>
+            {(data.length - 1 - i) % Math.ceil((data.length * 40) / plotWidth) === 0 && (
+              <text className="chart__axis" x={x + barWidth / 2} y={height - 8} textAnchor="middle">
+                {d.label}
+              </text>
+            )}
           </g>
         )
       })}
     </svg>
+    </div>
   )
 }

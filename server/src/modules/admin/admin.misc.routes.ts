@@ -9,6 +9,7 @@ import { ADMIN_PERMISSIONS, ALL_PERMISSIONS, AdminUser, MANAGER_PERMISSIONS } fr
 import { Design } from '../../models/Design.js'
 import { DesignAsset } from '../../models/DesignAsset.js'
 import { Order } from '../../models/Order.js'
+import { OrderItem } from '../../models/OrderItem.js'
 import { Product } from '../../models/Product.js'
 import { Setting, SETTING_KEYS } from '../../models/Setting.js'
 import { User, hashPassword } from '../../models/User.js'
@@ -18,7 +19,7 @@ import { freezeDesign } from '../orders/snapshot.service.js'
 import { passwordSchema } from '../auth/auth.schema.js'
 import { getSetting, invalidateSettingsCache, setSetting } from '../settings/settings.service.js'
 import { storage } from '../../lib/storage/index.js'
-import { containsRegex } from '../../lib/regex.js'
+import { containsRegex, phoneRegex } from '../../lib/regex.js'
 
 export const adminMiscRouter = Router()
 
@@ -34,7 +35,13 @@ adminMiscRouter.get(
     const filter: Record<string, unknown> = { role: 'CUSTOMER' }
     if (q.search) {
       const rx = containsRegex(q.search)
-      filter.$or = [{ email: rx }, { firstName: rx }, { lastName: rx }, { phone: rx }]
+      const phone = phoneRegex(q.search)
+      filter.$or = [{ email: rx }, { firstName: rx }, { lastName: rx }, { phone: rx }, ...(phone ? [{ phone }] : [])]
+      // "Ani Petrosyan": every word is somewhere in the name.
+      const words = q.search.split(/\s+/)
+      if (words.length > 1) {
+        ;(filter.$or as object[]).push({ $and: words.map((word) => ({ $or: [{ firstName: containsRegex(word) }, { lastName: containsRegex(word) }] })) })
+      }
     }
 
     const [rows, total] = await Promise.all([
@@ -72,14 +79,27 @@ adminMiscRouter.get(
 adminMiscRouter.get(
   '/designs',
   requirePermission('designs:read'),
-  validateQuery(z.object({ page: z.coerce.number().int().min(1).default(1) })),
+  validateQuery(z.object({ search: z.string().trim().max(120).optional(), page: z.coerce.number().int().min(1).default(1) })),
   ah(async (req, res) => {
-    const { page } = query<{ page: number }>(req)
+    const { page, search } = query<{ page: number; search?: string }>(req)
     const limit = 24
+    const filter: Record<string, unknown> = {}
+    if (search) {
+      const rx = containsRegex(search)
+      const phone = phoneRegex(search)
+      const words = search.split(/\s+/).map((word) => containsRegex(word))
+      const person = (first: string, last: string) => ({ $and: words.map((word) => ({ $or: [{ [first]: word }, { [last]: word }] })) })
+      const [people, orders] = await Promise.all([
+        User.find({ $or: [{ email: rx }, person('firstName', 'lastName'), ...(phone ? [{ phone }] : [])] }).select('_id').limit(200).lean(),
+        Order.find({ $or: [{ orderNumber: rx }, person('customer.firstName', 'customer.lastName'), ...(phone ? [{ 'customer.phone': phone }] : [])] }).select('_id').limit(200).lean(),
+      ])
+      const bought = await OrderItem.distinct('designSnapshot.sourceDesignId', { orderId: { $in: orders.map((o) => o._id) } })
+      filter.$or = [{ name: rx }, { userId: { $in: people.map((p) => p._id) } }, { _id: { $in: bought } }]
+    }
 
     const [rows, total] = await Promise.all([
-      Design.find().sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
-      Design.countDocuments(),
+      Design.find(filter).sort({ updatedAt: -1 }).skip((page - 1) * limit).limit(limit).lean(),
+      Design.countDocuments(filter),
     ])
 
     const [users, products] = await Promise.all([

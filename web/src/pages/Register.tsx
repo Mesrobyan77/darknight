@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { ApiError } from '../lib/api'
@@ -13,6 +13,7 @@ export default function Register() {
   const queryClient = useQueryClient()
   const { t, locale, isHy } = useI18n()
   const register = useAuthStore((s) => s.register)
+  const user = useAuthStore((s) => s.user)
 
   const [form, setForm] = useState({ firstName: '', lastName: '', email: '', phone: '', password: '' })
   const [error, setError] = useState<string | null>(null)
@@ -45,6 +46,8 @@ export default function Register() {
       setBusy(false)
     }
   }
+
+  if (user && !busy) return <Navigate to="/account" replace />
 
   return (
     <div className="shell">

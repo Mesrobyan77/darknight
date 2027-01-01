@@ -1,14 +1,15 @@
 import { BRAND } from '../lib/brand'
 import { useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { gone, ApiError, api } from '../lib/api'
-import { DeliveryPrices } from '../components/customizer/ReviewDialog'
+import { DeliveryPrices } from '../components/product/DeliveryPrices'
 import { badgeLabel, careLabel } from '../lib/badges'
 import { useContent } from '../lib/content'
 import { useI18n } from '../lib/i18n'
 import { flyToBag } from '../lib/motion'
+import { quantityDiscount } from '../lib/discount'
 import { formatPrice, priceParts } from '../lib/format'
 import { toast } from '../store/toast'
 import type { Product, DeliveryOption, QuantityTier } from '../lib/types'
@@ -54,13 +55,14 @@ export default function ProductDetail() {
   // The price with a print on it, from the same engine that charges for it.
   const printVariant = size ?? color?.sizes.find((s) => s.inStock) ?? color?.sizes[0]
   const printQuote = useQuery({
-    queryKey: ['quote', product?.id, printVariant?.variantId, 'one-side'],
+    queryKey: ['quote', product?.id, printVariant?.variantId, 'one-side', quantity],
+    placeholderData: keepPreviousData,
     enabled: Boolean(product?.customization.enabled && printVariant),
     queryFn: () =>
       api.post<{ quote: { lineTotal: number; unitGarmentPrice: number; unitPrintPrice: number } }>('/cart/quote', {
         productId: product!.id,
         variantId: printVariant!.variantId,
-        quantity: 1,
+        quantity,
         printConfiguration: { front: true, back: false },
         premiumPrint: false,
       }),
@@ -72,6 +74,8 @@ export default function ProductDetail() {
   const { content, tx } = useContent()
   const washing = content?.pages.find((p) => p.slug === 'washing')
   const printed = printQuote.data?.quote
+  // The shop's discount for many pieces, as the bag will take it.
+  const off = quantityDiscount(delivery.data?.quantityTiers, quantity, printed?.lineTotal ?? 0)
   const backPrint = product?.customization.pricingRules?.backPrint ?? 0
 
   const addToCart = useMutation({
@@ -218,13 +222,17 @@ export default function ProductDetail() {
           {printed && (
             <div className="pdp__printed" data-testid="printed-price">
               <p className="pdp__printed-total">
-                <span>{isHy ? 'Քո նկարով կամ տեքստով' : 'With your print'}</span>
-                <strong>{formatPrice(printed.lineTotal, locale)}</strong>
+                <span>
+                  {isHy ? 'Քո նկարով կամ տեքստով' : 'With your print'}
+                  {quantity > 1 && ' × ' + quantity}
+                </span>
+                <strong>{formatPrice(printed.lineTotal - off.discount, locale)}</strong>
               </p>
               <p className="field__hint">
                 {isHy ? 'հագուստ ' : 'garment '}
                 {formatPrice(printed.unitGarmentPrice, locale)} + {isHy ? 'տպագրություն ' : 'print '}
                 {formatPrice(printed.unitPrintPrice, locale)}
+                {off.discount > 0 && (isHy ? ' · զեղչ −' : ' · discount −') + off.percent + '%'}
               </p>
               {backPrint > 0 && product.customization.sides.includes('BACK') && (
                 <p className="field__hint" data-testid="back-price">
@@ -232,7 +240,7 @@ export default function ProductDetail() {
                   {formatPrice(backPrint, locale)}
                 </p>
               )}
-              <DeliveryPrices methods={delivery.data?.methods} total={printed.lineTotal} />
+              <DeliveryPrices methods={delivery.data?.methods} total={printed.lineTotal - off.discount} merchandise={printed.lineTotal} />
             </div>
           )}
 
@@ -348,16 +356,18 @@ export default function ProductDetail() {
               type="button"
               className="btn btn--primary btn--lg"
               disabled={!canAddToCart || addToCart.isPending}
-              onClick={() => addToCart.mutate(undefined, { onSuccess: () => navigate('/cart') })}
+              onClick={() => addToCart.mutate(undefined, { onSuccess: () => navigate('/checkout') })}
             >
               {t('product.buyNow')}
             </button>
           </div>
 
           <div>
-            <Accordion title={isHy ? 'Նկարագրություն' : 'Description'} open>
-              {pick(product, 'description')}
-            </Accordion>
+            {pick(product, 'description') && (
+              <Accordion title={isHy ? 'Նկարագրություն' : 'Description'} open>
+                {pick(product, 'description')}
+              </Accordion>
+            )}
             {(product.materials || product.materialsHy) && (
               <Accordion title={t('product.materials')}>{pick(product, 'materials')}</Accordion>
             )}

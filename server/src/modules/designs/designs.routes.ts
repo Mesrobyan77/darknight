@@ -216,7 +216,8 @@ designsRouter.post(
       userId: req.auth!.id,
       productId: source.productId,
       variantId: source.variantId,
-      name: (source.name + ' (copy)').slice(0, 120),
+      // A number, because a word would have to be in the customer's language.
+      name: source.name.replace(/ \((\d+)\)$/, '').slice(0, 112) + ' (' + (Number(/ \((\d+)\)$/.exec(source.name)?.[1] ?? 1) + 1) + ')',
       status: 'SAVED',
       canvas: source.canvas,
       printConfiguration: source.printConfiguration,

@@ -12,7 +12,7 @@ import { OrderStatusHistory } from '../../models/OrderStatusHistory.js'
 import { Payment } from '../../models/Payment.js'
 import { checkoutSchema } from './orders.schema.js'
 import { createOrder, serializeOrder } from './orders.service.js'
-import { TRACKING_STEPS, transitionOrder } from './orderStatus.service.js'
+import { trackingSteps, transitionOrder } from './orderStatus.service.js'
 
 export const ordersRouter = Router()
 
@@ -129,7 +129,8 @@ trackRouter.get(
     ])
 
     const reached = new Set(history.map((h) => h.newStatus))
-    const currentIndex = TRACKING_STEPS.findIndex((s) => s.status === order.status)
+    const steps = trackingSteps(order.delivery.method)
+    const currentIndex = steps.findIndex((s) => s.status === order.status)
 
     res.json({
       order: {
@@ -142,7 +143,7 @@ trackRouter.get(
         delivery: { method: order.delivery.method, city: order.delivery.city },
         customerFirstName: order.customer.firstName,
       },
-      steps: TRACKING_STEPS.map((step, index) => ({
+      steps: steps.map((step, index) => ({
         ...step,
         reached: reached.has(step.status) || (currentIndex >= 0 && index <= currentIndex),
         current: step.status === order.status,

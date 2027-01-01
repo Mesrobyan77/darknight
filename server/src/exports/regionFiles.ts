@@ -33,11 +33,12 @@ export function possiblePpi(plan: Pick<RegionPlan, 'widthMm' | 'heightMm'>, want
  */
 export async function writeRegion(plan: RegionPlan, format: RegionFormat, file: string, options: { ppi: number; mirrored?: boolean }): Promise<RegionFile> {
   const pictures = new Map<string, { mime: string; buffer: Buffer }>()
+  const frame = { ...plan.frame, title: plan.name, mirrored: options.mirrored }
   const drawn = await reconstructSide(plan.snapshot, plan.side, {
     textMode: 'VECTOR_OUTLINES',
     embedAssets: true,
     ...(format === 'SVG' ? {} : { pictures }),
-    frame: { ...plan.frame, title: plan.name, mirrored: options.mirrored },
+    frame,
   })
   const ppi = format === 'PNG' || format === 'TIFF' ? possiblePpi(plan, options.ppi) : options.ppi
   const [widthPx, heightPx] = [pixels(plan.widthMm, ppi), pixels(plan.heightMm, ppi)]
@@ -47,7 +48,8 @@ export async function writeRegion(plan: RegionPlan, format: RegionFormat, file: 
     await writeFile(
       file,
       await drawPdf({
-        svg: drawn.svg,
+        drawn,
+        frame,
         pictures,
         widthMm: plan.widthMm,
         heightMm: plan.heightMm,

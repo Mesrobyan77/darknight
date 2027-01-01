@@ -140,7 +140,7 @@ export default function Home() {
             <h2 id="occasions-title" className="sf-h2">{loud(title)}</h2>
             {text && <p className="sf-lead">{text}</p>}
             <div className="occasions">
-              {content.occasions.map((o, i) => (
+              {content.occasions.filter((o) => o.image).map((o, i) => (
                 <Link key={i} to={o.link.startsWith('/studio?') ? withQuery(studio, o.link.slice(8)) : o.link || studio} className="occasion" data-testid="occasion">
                   <img src={o.image} alt="" loading="lazy" />
                   <span>{tx(o.title)}</span>
@@ -201,7 +201,7 @@ export default function Home() {
           {text && <p className="sf-lead">{text}</p>}
           {content.tiles.length > 0 && (
             <nav className="kinds" aria-label={isHy ? 'Տեսակներ' : 'Kinds'}>
-              {content.tiles.filter((tile) => !empty(tile.link)).map((tile, i) => (
+              {content.tiles.filter((tile) => tile.image && !empty(tile.link)).map((tile, i) => (
                 <Link key={i} to={tile.link || '/shop'} className="kind">
                   <img src={tile.image} alt="" loading="lazy" />
                   <span>{tx(tile.title)}</span>
@@ -210,7 +210,7 @@ export default function Home() {
             </nav>
           )}
           <div className="looks">
-            {content.hero.filter((card) => !empty(card.ctaLink)).map((card, i) => (
+            {content.hero.filter((card) => card.image && !empty(card.ctaLink)).map((card, i) => (
               <Link key={i} to={card.ctaLink || '/shop'} className="look" data-testid="hero-card">
                 <span className="look__photo"><img src={card.image} alt="" loading="lazy" /></span>
                 <strong>{tx(card.title)}</strong>

@@ -1,6 +1,10 @@
 import { useEffect } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
+import { useQuery } from '@tanstack/react-query'
+
+import { api } from '../lib/api'
+import { formatPrice } from '../lib/format'
 
 import { useI18n } from '../lib/i18n'
 import { rememberOrder } from '../lib/myOrders'
@@ -19,6 +23,12 @@ export default function OrderComplete() {
   useEffect(() => {
     if (orderNumber && token) rememberOrder({ number: orderNumber, token })
   }, [orderNumber, token])
+
+  const order = useQuery({
+    queryKey: ['track', token],
+    queryFn: () => api.get<{ order: { itemCount: number; total: number } }>('/track/' + token),
+    enabled: Boolean(token),
+  }).data?.order
 
   const link = token ? window.location.origin + '/track/' + token : ''
   const copy = () =>
@@ -52,12 +62,19 @@ export default function OrderComplete() {
           <div>
             <p className="eyebrow mb-2">{t('order.number')}</p>
             <p className="confirm__number">{orderNumber}</p>
+            {order && (
+              <p className="meta mt-2" data-testid="confirm-sum">
+                {order.itemCount} {isHy ? 'ապրանք' : order.itemCount === 1 ? 'item' : 'items'}
+                <span className="slash">·</span>
+                {formatPrice(order.total, locale)}
+              </p>
+            )}
           </div>
         )}
 
         <p className="lede mx-auto text-center">
           {isHy
-            ? 'Կապ կհաստատենք հեռախոսով՝ հաստատելու համար։ Տպագրությունը սկսվում է հաստատումից հետո։'
+            ? 'Կզանգենք՝ պատվերը հաստատելու համար։ Տպագրությունը սկսվում է հաստատումից հետո։'
             : 'We will call to confirm. Printing starts once the order is confirmed.'}
         </p>
 

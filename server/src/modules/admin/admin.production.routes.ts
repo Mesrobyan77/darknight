@@ -3,15 +3,17 @@ import { z } from 'zod'
 import { Types } from 'mongoose'
 import { inTurn } from '../../lib/inTurn.js'
 import { ah } from '../../lib/asyncHandler.js'
-import { badRequest, notFound } from '../../lib/errors.js'
+import { badRequest, conflict, notFound } from '../../lib/errors.js'
 import { requirePermission } from '../../middleware/auth.js'
 import { query, validateBody, validateQuery } from '../../middleware/validate.js'
 import { ExportJob } from '../../models/ExportJob.js'
+import { Order } from '../../models/Order.js'
 import { OrderItem } from '../../models/OrderItem.js'
 import { Product } from '../../models/Product.js'
 import { ProductVariant } from '../../models/ProductVariant.js'
 import { filesOf } from '../../exports/preflight.js'
 import { sheetSide } from '../../exports/printSheet.js'
+import { containsRegex } from '../../lib/regex.js'
 import { printAreaFor } from '../designs/designs.service.js'
 import { ProductionJob } from '../../models/ProductionJob.js'
 import { exportEngine } from '../../exports/ExportEngine.js'
@@ -24,9 +26,13 @@ export const adminProductionRouter = Router()
 
 const listSchema = z.object({
   stage: z.enum(PRODUCTION_STAGES).optional(),
+  search: z.string().trim().max(100).optional(),
   page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(25),
+  limit: z.coerce.number().int().min(1).max(300).default(25),
 })
+
+/** Of those already sent the board shows the last ones only. */
+const SENT_SHOWN = 20
 
 /** The shop-floor board, grouped by stage. */
 adminProductionRouter.get(
@@ -35,16 +41,24 @@ adminProductionRouter.get(
   validateQuery(listSchema),
   ah(async (req, res) => {
     const q = query<z.infer<typeof listSchema>>(req)
-    const filter = q.stage ? { stage: q.stage } : {}
+    // A cancelled order keeps its place for the record, but nobody must print it.
+    const going = { orderId: { $nin: await Order.distinct('_id', { status: 'CANCELLED' }) } }
+    const named = q.search ? { orderNumber: containsRegex(q.search) } : {}
+    // What is still to be made comes first, or a year of sent orders would push the new ones off the board.
+    const filter = { ...going, ...named, stage: q.stage ?? { $ne: 'SHIPPED' as const } }
 
-    const [jobs, counts] = await Promise.all([
+    const [open, sent, counts] = await Promise.all([
       ProductionJob.find(filter)
         .sort({ priority: -1, createdAt: 1 })
         .skip((q.page - 1) * q.limit)
         .limit(q.limit)
         .lean(),
-      ProductionJob.aggregate([{ $group: { _id: '$stage', count: { $sum: 1 } } }]),
+      q.stage ? [] : ProductionJob.find({ ...going, ...named, stage: 'SHIPPED' }).sort({ updatedAt: -1 }).limit(SENT_SHOWN).lean(),
+      ProductionJob.aggregate([{ $match: { ...going, ...named } }, { $group: { _id: '$stage', count: { $sum: 1 } } }]),
     ])
+
+    const jobs = [...open, ...sent]
+    const lines = new Map((await OrderItem.find({ _id: { $in: jobs.map((j) => j.orderItemId) } }).select('snapshot.productNameHy snapshot.colorHy').lean()).map((i) => [String(i._id), i.snapshot]))
 
     const exportJobs = await ExportJob.find({ orderItemId: { $in: jobs.map((j) => j.orderItemId) } })
       .select('orderItemId side requestedFormat status')
@@ -66,7 +80,7 @@ adminProductionRouter.get(
           orderNumber: j.orderNumber,
           stage: j.stage,
           quantity: j.quantity,
-          garment: j.garment,
+          garment: { ...j.garment, productNameHy: lines.get(String(j.orderItemId))?.productNameHy, colorHy: lines.get(String(j.orderItemId))?.colorHy },
           sides: j.sides,
           filesTotal: files.length,
           filesReady: files.filter((f) => f.status === 'COMPLETED').length,
@@ -130,7 +144,8 @@ adminProductionRouter.get(
     const job = await ProductionJob.findById(req.params.id).lean()
     if (!job) throw notFound('Production job not found.')
 
-    const [item, exports] = await Promise.all([
+    const [order, item, exports] = await Promise.all([
+      Order.findById(job.orderId).select('status').lean(),
       OrderItem.findById(job.orderItemId).lean(),
       ExportJob.find({ orderItemId: job.orderItemId }).sort({ side: 1, requestedFormat: 1 }).lean(),
     ])
@@ -143,7 +158,8 @@ adminProductionRouter.get(
         itemId: String(job.orderItemId),
         stage: job.stage,
         quantity: job.quantity,
-        garment: job.garment,
+        cancelled: order?.status === 'CANCELLED',
+        garment: { ...job.garment, productNameHy: item?.snapshot.productNameHy, colorHy: item?.snapshot.colorHy },
         sides: job.sides,
         notes: job.notes,
         startedAt: job.startedAt,
@@ -169,10 +185,14 @@ adminProductionRouter.get(
 adminProductionRouter.patch(
   '/:id/stage',
   requirePermission('production:write'),
-  validateBody(z.object({ stage: z.enum(PRODUCTION_STAGES) })),
+  validateBody(z.object({ stage: z.enum(PRODUCTION_STAGES), from: z.enum(PRODUCTION_STAGES).optional() })),
   ah(async (req, res) => {
-    const job = await ProductionJob.findByIdAndUpdate(
-      req.params.id,
+    const current = Types.ObjectId.isValid(req.params.id) && (await ProductionJob.findById(req.params.id).select('orderId').lean())
+    if (!current) throw notFound('Production job not found.')
+    if (await Order.exists({ _id: current.orderId, status: 'CANCELLED' })) throw badRequest('This order is cancelled.')
+    // `from` is the stage the person was looking at: a page left open must not undo what was done since.
+    const job = await ProductionJob.findOneAndUpdate(
+      { _id: req.params.id, ...(req.body.from ? { stage: req.body.from } : {}) },
       {
         $set: {
           stage: req.body.stage,
@@ -182,7 +202,7 @@ adminProductionRouter.patch(
       },
       { new: true },
     ).lean()
-    if (!job) throw notFound('Production job not found.')
+    if (!job) throw conflict('The stage was changed meanwhile. Look at it again.', { reason: 'STAGE_MOVED' })
     res.json({ ok: true, stage: job.stage })
   }),
 )

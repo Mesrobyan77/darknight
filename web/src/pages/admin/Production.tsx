@@ -1,11 +1,13 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
 import { stageLabel } from '../../lib/adminLabels'
 import { sideLabel } from '../../lib/exportFile'
 import { useI18n } from '../../lib/i18n'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
+import { SearchInput } from '../../components/admin/DataView'
 import { useAdminPage } from './AdminLayout'
 import { IconAlert, IconCheck } from '../../components/ui/Icons'
 
@@ -18,7 +20,7 @@ interface ProductionRow {
   orderNumber: string
   stage: Stage
   quantity: number
-  garment: { productName: string; color: string; colorHex: string; size: string; sku: string }
+  garment: { productName: string; productNameHy?: string; color: string; colorHex: string; size: string; sku: string }
   sides: Array<{ side: 'FRONT' | 'BACK'; widthMm: number; heightMm: number; dpi: number; filesReady: boolean }>
   filesTotal: number
   filesReady: number
@@ -35,12 +37,15 @@ export default function Production() {
 
   useAdminPage({ title: 'Production', titleHy: 'Արտադրություն', crumbs: ['Dashboard', 'Production'] }, [])
 
+  const [typed, setTyped] = useState('')
+  const [search, setSearch] = useState('')
   const query = useQuery({
-    queryKey: ['admin', 'production'],
+    queryKey: ['admin', 'production', { search }],
     queryFn: () =>
       api.get<{ items: ProductionRow[]; stageCounts: Record<Stage, number>; total: number }>(
-        '/admin/production?limit=100',
+        '/admin/production?limit=300' + (search ? '&search=' + encodeURIComponent(search) : ''),
       ),
+    placeholderData: keepPreviousData,
     // Files finish generating in the background while the board is open.
     refetchInterval: 8000,
   })
@@ -54,9 +59,22 @@ export default function Production() {
     <>
       <p className="meta">
         {isHy
-          ? 'Յուրաքանչյուր քարտ մեկ պատվերի տող է։ Նշանը ցույց է տալիս՝ քանի նկար կա և կարելի՞ է տպել։'
-          : 'Each card is one order line. The mark says how many prints there are and whether they can be printed.'}
+          ? 'Յուրաքանչյուր քարտ մեկ պատվերի տող է։ Նշանը ցույց է տալիս՝ քանի տպագրության ֆայլ կա և կարելի՞ է տպել։ «Ուղարկված» սյունակում վերջին 20-ն են։'
+          : 'Each card is one order line. The mark says how many print files there are and whether they can be printed. The last column keeps the 20 most recent.'}
       </p>
+
+      <div className="flex max-w-md">
+        <SearchInput
+          value={typed}
+          onChange={(value) => {
+            setTyped(value)
+            if (!value) setSearch('')
+          }}
+          onSearch={setSearch}
+          placeholder={isHy ? 'Պատվերի համար' : 'Order number'}
+        />
+      </div>
+      {search && items.length === 0 && <p className="meta">{isHy ? 'Այս համարով տպվող պատվեր չկա։' : 'Nothing to print under this number.'}</p>}
 
       <div className="board">
         {STAGES.map((stage) => {
@@ -90,18 +108,18 @@ export default function Production() {
                         />
                         {job.garment.size}
                         <span className="slash">·</span>
-                        <span className="truncate">{job.garment.productName}</span>
+                        <span className="truncate">{(isHy && job.garment.productNameHy) || job.garment.productName}</span>
                       </span>
 
                       {job.sides.map((side) => (
                         <span key={side.side} className="meta">
-                          {sideLabel(side.side, isHy)} {Math.round(side.widthMm)}×{Math.round(side.heightMm)}mm @ {side.dpi}
+                          {sideLabel(side.side, isHy)}
                         </span>
                       ))}
 
                       {job.printStatus && (
                         <span className={'badge w-fit badge--' + { GREEN: 'ok', YELLOW: 'warn', RED: 'danger' }[job.printStatus]}>
-                          {job.printFiles} {isHy ? 'նկար' : 'prints'} · {isHy ? { GREEN: 'պատրաստ է', YELLOW: 'ստուգել', RED: 'սխալ կա' }[job.printStatus] : { GREEN: 'ready', YELLOW: 'check', RED: 'errors' }[job.printStatus]}
+                          {job.printFiles} {isHy ? 'ֆայլ' : 'files'} · {isHy ? { GREEN: 'պատրաստ է', YELLOW: 'ստուգել', RED: 'սխալ կա' }[job.printStatus] : { GREEN: 'ready', YELLOW: 'check', RED: 'errors' }[job.printStatus]}
                         </span>
                       )}
 

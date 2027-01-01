@@ -112,6 +112,9 @@ export default function TryOn({ intro, studio, price }: { intro?: SiteContent['h
               }}
               data-testid="tryon-word"
             />
+            {(word ?? '').length >= MAX && (
+              <p className="tryon__label" role="status">{isHy ? 'Այստեղ ' + MAX + ' նիշ է տեղավորվում։ Ավելին գրիր ստուդիայում։' : MAX + ' letters fit here. Write more in the studio.'}</p>
+            )}
             <div className="tryon__arts" role="group" aria-label={isHy ? 'Նկար' : 'Drawing'}>
               {CHOICES.map((choice) => {
                 const drawing = ART.find((a) => a.id === choice.id)!

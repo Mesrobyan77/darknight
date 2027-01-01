@@ -42,7 +42,8 @@ async function patiently(ask: () => Promise<Response>): Promise<Response> {
 /** Saves a file the admin is allowed to read; throws when the server refuses. */
 export const saveExport = (path: string, base: string, side: string, format: string) => saveFile(path, fileName(base, side, format))
 
-export async function saveFile(path: string, name: string) {
+/** Without a name the file is called what the server calls it. */
+export async function saveFile(path: string, name?: string) {
   const ask = () => {
     const token = getAccessToken()
     return fetch('/api' + path, { credentials: 'include', headers: token ? { Authorization: 'Bearer ' + token } : {} })
@@ -54,7 +55,7 @@ export async function saveFile(path: string, name: string) {
     const body = (await response.json().catch(() => null)) as { error?: { message?: string } } | null
     throw new Error((body?.error?.message ?? 'The download failed.') + ' (' + response.status + ')')
   }
-  saveBlob(await response.blob(), name)
+  saveBlob(await response.blob(), name ?? /filename="([^"]+)"/.exec(response.headers.get('Content-Disposition') ?? '')?.[1] ?? 'print')
 }
 
 export function saveBlob(blob: Blob, name: string) {

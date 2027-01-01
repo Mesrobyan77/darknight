@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { useI18n } from '../../lib/i18n'
+import { confirmDialog } from '../../store/confirm'
 import type { L } from '../../pages/admin/Content'
 
 export const emptyL = (): L => ({ hy: '', en: '' })
@@ -25,11 +26,11 @@ export function LField({ label, value, onChange, rows }: { label: string; value:
   )
 }
 
-export function Text({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
+export function Text({ label, value, onChange, onDone }: { label: string; value: string; onChange: (v: string) => void; onDone?: (v: string) => void }) {
   return (
     <label className="field">
       <span className="field__label">{label}</span>
-      <input className="input" value={value} onChange={(e) => onChange(e.target.value)} />
+      <input className="input" value={value} onChange={(e) => onChange(e.target.value)} onBlur={(e) => onDone?.(e.target.value)} />
     </label>
   )
 }
@@ -48,7 +49,15 @@ export function Row({ children, onRemove, onUp, onDown, name, first, last }: { c
       <div className="flex gap-2 justify-end">
         <button type="button" className="btn btn--sm" disabled={first} onClick={onUp} aria-label={isHy ? 'Տեղափոխել վերև' : 'Move up'}>↑</button>
         <button type="button" className="btn btn--sm" disabled={last} onClick={onDown} aria-label={isHy ? 'Տեղափոխել ներքև' : 'Move down'}>↓</button>
-        <button type="button" className="btn btn--sm" onClick={onRemove}>{isHy ? 'Ջնջել' : 'REMOVE'}</button>
+        <button type="button" className="btn btn--sm" onClick={async () => {
+          const sure = await confirmDialog({
+            title: isHy ? 'Ջնջե՞լ սա' : 'Remove this?',
+            message: isHy ? 'Կայքից կանհետանա, երբ սեղմես «Պահպանել ամեն ինչ»։' : 'It leaves the site when you press “Save all”.',
+            confirmLabel: isHy ? 'Ջնջել' : 'Remove',
+            danger: true,
+          })
+          if (sure) onRemove()
+        }}>{isHy ? 'Ջնջել' : 'REMOVE'}</button>
       </div>
       {children}
     </div>

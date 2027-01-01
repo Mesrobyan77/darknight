@@ -218,6 +218,7 @@ function Lookup() {
   const navigate = useNavigate()
   const [orderNumber, setOrderNumber] = useState('')
   const [phone, setPhone] = useState('')
+  const [missing, setMissing] = useState(false)
   const find = useMutation({
     mutationFn: () => api.post<{ token: string }>('/track/lookup', { orderNumber, phone }),
     onSuccess: ({ token }) => navigate('/track/' + token),
@@ -230,14 +231,22 @@ function Lookup() {
       data-testid="track-lookup"
       onSubmit={(event) => {
         event.preventDefault()
-        find.mutate()
+        const empty = orderNumber.trim().length < 3 || phone.trim().length < 6
+        setMissing(empty)
+        if (!empty) find.mutate()
       }}
+      noValidate
     >
       <input className="input" value={orderNumber} onChange={(e) => setOrderNumber(e.target.value)} required minLength={3}
         placeholder={isHy ? 'Պատվերի համարը (HG-...)' : 'Order number (HG-...)'} aria-label={isHy ? 'Պատվերի համարը' : 'Order number'} />
       <input className="input" type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} required minLength={6}
         placeholder={isHy ? 'Քո հեռախոսահամարը' : 'Your phone number'} aria-label={isHy ? 'Հեռախոսահամար' : 'Phone number'} />
-      {find.isError && (
+      {missing && (
+        <span className="field__error" role="alert">
+          {isHy ? 'Գրիր և՛ պատվերի համարը, և՛ հեռախոսահամարը։' : 'Enter both the order number and the phone number.'}
+        </span>
+      )}
+      {!missing && find.isError && (
         <span className="field__error" role="alert">
           {failed
             ? isHy ? 'Շատ փորձեր եղան։ Մի քանի րոպեից նորից փորձիր։' : 'Too many tries. Please wait a few minutes.'

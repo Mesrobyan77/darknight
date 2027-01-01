@@ -104,7 +104,9 @@ class Clicker {
   /** Presses the control and says whether anything came of it. */
   private async press(control: Control): Promise<boolean> {
     const { page } = this
-    const target = page.locator(CONTROLS).nth(control.n)
+    // The element itself, not its number: a press may add buttons before it ("unsaved changes", a list that refreshed).
+    const target = (await page.locator(CONTROLS).nth(control.n).elementHandle({ timeout: 4000 }).catch(() => null))!
+    if (!target) return true // gone by itself meanwhile
     await page.evaluate(() => {
       const w = window as unknown as { changes: number; watcher?: MutationObserver }
       w.watcher?.disconnect()
@@ -227,7 +229,9 @@ class Clicker {
 }
 
 const run = async (page: Page, paths: string[], locale: 'en' | 'hy') => {
-  await page.addInitScript((l) => localStorage.setItem('dn.locale', l), locale)
+  await page.addInitScript((l) => {
+    if (self === top && location.protocol.startsWith('http')) localStorage.setItem('dn.locale', l) // the footer's map has no such storage while it does not load
+  }, locale)
   const clicker = new Clicker(page)
   await clicker.start()
   for (const path of paths) await clicker.crawl(path)

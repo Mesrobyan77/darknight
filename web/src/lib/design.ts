@@ -221,3 +221,12 @@ export function inkFor(garmentHex: string | undefined): '#0b0b0b' | '#ffffff' {
   // Contrast against white versus against near-black.
   return 1.05 / (luminance + 0.05) >= (luminance + 0.05) / 0.0533 ? '#ffffff' : '#0b0b0b'
 }
+
+/** Words or a drawing in nearly the colour of the cloth. */
+export function hardToSee(object: DesignObject, garmentHex?: string): boolean {
+  if (!garmentHex || object.hidden || !['text', 'shape', 'path'].includes(object.type)) return false
+  const ink = object.type === 'path' && object.stroke ? object.stroke : (object as { fill?: string }).fill
+  const rgb = (hex?: string) => (/^#[0-9a-f]{6}$/i.test(hex ?? '') ? [1, 3, 5].map((at) => parseInt(hex!.slice(at, at + 2), 16)) : null)
+  const [a, b] = [rgb(ink), rgb(garmentHex)]
+  return Boolean(a && b && Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) < 48)
+}

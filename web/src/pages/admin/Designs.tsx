@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
@@ -10,7 +11,7 @@ import { designStatusLabel } from '../../lib/adminLabels'
 import { useI18n } from '../../lib/i18n'
 import { formatRelative } from '../../lib/format'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
-import { Pager } from '../../components/admin/DataView'
+import { Pager, SearchInput, Toolbar } from '../../components/admin/DataView'
 import { useAdminPage } from './AdminLayout'
 
 interface AdminDesign {
@@ -31,14 +32,16 @@ export default function Designs() {
   const { locale, isHy } = useI18n()
   const [params, setParams] = useSearchParams()
   const page = Number(params.get('page') ?? 1)
+  const wanted = params.get('search') ?? ''
+  const [search, setSearch] = useState(wanted)
 
   useAdminPage({ title: 'Designs', titleHy: 'Դիզայններ', crumbs: ['Dashboard', 'Designs'] }, [])
 
   const query = useQuery({
-    queryKey: ['admin', 'designs', page],
+    queryKey: ['admin', 'designs', page, wanted],
     queryFn: () =>
       api.get<{ items: AdminDesign[]; page: number; total: number; totalPages: number }>(
-        '/admin/designs?page=' + page,
+        '/admin/designs?' + new URLSearchParams({ page: String(page), ...(wanted ? { search: wanted } : {}) }),
       ),
     placeholderData: keepPreviousData,
   })
@@ -57,6 +60,14 @@ export default function Designs() {
 
   return (
     <>
+      <Toolbar>
+        <SearchInput
+          value={search}
+          onChange={setSearch}
+          onSearch={(text) => setParams(text ? { search: text } : {}, { replace: true })}
+          placeholder={isHy ? 'Պատվերի համար, անուն, հեռախոս...' : 'Order number, name, phone...'}
+        />
+      </Toolbar>
       <p className="meta">
         {data.total} {isHy ? 'դիզայն' : 'designs'}
         <span className="slash">·</span>
@@ -67,7 +78,7 @@ export default function Designs() {
 
       {data.items.length === 0 ? (
         <div className="table-wrap">
-          <p className="meta py-12 text-center">{isHy ? 'Դիզայններ չկան' : 'No designs yet'}</p>
+          <p className="meta py-12 text-center">{wanted ? (isHy ? 'Այսպիսի դիզայն չգտնվեց' : 'Nothing found') : isHy ? 'Դիզայններ չկան' : 'No designs yet'}</p>
         </div>
       ) : (
         <div className="design-grid design-grid--files">

@@ -8,6 +8,8 @@ export interface Draft {
   objects: { FRONT: DesignObject[]; BACK: DesignObject[] }
   printConfiguration: { front: boolean; back: boolean }
   colorIndex: number
+  quantity?: number
+  premiumPrint?: boolean
   at: number
   /** A ready design nobody has changed yet: it can be opened again any time, so it is never set aside. */
   ready?: boolean

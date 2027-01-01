@@ -2,7 +2,7 @@ import { Router } from 'express'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { ah } from '../../lib/asyncHandler.js'
-import { badRequest, conflict, notFound } from '../../lib/errors.js'
+import { AppError, badRequest, conflict, notFound } from '../../lib/errors.js'
 import { requirePermission } from '../../middleware/auth.js'
 import { query, validateBody, validatePatch, validateQuery } from '../../middleware/validate.js'
 import { Category } from '../../models/Category.js'
@@ -16,7 +16,7 @@ import { adjustStock } from '../../services/inventory.service.js'
 import { isPhotoUrl } from '../../lib/photoUrl.js'
 import { containsRegex } from '../../lib/regex.js'
 import { groupVariants, serializeProduct } from '../products/products.service.js'
-import { DEFAULT_PROFILE, MEASURES, PRINT_METHODS, type ProductionProfile } from '../../types/production.js'
+import { DEFAULT_PROFILE, isMeasured, MEASURES, PRINT_METHODS, type ProductionProfile } from '../../types/production.js'
 import { NEW_GARMENTS } from '../../seed/bases.js'
 import { PRODUCTS } from '../../seed/catalog.js'
 import { OUTERWEAR } from '../../seed/outerwear.js'
@@ -53,7 +53,7 @@ const productSchema = z.object({
   categoryId: z.string().regex(/^[a-f0-9]{24}$/i),
   type: z.enum(PRODUCT_TYPES),
   audience: z.enum(AUDIENCES).default('UNISEX'),
-  basePrice: z.number().int().min(0),
+  basePrice: z.number().int().min(1),
   compareAtPrice: z.number().int().min(0).nullable().optional(),
   images: z
     .array(z.object({ url: z.string().min(1), alt: z.string().optional(), primary: z.boolean().optional() }))
@@ -102,7 +102,7 @@ const variantSchema = z.object({
   colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   size: z.enum(SIZES),
   sku: z.string().trim().min(1).max(60),
-  price: z.number().int().min(0),
+  price: z.number().int().min(1),
   priceModifier: z.number().int().default(0),
   mockups: z.record(z.string(), z.string()).default({}),
   placements: z.record(z.string(), z.object({ topPct: z.number(), leftPct: z.number(), widthPct: z.number(), heightPct: z.number() })).optional(),
@@ -207,6 +207,7 @@ adminCatalogRouter.put(
   ah(async (req, res) => {
     const body = req.body as z.infer<typeof profileSchema>
     if (body.calibrated && body.demonstration) throw badRequest('Demonstration numbers cannot be confirmed as real.')
+    if (body.calibrated && !Object.values(body.sizes).some(isMeasured)) throw new AppError(400, 'NOT_MEASURED', 'Nothing is measured yet: fill in at least the width and the length of one size.')
     const before = await Product.findById(req.params.id).select('production').lean()
     if (!before) throw notFound('Product not found.')
     const production: ProductionProfile = {
@@ -311,7 +312,8 @@ const colorSchema = z.object({
   colorHex: z.string().regex(/^#[0-9a-fA-F]{6}$/),
   images: z.array(photoUrl).max(12),
   active: z.boolean(),
-  sizes: z.array(z.object({ size: z.enum(SIZES), price: z.number().int().min(0) })).min(1).max(SIZES.length),
+  // Nothing is given away by a slip of the finger.
+  sizes: z.array(z.object({ size: z.enum(SIZES), price: z.number().int().min(1) })).min(1).max(SIZES.length),
   /** Stock given to sizes that are new. */
   stock: z.number().int().min(0).max(100000).default(0),
 })

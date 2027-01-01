@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { ApiError, api } from '../../lib/api'
@@ -87,8 +87,13 @@ function Editor({ initial, onSaved, onCancel, onUp, onDown, busy }: { initial: A
   const { isHy } = useI18n()
   const [c, setC] = useState(initial)
   const isNew = !initial._id
+  /** Two quick presses must not make two categories. */
+  const sending = useRef(false)
 
   const save = useMutation({
+    onSettled: () => {
+      sending.current = false
+    },
     mutationFn: () => {
       const body = {
         name: c.name.trim() || c.nameHy.trim(),
@@ -144,7 +149,11 @@ function Editor({ initial, onSaved, onCancel, onUp, onDown, busy }: { initial: A
               {isHy ? 'Ջնջել' : 'Delete'}
             </button>
           )}
-          <button type="button" className="btn btn--primary btn--sm" disabled={save.isPending || !c.slug || !(c.name.trim() || c.nameHy.trim())} onClick={() => save.mutate()} data-testid="category-save">
+          <button type="button" className="btn btn--primary btn--sm" disabled={save.isPending || !c.slug || !(c.name.trim() || c.nameHy.trim())} onClick={() => {
+            if (sending.current) return
+            sending.current = true
+            save.mutate()
+          }} data-testid="category-save">
             {isHy ? 'Պահպանել' : 'Save'}
           </button>
         </div>

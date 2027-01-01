@@ -28,8 +28,10 @@ const payment = pick({
   CANCELLED: { en: 'cancelled', hy: 'չեղարկված' },
 })
 
-export const paymentLabel = (order: { paymentProvider: string; paymentStatus: string }, isHy: boolean) =>
-  provider(order.paymentProvider, isHy) + ' · ' + payment(order.paymentStatus, isHy)
+export const paymentLabel = (order: { paymentProvider: string; paymentStatus: string; status?: string }, isHy: boolean) =>
+  provider(order.paymentProvider, isHy) + ' · ' +
+  // "Not paid yet" under a cancelled order reads as if money were still owed.
+  (order.status === 'CANCELLED' && order.paymentStatus === 'PENDING' ? (isHy ? 'չի վճարվել' : 'not paid') : payment(order.paymentStatus, isHy))
 
 /** Parts of a garment; the sleeves are the wearer's. */
 export const regionLabel = pick({

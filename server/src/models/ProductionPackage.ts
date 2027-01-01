@@ -19,6 +19,8 @@ export interface IProductionPackage {
   size?: number
   checksum?: string
   files?: Array<{ path: string; bytes: number; sha256: string }>
+  /** Prints too large for the film that was asked for. */
+  notOnFilm?: Array<{ item: number; region: string; side: string }>
   error?: string
   by: string
   finishedAt?: Date
@@ -38,6 +40,7 @@ const schema = new Schema<IProductionPackage>(
     size: Number,
     checksum: String,
     files: { type: Schema.Types.Mixed },
+    notOnFilm: { type: Schema.Types.Mixed },
     error: String,
     by: { type: String, required: true },
     finishedAt: Date,

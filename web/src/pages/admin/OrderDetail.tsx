@@ -69,11 +69,11 @@ const NEXT_STATUS: Partial<Record<OrderStatus, OrderStatus[]>> = {
   PRINTING: ['QUALITY_CHECK', 'CANCELLED'],
   QUALITY_CHECK: ['READY', 'PRINTING', 'CANCELLED'],
   READY: ['SHIPPED', 'CANCELLED'],
-  SHIPPED: ['DELIVERED'],
+  SHIPPED: ['DELIVERED', 'CANCELLED'],
 }
 
 /** Notes the shop writes by itself; what a person wrote stays as it is. */
-const NOTE_HY: Record<string, string> = { 'Order placed': 'Պատվերն ընդունվեց', 'Cancelled by customer': 'Հաճախորդը չեղարկեց' }
+const NOTE_HY: Record<string, string> = { 'The parcel came back': 'Ծանրոցը հետ եկավ', 'Order placed': 'Պատվերն ընդունվեց', 'Cancelled by customer': 'Հաճախորդը չեղարկեց' }
 
 export default function OrderDetail() {
   const { id } = useParams()
@@ -97,13 +97,17 @@ export default function OrderDetail() {
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ['admin'] })
 
   const changeStatus = useMutation({
-    mutationFn: (status: OrderStatus) => api.patch('/admin/orders/' + id + '/status', { status, note: note || undefined }),
+    mutationFn: (status: OrderStatus) => api.patch('/admin/orders/' + id + '/status', { status, note: note || (status === 'CANCELLED' && query.data?.order.status === 'SHIPPED' ? 'The parcel came back' : undefined) }),
     onSuccess: () => {
       setNote('')
       void invalidate()
       toast.success(isHy ? 'Կարգավիճակը թարմացվեց' : 'Status updated')
     },
-    onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not update the status.'),
+    onError: (error) => {
+      toast.error(error instanceof ApiError ? error.message : isHy ? 'Չհաջողվեց։ Նորից փորձիր։' : 'Could not update the status.')
+      // Someone may have moved it in another window: show it as it is now.
+      void invalidate()
+    },
   })
 
   const markCash = useMutation({
@@ -141,7 +145,30 @@ export default function OrderDetail() {
   const paid = order.paymentStatus === 'PAID'
   const total = formatPrice(order.totals.total, locale)
 
+  const pickup = order.delivery.method === 'PICKUP'
+  const sent = order.status === 'SHIPPED'
+  const next = (NEXT_STATUS[order.status] ?? []).map((status) => (pickup && status === 'SHIPPED' ? 'DELIVERED' : status))
+  const nextLabel = (status: OrderStatus) =>
+    sent && status === 'CANCELLED'
+      ? isHy ? 'Հետ եկավ, չստացան' : 'Came back'
+      : pickup && status === 'DELIVERED' ? (isHy ? 'Վերցրին' : 'Picked up') : statusLabel(status, locale)
+
   const move = async (status: OrderStatus) => {
+    if (sent && status === 'CANCELLED') {
+      const sure = await confirmDialog({
+        title: isHy ? order.orderNumber + ' պատվերը հետ եկա՞վ' : 'Did ' + order.orderNumber + ' come back?',
+        message:
+          (isHy
+            ? 'Պատվերը կդառնա չեղարկված։ Տպագրված հագուստը կհանվի պահեստից, մաքուրը կվերադառնա վաճառքի։ Այս քայլը հետ բերել չի լինի։'
+            : 'The order becomes cancelled. Printed garments leave the stock, plain ones go back on sale. This cannot be undone.') +
+          (cash && paid ? (isHy ? ' Կանխիկն ստացված է՝ ' + total + '. չմոռանաս վերադարձնել հաճախորդին։' : ' The cash was received (' + total + '): remember to give it back.') : ''),
+        confirmLabel: isHy ? 'Այո, հետ եկավ' : 'Yes, it came back',
+        cancelLabel: isHy ? 'Ոչ, թողնել' : 'No, keep it',
+        danger: true,
+      })
+      if (sure) changeStatus.mutate(status)
+      return
+    }
     if (status === 'CANCELLED') {
       const sure = await confirmDialog({
         title: isHy ? 'Չեղարկե՞լ ' + order.orderNumber + ' պատվերը' : 'Cancel order ' + order.orderNumber + '?',
@@ -183,8 +210,10 @@ export default function OrderDetail() {
     if (sure) markCash.mutate(false)
   }
 
+  const nameOf = (item: AdminOrderDetail['items'][number]) => (isHy && item.snapshot.productNameHy) || item.snapshot.productName
+  const colorOf = (item: AdminOrderDetail['items'][number]) => (isHy && item.snapshot.colorHy) || item.snapshot.color
   const lineTitle = (item: AdminOrderDetail['items'][number], index: number) =>
-    order.orderNumber + ' · ' + (index + 1) + '. ' + item.snapshot.productName + ' · ' + item.snapshot.color + ' · ' + item.snapshot.size + ' · × ' + item.quantity
+    order.orderNumber + ' · ' + (index + 1) + '. ' + nameOf(item) + ' · ' + colorOf(item) + ' · ' + item.snapshot.size + ' · × ' + item.quantity
 
   /** Streams a finished production file through the authorized admin endpoint. */
   const download = async (job: ExportJobView) => {
@@ -221,7 +250,7 @@ export default function OrderDetail() {
         </div>
         <div className="chart-card__body grid gap-3">
           <div className="flex flex-wrap gap-2">
-            {(NEXT_STATUS[order.status] ?? []).map((status) => (
+            {next.map((status) => (
               <button
                 key={status}
                 type="button"
@@ -236,10 +265,10 @@ export default function OrderDetail() {
                 onClick={() => void move(status)}
                 disabled={changeStatus.isPending}
               >
-                {statusLabel(status, locale)}
+                {nextLabel(status)}
               </button>
             ))}
-            {(NEXT_STATUS[order.status] ?? []).length === 0 && (
+            {next.length === 0 && (
               <p className="meta">{isHy ? 'Այլևս փոփոխություն հնարավոր չէ' : 'No further transitions'}</p>
             )}
           </div>
@@ -292,11 +321,11 @@ export default function OrderDetail() {
               </span>
               <div className="cart-line__body min-w-0">
                 <h3 className="cart-line__name">
-                  {index + 1}. {item.snapshot.productName}
+                  {index + 1}. {nameOf(item)}
                 </h3>
                 <p className="cart-line__spec">
                   <span className="swatch pointer-events-none" style={{ background: item.snapshot.colorHex }} aria-hidden="true" />
-                  {item.snapshot.color}
+                  {colorOf(item)}
                   <span className="slash">·</span>
                   {item.snapshot.size}
                   <span className="slash">·</span>
@@ -308,7 +337,7 @@ export default function OrderDetail() {
                   <dl className="row-card__meta">
                     <div>
                       <dt>{isHy ? 'Դիզայն' : 'Design'}</dt>
-                      <dd>{item.design.name}</dd>
+                      <dd>{/ — custom( \(\d+\))?$/.test(item.design.name) ? (isHy ? 'Առանց անվան' : 'Without a name') : item.design.name}</dd>
                     </div>
                     <div>
                       <dt>DPI</dt>
@@ -380,7 +409,7 @@ export default function OrderDetail() {
               return (
                 <div key={item.id + side} className="mb-5 last:mb-0">
                   <p className="kpi__label mb-2">
-                    {index + 1}. {item.snapshot.productName} · {item.snapshot.color} · {item.snapshot.size} · × {item.quantity} — {sideLabel(side, isHy)}
+                    {index + 1}. {nameOf(item)} · {colorOf(item)} · {item.snapshot.size} · × {item.quantity} — {sideLabel(side, isHy)}
                   </p>
                   <div className="exports">
                     {sideJobs.map((job) => (
@@ -575,7 +604,7 @@ export default function OrderDetail() {
                   </span>
                   <span className="meta text-right">
                     {formatDateTime(entry.at, locale)}
-                    <span className="block">{entry.actor}</span>
+                    <span className="block">{isHy && entry.actor === 'customer' ? 'Հաճախորդ' : entry.actor}</span>
                   </span>
                 </li>
               ))}

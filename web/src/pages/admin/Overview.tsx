@@ -99,7 +99,7 @@ export default function Overview() {
 
   const tiles = [
     { to: '/admin/orders?status=PENDING', Icon: IconBag, value: data.orders.pending, hy: 'Նոր պատվեր', en: 'New orders', due: data.orders.pending > 0 },
-    { to: '/admin/production', Icon: IconPrinter, value: data.production.active, hy: 'Տպվում է հիմա', en: 'Printing jobs', due: false },
+    { to: '/admin/production', Icon: IconPrinter, value: data.production.active, hy: 'Պատրաստվող իրեր', en: 'Being made', due: false },
     { to: '/admin/inventory?lowOnly=true', Icon: IconAlert, value: data.inventory.lowStock, hy: 'Քիչ է մնացել', en: 'Low stock', due: data.inventory.lowStock > 0 },
     { to: '/admin/customers', Icon: IconUser, value: data.customers.total, hy: 'Հաճախորդ', en: 'Customers', due: false },
   ]

@@ -6,7 +6,7 @@ import { objectBounds } from '../services/designValidation.service.js'
 import type { DesignObject } from '../types/design.js'
 import type { GarmentSide } from '../types/enums.js'
 import type { PrintRegion } from '../types/production.js'
-import { reconstructSide, type Frame } from './reconstruct.js'
+import { reconstructSide, wordsOf, type Frame } from './reconstruct.js'
 
 /**
  * Cuts an ordered design into the parts that are printed apart: body, sleeves, hood, side panels.
@@ -262,7 +262,7 @@ export async function planRegions(snapshot: DesignSnapshot): Promise<{ plans: Re
         id: object.id,
         kind: object.type,
         name: object.name,
-        text: object.type === 'text' ? object.text : undefined,
+        text: object.type === 'text' ? wordsOf(object) : undefined,
         assetId: 'assetId' in object ? object.assetId : undefined,
         ...(object.type === 'image' || object.type === 'svg'
           ? { widthMm: object.width * object.scaleX * mm, heightMm: object.height * object.scaleY * mm }

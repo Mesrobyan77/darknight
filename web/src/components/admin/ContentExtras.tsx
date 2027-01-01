@@ -86,6 +86,7 @@ export default function ContentExtras({ c, upd }: { c: SiteContent; upd: Upd }) 
               <TemplateArt template={t} />
               <div className="grid gap-3">
                 <Check label={T('Երևում է', 'Shown')} checked={t.show ?? true} onChange={(v) => setTemplates(put(templates, i, { show: v }))} />
+                <Check label={T('Հետևի համար է', 'For the back')} checked={(t.side ?? TEMPLATES.find((each) => each.id === t.id)?.side) === 'BACK'} onChange={(v) => setTemplates(put(templates, i, { side: v ? 'BACK' : 'FRONT' }))} />
                 <LField label={T('Անուն', 'Name')} value={{ hy: t.hy, en: t.en }} onChange={(v) => setTemplates(put(templates, i, { hy: v.hy, en: v.en }))} />
                 <TemplateParts template={t} onChange={(parts) => setTemplates(put(templates, i, { parts }))} T={T} isHy={isHy} />
               </div>
@@ -115,8 +116,8 @@ export default function ContentExtras({ c, upd }: { c: SiteContent; upd: Upd }) 
           return (
             <Row key={i} name={'chapter-' + i} {...rowProps(c.story.chapters, i, set)}>
               <ImageField label={T('Նկար', 'Image')} value={ch.image} onChange={(v) => set(put(c.story.chapters, i, { image: v }))} />
-              <LField label={T('Գլխի վերնագիր', 'Chapter title')} value={ch.title} onChange={(v) => set(put(c.story.chapters, i, { title: v }))} />
-              <LField label={T('Գլխի տեքստ', 'Chapter text')} rows={3} value={ch.text} onChange={(v) => set(put(c.story.chapters, i, { text: v }))} />
+              <LField label={T('Հատվածի վերնագիր', 'Chapter title')} value={ch.title} onChange={(v) => set(put(c.story.chapters, i, { title: v }))} />
+              <LField label={T('Հատվածի տեքստ', 'Chapter text')} rows={3} value={ch.text} onChange={(v) => set(put(c.story.chapters, i, { text: v }))} />
             </Row>
           )
         })}

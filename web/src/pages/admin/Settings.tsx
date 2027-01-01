@@ -42,6 +42,9 @@ interface SettingsResponse {
   }
 }
 
+const typed = (text: string) => (text.trim() === '' ? NaN : Number(text))
+const shown = (n: number) => (Number.isNaN(n) ? '' : n)
+
 export default function Settings() {
   const { isHy } = useI18n()
   const queryClient = useQueryClient()
@@ -71,6 +74,15 @@ export default function Settings() {
     onError: (error) => toast.error(adminError(error, isHy)),
   })
 
+  /** An emptied price is a question, not a zero: with a zero the delivery became free. */
+  const store = (key: string, value: unknown, numbers: number[]) => {
+    if (numbers.some((n) => Number.isNaN(n) || n < 0)) {
+      toast.error(isHy ? 'Գնի կամ քանակի մի դաշտ դատարկ է կամ սխալ։ Ուղղիր այն։ Եթե անվճար է, գրիր 0։' : 'A price or quantity is empty or wrong. Correct it. Write 0 if it is free.')
+      return
+    }
+    save.mutate({ key, value })
+  }
+
   if (query.isLoading) return <LoadingState />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => query.refetch()} />
 
@@ -91,7 +103,7 @@ export default function Settings() {
           <button
             type="button"
             className="btn btn--primary btn--sm"
-            onClick={() => save.mutate({ key: 'delivery', value: { methods: delivery } })}
+            onClick={() => store('delivery', { methods: delivery }, delivery.flatMap((m) => [m.price, m.freeAbove]))}
             disabled={save.isPending}
           >
             {isHy ? 'Պահպանել' : 'Save'}
@@ -123,10 +135,10 @@ export default function Settings() {
                     type="number"
                     min={0}
                     className="input numeric"
-                    value={method.price}
+                    value={shown(method.price)}
                     onChange={(event) => {
                       const next = [...delivery]
-                      next[index] = { ...method, price: Number(event.target.value) }
+                      next[index] = { ...method, price: typed(event.target.value) }
                       setDelivery(next)
                     }}
                   />
@@ -137,14 +149,14 @@ export default function Settings() {
                     type="number"
                     min={0}
                     className="input numeric"
-                    value={method.freeAbove}
+                    value={shown(method.freeAbove)}
                     onChange={(event) => {
                       const next = [...delivery]
-                      next[index] = { ...method, freeAbove: Number(event.target.value) }
+                      next[index] = { ...method, freeAbove: typed(event.target.value) }
                       setDelivery(next)
                     }}
                   />
-                  <span className="field__hint">{isHy ? '0՝ անջատված' : '0 disables the threshold'}</span>
+                  <span className="field__hint">{isHy ? '0՝ անջատված։ Կայքի վերևի տողի թիվն առանձին է փոխվում՝ «Կայքի տեսքը» բաժնում։' : '0 disables the threshold. The number in the line at the top of the site is changed separately, in Content.'}</span>
                 </label>
                 {(
                   [
@@ -177,7 +189,7 @@ export default function Settings() {
             <button
               type="button"
               className="btn btn--primary btn--sm"
-              onClick={() => save.mutate({ key: 'printPricing', value: pricing })}
+              onClick={() => store('printPricing', pricing, [pricing.frontPrint, pricing.backPrint, pricing.premiumPrint, ...pricing.quantityTiers.flatMap((x) => [x.minQuantity, x.discountPercent])])}
               disabled={save.isPending}
             >
               {isHy ? 'Պահպանել' : 'Save'}
@@ -198,8 +210,8 @@ export default function Settings() {
                     type="number"
                     min={0}
                     className="input numeric"
-                    value={pricing[key]}
-                    onChange={(event) => setPricing({ ...pricing, [key]: Number(event.target.value) })}
+                    value={shown(pricing[key])}
+                    onChange={(event) => setPricing({ ...pricing, [key]: typed(event.target.value) })}
                   />
                 </label>
               ))}
@@ -218,10 +230,10 @@ export default function Settings() {
                         type="number"
                         min={2}
                         className="input numeric w-28"
-                        value={tier.minQuantity}
+                        value={shown(tier.minQuantity)}
                         onChange={(event) => {
                           const tiers = [...pricing.quantityTiers]
-                          tiers[index] = { ...tier, minQuantity: Number(event.target.value) }
+                          tiers[index] = { ...tier, minQuantity: typed(event.target.value) }
                           setPricing({ ...pricing, quantityTiers: tiers })
                         }}
                       />
@@ -233,10 +245,10 @@ export default function Settings() {
                         min={0}
                         max={90}
                         className="input numeric w-28"
-                        value={tier.discountPercent}
+                        value={shown(tier.discountPercent)}
                         onChange={(event) => {
                           const tiers = [...pricing.quantityTiers]
-                          tiers[index] = { ...tier, discountPercent: Number(event.target.value) }
+                          tiers[index] = { ...tier, discountPercent: typed(event.target.value) }
                           setPricing({ ...pricing, quantityTiers: tiers })
                         }}
                       />

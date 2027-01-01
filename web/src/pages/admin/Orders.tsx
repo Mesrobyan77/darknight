@@ -62,7 +62,7 @@ export default function Orders() {
     // New orders appear on their own while the page is open.
     refetchInterval: 30_000,
     queryFn: () =>
-      api.get<{ items: AdminOrderRow[]; page: number; total: number; totalPages: number }>(
+      api.get<{ sum?: number; items: AdminOrderRow[]; page: number; total: number; totalPages: number }>(
         '/admin/orders?' +
           new URLSearchParams({
             page: String(page),
@@ -107,6 +107,7 @@ export default function Orders() {
 
         <span className="meta numeric ml-auto">
           {data.total} {isHy ? 'պատվեր' : 'orders'}
+          {data.sum !== undefined && <strong data-testid="cash-due"> · {formatPrice(data.sum, locale)}</strong>}
         </span>
       </Toolbar>
       <OrdersReport />
@@ -149,7 +150,10 @@ export default function Orders() {
               <span className="row-card__id">{order.orderNumber}</span>
               <StatusPill status={order.status} locale={locale} />
             </div>
-            <p className="text-step--1">{order.customer}</p>
+            <p className="text-step--1">
+              {order.customer}
+              <span className="meta block">{formatPhone(order.phone)}</span>
+            </p>
             <dl className="row-card__meta">
               <div>
                 <dt>{isHy ? 'Ամսաթիվ' : 'Date'}</dt>

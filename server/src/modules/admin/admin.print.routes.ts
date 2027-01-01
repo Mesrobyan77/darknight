@@ -2,6 +2,7 @@ import { rm } from 'node:fs/promises'
 import { randomUUID } from 'node:crypto'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
+import { isDeepStrictEqual } from 'node:util'
 import { Router } from 'express'
 import { Types } from 'mongoose'
 import sharp from 'sharp'
@@ -28,7 +29,7 @@ const LIVE = ['QUEUED', 'BUILDING'] as const
 
 const packageView = (p: IProductionPackage) => ({
   id: String(p._id), version: p.version, status: p.status, progress: p.progress, printStatus: p.printStatus, fileName: p.fileName, size: p.size, checksum: p.checksum,
-  fileCount: p.files?.length ?? 0, error: p.error, by: p.by, contents: (p.options as { contents?: string }).contents ?? 'ALL', gang: Boolean((p.options as { gang?: unknown }).gang),
+  fileCount: p.files?.length ?? 0, error: p.error, by: p.by, contents: (p.options as { contents?: string }).contents ?? 'ALL', gang: Boolean((p.options as { gang?: unknown }).gang), notOnFilm: p.notOnFilm ?? [],
   createdAt: p.createdAt, finishedAt: p.finishedAt, here: p.status === 'READY' && packageIsHere(String(p._id)),
 })
 
@@ -84,8 +85,9 @@ adminPrintRouter.post(
   ah(async (req, res) => {
     const order = Types.ObjectId.isValid(req.params.orderId) ? await Order.findById(req.params.orderId).select('orderNumber').lean() : null
     if (!order) throw notFound('Order not found.')
-    const active = await ProductionPackage.findOne({ orderId: order._id, status: { $in: LIVE } }).lean()
-    // Pressing twice does not make two.
+    // Pressing twice does not make two; asking for something else meanwhile waits for its turn.
+    const live = await ProductionPackage.find({ orderId: order._id, status: { $in: LIVE } }).lean()
+    const active = live.find((p) => isDeepStrictEqual(packageSchema.parse(p.options), req.body))
     if (active) return void res.status(202).json({ package: packageView(active as IProductionPackage) })
 
     for (let tries = 0; ; tries++) {

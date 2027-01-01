@@ -34,7 +34,7 @@ interface Item {
 }
 interface Package {
   id: string; version: number; status: 'QUEUED' | 'BUILDING' | 'READY' | 'FAILED' | 'CANCELLED'; progress: { done: number; total: number; step: string }; printStatus?: Status
-  fileName?: string; size?: number; checksum?: string; fileCount: number; error?: string; contents: 'ALL' | 'PNG' | 'PDF' | 'SVG'; gang: boolean; createdAt: string; by: string; here: boolean
+  fileName?: string; size?: number; checksum?: string; fileCount: number; error?: string; contents: 'ALL' | 'PNG' | 'PDF' | 'SVG'; gang: boolean; notOnFilm: Array<{ item: number; region: string; side: string }>; createdAt: string; by: string; here: boolean
 }
 interface Center { orderNumber: string; items: Item[]; packages: Package[] }
 
@@ -50,6 +50,12 @@ const STEP: Record<string, [string, string]> = {
 }
 const cm = (mm: number) => (Math.round(mm) / 10).toLocaleString('hy-AM')
 const live = (p?: Package) => p?.status === 'QUEUED' || p?.status === 'BUILDING'
+
+/** What may be typed for the film, in centimetres. */
+const FILM = [
+  ['filmMm', 'Ժապավենի լայնքը (սմ)', 'Film width (cm)', 10, 200], ['maxLengthMm', 'Ամենաերկարը (սմ)', 'Longest (cm)', 10, 2000],
+  ['gapMm', 'Նկարների արանքը (սմ)', 'Gap between prints (cm)', 0, 10], ['marginMm', 'Եզրից (սմ)', 'Margin (cm)', 0, 4],
+] as const
 
 /** Pictures only staff may open: an <img> cannot carry the sign-in, so they are fetched with it. */
 export function usePrivatePicture(path: string): string | undefined {
@@ -83,7 +89,9 @@ export default function PrintCenter({ orderId }: { orderId: string }) {
   const say = (pair: readonly [string, string, ...unknown[]]) => pair[isHy ? 0 : 1]
   const queryClient = useQueryClient()
   const key = ['print-center', orderId]
-  const [film, setFilm] = useState({ on: false, filmMm: 560, maxLengthMm: 5000, gapMm: 10, marginMm: 5, rotate: true })
+  const [film, setFilm] = useState({ on: false, rotate: true })
+  // In centimetres, as typed.
+  const [filmCm, setFilmCm] = useState({ filmMm: '56', maxLengthMm: '500', gapMm: '1', marginMm: '0.5' })
   const [tiff, setTiff] = useState(false)
   // Pressing the button is asking for the file: it is saved by itself once it is made.
   const [waiting, setWaiting] = useState<string>()
@@ -123,10 +131,17 @@ export default function PrintCenter({ orderId }: { orderId: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [current?.id, current?.status])
 
+  const gang = { ...(Object.fromEntries(Object.entries(filmCm).map(([k, v]) => [k, v.trim() ? Math.round(Number(v.replace(',', '.')) * 100) / 10 : NaN])) as Record<keyof typeof filmCm, number>), rotate: film.rotate }
+  const wrongFilm = FILM.find(([field, , , least, most]) => !(gang[field] >= least * 10 && gang[field] <= most * 10))
+  const room = { w: gang.filmMm - 2 * gang.marginMm, h: gang.maxLengthMm - 2 * gang.marginMm }
+  /** Prints that fit the film neither way round: they would be left out. */
+  const tooWide = !film.on || wrongFilm ? [] : (query.data?.items ?? []).flatMap((item) =>
+    item.report.regions.filter((r) => !(r.widthMm <= room.w + 0.01 && r.heightMm <= room.h + 0.01) && !(gang.rotate && r.heightMm <= room.w + 0.01 && r.widthMm <= room.h + 0.01)).map((r) => ({ item: item.index + 1, region: r.region, side: r.side })))
+  const listed = (left: Package['notOnFilm']) => left.map((l) => l.item + '. ' + regionLabel(l.region, isHy)).join(', ')
+
   const make = useMutation({
     mutationFn: (contents: Package['contents']) => {
-      const { on, ...gang } = film
-      return api.post<{ package: Package }>('/admin/print/orders/' + orderId + '/packages', { contents, tiff: contents === 'ALL' && tiff, ...(on && contents === 'ALL' ? { gang } : {}) })
+      return api.post<{ package: Package }>('/admin/print/orders/' + orderId + '/packages', { contents, tiff: contents === 'ALL' && tiff, ...(film.on && contents === 'ALL' ? { gang } : {}) })
     },
     onSuccess: (r) => {
       setWaiting(r.package.id)
@@ -161,7 +176,7 @@ export default function PrintCenter({ orderId }: { orderId: string }) {
       </div>
       <div className="chart-card__body grid grid-cols-[minmax(0,1fr)] gap-4">
         <div className="print-center__bar">
-          <button type="button" className="btn btn--primary" data-testid="package-make" disabled={busy} data-busy={busy} onClick={() => make.mutate('ALL')}>
+          <button type="button" className="btn btn--primary" data-testid="package-make" disabled={busy || (film.on && Boolean(wrongFilm))} data-busy={busy} onClick={() => make.mutate('ALL')}>
             <IconDownload size={16} />
             {isHy ? 'Ներբեռնել տպագրության փաթեթը (ZIP)' : 'Download Production ZIP'}
           </button>
@@ -170,7 +185,12 @@ export default function PrintCenter({ orderId }: { orderId: string }) {
               {isHy ? 'Բոլոր ' + format + '-ները' : 'All ' + format}
             </button>
           ))}
-          <button type="button" className="btn btn--ghost btn--sm" onClick={() => void query.refetch()} disabled={query.isFetching}>
+          <button type="button" className="btn btn--ghost btn--sm" data-testid="prints-check" disabled={query.isFetching} data-busy={query.isFetching} onClick={async () => {
+            const { data } = await query.refetch()
+            if (!data) return toast.error(isHy ? 'Չստացվեց ստուգել։ Նորից փորձիր։' : 'The check did not work. Try again.')
+            const all = data.items.map((i) => i.report.status)
+            toast.success((isHy ? 'Ստուգվեց։ ' : 'Checked. ') + say(STATUS[all.includes('RED') ? 'RED' : all.includes('YELLOW') ? 'YELLOW' : 'GREEN']))
+          }}>
             <IconCheck size={14} />
             {isHy ? 'Ստուգել տպագրությունը' : 'Check the prints'}
           </button>
@@ -191,14 +211,21 @@ export default function PrintCenter({ orderId }: { orderId: string }) {
             <label className="check"><input type="checkbox" data-testid="film-on" checked={film.on} onChange={(e) => setFilm({ ...film, on: e.target.checked })} /><span>{isHy ? 'Բոլոր նկարները դասավորել մեկ ժապավենի վրա (DTF)' : 'Lay all prints out on one film (DTF)'}</span></label>
             {film.on && (
               <div className="field-grid field-grid--3">
-                {([['filmMm', 'Ժապավենի լայնքը (սմ)', 'Film width (cm)'], ['maxLengthMm', 'Ամենաերկարը (սմ)', 'Longest (cm)'], ['gapMm', 'Նկարների արանքը (սմ)', 'Gap between prints (cm)'], ['marginMm', 'Եզրից (սմ)', 'Margin (cm)']] as const).map(([field, hy, en]) => (
+                {FILM.map(([field, hy, en, least, most]) => (
                   <label key={field} className="field">
                     <span className="field__label">{isHy ? hy : en}</span>
-                    <input type="number" min={0} step={0.1} className="input numeric" value={film[field] / 10} onChange={(e) => setFilm({ ...film, [field]: Number(e.target.value) * 10 })} />
+                    <input inputMode="decimal" className="input numeric" data-testid={'film-' + field} aria-invalid={wrongFilm?.[0] === field} value={filmCm[field]} onChange={(e) => setFilmCm({ ...filmCm, [field]: e.target.value })} />
+                    {wrongFilm?.[0] === field && <span className="field__error">{isHy ? 'Գրիր թիվ՝ ' + least + '-ից ' + most + ' սմ' : 'A number from ' + least + ' to ' + most + ' cm'}</span>}
                   </label>
                 ))}
                 <label className="check"><input type="checkbox" checked={film.rotate} onChange={(e) => setFilm({ ...film, rotate: e.target.checked })} /><span>{isHy ? 'Կարելի է պտտել' : 'Prints may be turned'}</span></label>
               </div>
+            )}
+            {tooWide.length > 0 && (
+              <p className="notice notice--warn" role="status" data-testid="film-too-narrow">
+                <IconAlert size={14} />
+                <span>{isHy ? 'Այս ժապավենին չեն տեղավորվում և դուրս կմնան՝ ' : 'These do not fit this film and will be left out: '}<strong>{listed(tooWide)}</strong></span>
+              </p>
             )}
           </div>
         </details>
@@ -219,6 +246,9 @@ export default function PrintCenter({ orderId }: { orderId: string }) {
                   {p.status === 'READY' && p.printStatus && <span className={'badge badge--' + STATUS[p.printStatus][2]}>{say(STATUS[p.printStatus])}</span>}
                   {p.status === 'FAILED' && <span className="badge badge--danger">{isHy ? 'Չստացվեց' : 'Failed'}</span>}
                   {p.status === 'CANCELLED' && <span className="badge">{isHy ? 'Չեղարկված' : 'Cancelled'}</span>}
+                  {p.status === 'READY' && p.notOnFilm.length > 0 && (
+                    <span className="export-row__notice" data-testid="not-on-film"><IconAlert size={13} />{isHy ? 'Ժապավենի վրա չկան (չտեղավորվեցին)՝ ' : 'Not on the film (did not fit): '}{listed(p.notOnFilm)}</span>
+                  )}
                   {p.here ? (
                     <button type="button" className="btn btn--ghost btn--sm" onClick={() => void save(p)}><IconDownload size={14} />{isHy ? 'Ներբեռնել' : 'Download'}</button>
                   ) : !live(p) && (
@@ -379,7 +409,7 @@ function RegionButton({ itemId, region, format }: { itemId: string; region: Regi
       onClick={async () => {
         setBusy(true)
         try {
-          await saveFile('/admin/print/items/' + itemId + '/regions/' + region.id + '/file?format=' + format, region.name + '.' + format.toLowerCase())
+          await saveFile('/admin/print/items/' + itemId + '/regions/' + region.id + '/file?format=' + format)
         } catch (error) {
           toast.error((isHy ? 'Ներբեռնումը ձախողվեց։ ' : '') + (error as Error).message)
         } finally {

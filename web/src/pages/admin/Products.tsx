@@ -5,6 +5,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
 import { adminError } from '../../lib/adminError'
+import { useAuthStore } from '../../store/auth'
 import { toast } from '../../store/toast'
 import { confirmDialog } from '../../store/confirm'
 import { TYPE_HY, askDelete, deleteError } from './ProductEdit'
@@ -89,7 +90,8 @@ export default function Products() {
           : adminError(error, isHy),
       ),
   })
-  const actions = (product: AdminProduct) => (
+  const canWrite = useAuthStore((s) => s.can('products:write'))
+  const actions = (product: AdminProduct) => canWrite && (
     <div className="flex gap-2">
       <button type="button" className="btn btn--sm" disabled={toggle.isPending} onClick={() => toggle.mutate(product)}>
         {product.active ? (isHy ? 'Թաքցնել' : 'Hide') : isHy ? 'Ցույց տալ' : 'Show'}
@@ -116,7 +118,7 @@ export default function Products() {
     <>
       <Toolbar>
         <SearchInput value={search} onChange={setSearch} onSearch={(text) => setParam('search', text)} placeholder={isHy ? 'Անվանում...' : 'Product name...'} />
-        <button
+        {canWrite && <button
           type="button"
           className="btn btn--sm btn--ghost"
           data-testid="retire-first"
@@ -134,7 +136,7 @@ export default function Products() {
           }}
         >
           {isHy ? 'Թաքցնել հին ապրանքները' : 'Hide old products'}
-        </button>
+        </button>}
         <span className="meta numeric ml-auto">
           {data.total} {isHy ? 'ապրանք' : 'products'}
         </span>

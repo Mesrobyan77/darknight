@@ -31,7 +31,7 @@ test('admin edits storefront content and it appears on the site', async ({ brows
   const original = await field.inputValue()
   await field.fill(marker)
   await page.getByTestId('content-save').click()
-  await expect(page.getByText('Saved')).toBeVisible()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
 
   const visitor = await browser.newPage()
   await useEnglish(visitor)
@@ -42,7 +42,7 @@ test('admin edits storefront content and it appears on the site', async ({ brows
   // Put the original announcement back.
   await field.fill(original)
   await page.getByTestId('content-save').click()
-  await expect(page.getByText('Saved').first()).toBeVisible()
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
 })
 
 test('admin creates a page and it is served at /p/<slug>', async ({ browser }) => {
@@ -57,7 +57,7 @@ test('admin creates a page and it is served at /p/<slug>', async ({ browser }) =
   await row.getByLabel(/Body.*\(EN\)/).fill('## Hello\n\n- one\n- two')
   await row.getByLabel('Published').check()
   await page.getByTestId('content-save').click()
-  await expect(page.getByText('Saved')).toBeVisible()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
 
   const visitor = await browser.newPage()
   await useEnglish(visitor)
@@ -70,8 +70,9 @@ test('admin creates a page and it is served at /p/<slug>', async ({ browser }) =
   await page.goto('/admin/content')
   const mine = page.locator('[data-testid^="page-"]').filter({ has: page.locator('input[value="' + slug + '"]') })
   await mine.getByRole('button', { name: 'REMOVE' }).click()
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Remove' }).click()
   await page.getByTestId('content-save').click()
-  await expect(page.getByText('Saved')).toBeVisible()
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible()
 })
 
 test('the return terms stay hidden until the owner has written them', async ({ browser }) => {
@@ -133,7 +134,7 @@ test('admin switches off the back print zone and the studio hides it', async ({ 
 
   await back.uncheck()
   await page.locator('button[type=submit]').first().click()
-  await expect(page.getByText('Saved').first()).toBeVisible()
+  await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
 
   const visitor = await browser.newPage()
   await useEnglish(visitor)
@@ -144,7 +145,7 @@ test('admin switches off the back print zone and the studio hides it', async ({ 
   if (was) {
     await back.check()
     await page.locator('button[type=submit]').first().click()
-    await expect(page.getByText('Saved').first()).toBeVisible()
+    await expect(page.getByText('Saved', { exact: true }).first()).toBeVisible()
   }
   await visitor.close()
   expect(problems).toEqual([])

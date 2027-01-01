@@ -57,11 +57,29 @@ export default function PrintMeasures({ productId, slug, saved, sizes: sold }: {
   const [size, setSize] = useState(shown.includes('M') ? 'M' : (shown[0] ?? 'M'))
 
   // Numbers that changed have not been confirmed by anyone.
+  const isMeasured = Object.values(form.sizes).some((m) => m.garmentWidth && m.garmentHeight)
   const edit = (patch: Partial<Profile>) => setForm((f) => ({ ...f, ...(patch.sizes ? { calibrated: false } : {}), ...patch }))
+  /** What was typed, `undefined` for an emptied box, `null` for what is not a number: then the old one stays. */
+  const read = (typed: string): number | undefined | null => {
+    if (!typed) return undefined
+    const value = Number(typed.replace(',', '.').replace(unit === 'cm' ? /\s*(սմ|cm)\.?$/i : /\s*(մմ|mm)\.?$/i, ''))
+    return value > 0 ? value : null
+  }
+  const wrong = () => {
+    setDrawn((n) => n + 1)
+    toast.error(isHy ? 'Գրիր միայն թիվ, օրինակ՝ 52,5։ Հին թիվը մնաց։' : 'Type a number only, such as 52.5. The old number was kept.')
+  }
   const setMeasure = (key: Measure, typed: string) => {
-    const { [key]: _, ...rest } = form.sizes[size] ?? {}
-    const value = Number(typed.replace(',', '.'))
-    edit({ sizes: { ...form.sizes, [size]: typed && value > 0 ? { ...rest, [key]: Math.round(value * per * 10) / 10 } : rest } })
+    const { [key]: old, ...rest } = form.sizes[size] ?? {}
+    const value = read(typed)
+    if (value === null) return wrong()
+    const next = value && Math.round(value * per * 10) / 10
+    if (next && next > 3000) {
+      setDrawn((n) => n + 1)
+      const label = MEASURES.find(([k]) => k === key)!
+      return toast.error(isHy ? '«' + label[1] + '». 300 սմ-ից մեծ չի լինում։ Հին թիվը մնաց։' : label[2] + ': no more than 300 cm. The old number was kept.')
+    }
+    if (next !== old) edit({ sizes: { ...form.sizes, [size]: next ? { ...rest, [key]: next } : rest } })
   }
 
   const save = useMutation({
@@ -184,9 +202,13 @@ export default function PrintMeasures({ productId, slug, saved, sizes: sold }: {
             </select>
           </label>
           {([['maxWidthMm', 'Տպիչի ամենամեծ լայնքը', 'Widest the printer takes'], ['maxHeightMm', 'Տպիչի ամենամեծ երկարությունը', 'Longest the printer takes']] as const).map(([key, hy, en]) => (
-            <label key={key + unit} className="field">
+            <label key={key + unit + drawn} className="field">
               <span className="field__label">{isHy ? hy : en}</span>
-              <input className="input numeric" inputMode="decimal" defaultValue={form[key] ? form[key]! / per : ''} onBlur={(e) => edit({ [key]: Number(e.target.value.replace(',', '.')) * per || undefined })} />
+              <input className="input numeric" inputMode="decimal" defaultValue={form[key] ? form[key]! / per : ''} onBlur={(e) => {
+                const value = read(e.target.value.trim())
+                if (value === null) return wrong()
+                edit({ [key]: value && value * per })
+              }} />
             </label>
           ))}
         </div>
@@ -209,6 +231,7 @@ export default function PrintMeasures({ productId, slug, saved, sizes: sold }: {
               disabled={form.demonstration}
               onChange={async (e) => {
                 if (!e.target.checked) return edit({ calibrated: false })
+                if (!isMeasured) return toast.error(isHy ? 'Դեռ ոչ մի չափ լրացված չէ։ Գրիր գոնե մեկ չափսի լայնքն ու երկարությունը։' : 'Nothing is measured yet: fill in at least the width and the length of one size.')
                 const sure = await confirmDialog({
                   title: isHy ? 'Չափե՞լ ես իրական հագուստը' : 'Have you measured the real garment?',
                   message: isHy ? 'Հաստատիր միայն այն ժամանակ, երբ փորձնական նկար ես տպել և տեղն ու չափը համընկել են։' : 'Confirm only after a test print whose place and size were right.',

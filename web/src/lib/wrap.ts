@@ -79,9 +79,9 @@ function garmentMask(url: string): Promise<Uint8Array | null> {
  * How the parts of this object that hang off the garment carry on behind it: over the shoulder,
  * or round one side. Null when it all fits.
  */
-export async function findFolds(object: DesignObject, area: PrintAreaSpec, garmentUrl?: string, otherUrl?: string): Promise<Cut | null> {
-  // Art put on a sleeve goes round it, and is printed whole as it is.
-  if (object.region) return null
+export async function findFolds(object: DesignObject, area: PrintAreaSpec, garmentUrl?: string, otherUrl?: string, round = false): Promise<Cut | null> {
+  // Art put on a sleeve goes round it, and is printed whole as it is: there is nothing to ask.
+  if (object.region && !round) return null
   const url = maskUrl(garmentUrl)
   const mask = url && (await garmentMask(url))
   const behindUrl = maskUrl(otherUrl)
@@ -158,10 +158,10 @@ export async function findFolds(object: DesignObject, area: PrintAreaSpec, garme
         })
         .reduce((a, b) => (b.score > a.score ? b : a))
     }
-    const round = (seam: number) => (x: number, y: number): [number, number] => [x + W - 2 * seam, y]
+    const slide = (seam: number) => (x: number, y: number): [number, number] => [x + W - 2 * seam, y]
     const topFold = best(edges.top, (line) => (x, y) => [W - x, 2 * line - y])
-    const leftFold = best(edges.left, round)
-    const rightFold = best(edges.right, round)
+    const leftFold = best(edges.left, slide)
+    const rightFold = best(edges.right, slide)
     const worth = (f: { shown: number; score: number }) => f.score > 0 && f.shown >= total * LEAST
 
     const side = rightFold.score > leftFold.score ? { over: 'right' as const, ...rightFold } : { over: 'left' as const, ...leftFold }
@@ -201,6 +201,20 @@ export function continuation(object: DesignObject, fold: Fold, from: PrintAreaSp
   const id = object.id + '-' + fold.over + '-wrap'
   if (fold.over !== 'top') return placed(object, id, x + fold.shift - across(to, to.placement.leftPct), y - down(to), object.rotation)
   return placed(object, id, across(from, 100) - x - across(to, to.placement.leftPct), 2 * (fold.at + down(from)) - y - down(to), object.rotation + 180)
+}
+
+/**
+ * What of the sleeve pieces on one side is seen on the other. They are printed whole and laid round
+ * the sleeve, so this is only for looking at: nothing here is saved, printed or charged.
+ */
+export async function roundSleeves(objects: DesignObject[], from: PrintAreaSpec, to: PrintAreaSpec, url?: string, otherUrl?: string): Promise<DesignObject[]> {
+  const out: DesignObject[] = []
+  for (const object of objects) {
+    if (!object.region?.endsWith('SLEEVE') || object.hidden) continue
+    const cut = await findFolds(object, from, url, otherUrl, true)
+    for (const fold of cut?.folds ?? []) if (fold.over !== 'top') out.push(continuation(object, fold, from, to))
+  }
+  return out
 }
 
 /** All of the piece on the other side: in the middle of it, or mirrored so that the edges meet. */

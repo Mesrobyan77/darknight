@@ -189,7 +189,7 @@ export default function ElementsPanel() {
       ...colours,
       width,
       height,
-    } as DesignObject)
+    } as DesignObject, { free: true })
   }
 
   return (
@@ -203,7 +203,7 @@ export default function ElementsPanel() {
             className="element"
             title={isHy ? art.hy : art.en}
             aria-label={isHy ? art.hy : art.en}
-            onClick={() => home && addObject({ ...artObject(art, home, inkFor(garmentHex)), zIndex: undefined })}
+            onClick={() => home && addObject({ ...artObject(art, home, inkFor(garmentHex)), zIndex: undefined }, { free: true })}
           >
             <svg viewBox="-4 -4 108 110" width="38" height="38" fill="currentColor" aria-hidden="true">
               <path d={art.d} />

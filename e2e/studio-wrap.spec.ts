@@ -9,7 +9,7 @@ const start = async (page: Page) => {
   await page.goto('/studio/apex-t-shirt')
   await expect(page.locator('.stage__area')).toBeVisible()
   await page.getByRole('tab', { name: 'TEXT' }).click()
-  await page.getByRole('button', { name: 'DARKNESS IS OURS' }).click()
+  await page.getByRole('button', { name: 'THE NIGHT IS OURS' }).click()
   await expect(page.locator('.stage__area')).toHaveAttribute('data-empty', 'false')
 }
 const drag = async (page: Page, from: [number, number], to: [number, number]) => {
@@ -80,7 +80,7 @@ const picture = async (page: Page, size: number) => {
   await expect(page.locator('.stage__area')).toBeVisible()
   const blue = await sharp({ create: { width: 1200, height: 2400, channels: 3, background: '#1d3fd1' } }).png().toBuffer()
   const buffer = await sharp({ create: { width: 2400, height: 2400, channels: 3, background: '#d1261d' } }).composite([{ input: blue, left: 1200, top: 0 }]).png().toBuffer()
-  await page.locator('#artwork-input').setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer })
+  await page.getByTestId('artwork-input').first().setInputFiles({ name: 'halves.png', mimeType: 'image/png', buffer })
   await expect(page.locator('.stage__area')).toHaveAttribute('data-empty', 'false')
   await page.waitForTimeout(500)
   await page.locator('.studio__right input[type=range]').nth(1).evaluate((el: HTMLInputElement, share) => {

@@ -206,7 +206,7 @@
 .design-grid {
   display: grid;
   gap: var(--space-3);
-  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
 }
 
 /* The admin's cards carry file buttons, which need room. */
@@ -286,6 +286,16 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.design-card__actions .btn:not(.flex-1) {
+  flex: none;
+  width: 40px;
+  padding-inline: 0;
+}
+
+.design-card__actions svg {
+  flex: none;
 }
 
 .design-card__actions {

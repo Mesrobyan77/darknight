@@ -117,6 +117,7 @@ async function build(job: IProductionPackage): Promise<void> {
       return disk
     }
 
+    let notOnFilm: IProductionPackage['notOnFilm']
     const rasters = new Map<string, string>()
     const plans = new Map<string, { plan: RegionPlan; mirrored: boolean }>()
     const pieces: GangPiece[] = []
@@ -217,6 +218,7 @@ async function build(job: IProductionPackage): Promise<void> {
     if (options.gang) {
       await step('GANG')
       const { sheets, tooLarge } = pack(pieces, options.gang)
+      notOnFilm = tooLarge.map((ref) => ({ item: Number(ref.split(':')[0]) + 1, region: plans.get(ref)!.plan.region, side: plans.get(ref)!.plan.side }))
       const named = (ref: string) => papers.find((p) => ref.startsWith(p.index + ':'))!.folder + ' ' + plans.get(ref)!.plan.name
       for (const [i, sheet] of sheets.entries()) {
         const stem = '08-GANG-SHEET/gang-sheet-' + String(i + 1).padStart(2, '0') + '-' + Math.round(sheet.widthMm) + 'x' + Math.round(sheet.lengthMm) + 'mm'
@@ -266,7 +268,7 @@ async function build(job: IProductionPackage): Promise<void> {
     for await (const chunk of createReadStream(packageFile(id))) hash.update(chunk as Buffer)
     await ProductionPackage.updateOne({ _id: job._id }, {
       $set: {
-        status: 'READY', printStatus: worst, fileName: job.orderNumber + '-' + suffix + '.zip', size: (await stat(packageFile(id))).size, checksum: hash.digest('hex'),
+        status: 'READY', printStatus: worst, ...(notOnFilm?.length ? { notOnFilm } : {}), fileName: job.orderNumber + '-' + suffix + '.zip', size: (await stat(packageFile(id))).size, checksum: hash.digest('hex'),
         files: files.map(({ path: name, bytes, sha256 }) => ({ path: name, bytes, sha256 })), progress: { done: total, total, step: 'DONE' }, finishedAt: new Date(),
       },
     })

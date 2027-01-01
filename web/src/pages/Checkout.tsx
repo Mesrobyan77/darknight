@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -31,6 +31,8 @@ const REGIONS = [
   'Տավուշ',
 ]
 
+const REGIONS_EN = ['Aragatsotn', 'Ararat', 'Armavir', 'Gegharkunik', 'Lori', 'Kotayk', 'Shirak', 'Syunik', 'Vayots Dzor', 'Tavush']
+
 interface FormState {
   firstName: string
   lastName: string
@@ -54,13 +56,19 @@ function isValidArmenianPhone(value: string): boolean {
   return /^(\+374|00374|0)?[1-9]\d{7}$/.test(digits)
 }
 
+/** As much as the server takes. A longer text is refused there without naming the field. */
+const MOST: Partial<Record<keyof FormState, number>> = { firstName: 80, lastName: 80, city: 120, district: 120, street: 200, building: 40, apartment: 40, instructions: 500, customerNote: 1000 }
+
+/** What was typed, kept in the page's memory only: a look back at the bag must not cost it. */
+let typed: { by?: string; form: FormState } | null = null
+
 export default function Checkout() {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
   const { t, locale, isHy, pick } = useI18n()
   const user = useAuthStore((s) => s.user)
 
-  const [form, setForm] = useState<FormState>({
+  const [form, setForm] = useState<FormState>(() => typed?.by === user?.id && typed ? typed.form : {
     firstName: '',
     lastName: '',
     phone: '',
@@ -76,6 +84,9 @@ export default function Checkout() {
     provider: 'CASH',
     customerNote: '',
   })
+  useEffect(() => {
+    typed = { by: user?.id, form }
+  }, [form, user?.id])
   const [touched, setTouched] = useState<Record<string, boolean>>({})
 
   // Prefill from the signed-in profile so returning customers barely type.
@@ -108,11 +119,15 @@ export default function Checkout() {
   const set = <K extends keyof FormState>(key: K, value: FormState[K]) =>
     setForm((prev) => ({ ...prev, [key]: value }))
 
+  /** The region chosen before a look at the other ways of delivery. */
+  const away = useRef({ region: '', city: '' })
   /** Yerevan is filled in only for Yerevan: left in a regional order, it would send the parcel there. */
   const chooseMethod = (method: DeliveryMethod) =>
     setForm((prev) => {
+      if (method === prev.method) return prev
+      if (prev.method === 'REGIONS') away.current = { region: prev.region, city: prev.city }
       const inYerevan = [YEREVAN, 'Yerevan'].includes(prev.city.trim())
-      if (method === 'REGIONS') return { ...prev, method, region: prev.region === YEREVAN ? '' : prev.region, city: inYerevan ? '' : prev.city }
+      if (method === 'REGIONS') return { ...prev, method, region: away.current.region || (prev.region === YEREVAN ? '' : prev.region), city: away.current.city || (inYerevan ? '' : prev.city) }
       if (method === 'YEREVAN') return { ...prev, method, region: YEREVAN, city: isHy ? YEREVAN : 'Yerevan' }
       return { ...prev, method }
     })
@@ -134,6 +149,10 @@ export default function Checkout() {
       if (!form.street.trim()) next.street = isHy ? 'Պարտադիր դաշտ' : 'Required'
       if (!form.building.trim()) next.building = isHy ? 'Պարտադիր դաշտ' : 'Required'
       if (form.method === 'REGIONS' && !form.region.trim()) next.region = isHy ? 'Պարտադիր դաշտ' : 'Required'
+    }
+    for (const [key, most] of Object.entries(MOST) as Array<[keyof FormState, number]>) {
+      const onScreen = needsAddress || !['city', 'district', 'street', 'building', 'apartment', 'instructions'].includes(key)
+      if (onScreen && form[key].trim().length > most) next[key] = isHy ? 'Շատ երկար է. տեղավորվում է ' + most + ' նիշ' : 'Too long: ' + most + ' characters fit'
     }
     return next
   }, [form, needsAddress, isHy])
@@ -165,6 +184,7 @@ export default function Checkout() {
         customerNote: form.customerNote || undefined,
       }),
     onSuccess: (result) => {
+      typed = null
       void queryClient.invalidateQueries({ queryKey: ['cart'] })
       // A hosted gateway takes over from here; otherwise go straight to confirmation.
       if (result.payment.redirectUrl) {
@@ -339,9 +359,9 @@ export default function Checkout() {
                     <option value="" disabled>
                       {isHy ? 'Ընտրիր մարզը' : 'Choose the region'}
                     </option>
-                    {REGIONS.map((region) => (
+                    {REGIONS.map((region, i) => (
                       <option key={region} value={region}>
-                        {region}
+                        {isHy ? region : REGIONS_EN[i]}
                       </option>
                     ))}
                   </select>
@@ -352,7 +372,7 @@ export default function Checkout() {
                 <Field label={t('checkout.city')} error={touched.city ? errors.city : undefined} required>
                   <input className="input" autoComplete="address-level2" {...field('city')} />
                 </Field>
-                <Field label={t('checkout.district')}>
+                <Field label={t('checkout.district')} error={errors.district}>
                   <input className="input" autoComplete="address-level3" {...field('district')} />
                 </Field>
               </div>
@@ -365,13 +385,13 @@ export default function Checkout() {
                   <Field label={t('checkout.building')} error={touched.building ? errors.building : undefined} required>
                     <input className="input" inputMode="numeric" {...field('building')} />
                   </Field>
-                  <Field label={t('checkout.apartment')}>
+                  <Field label={t('checkout.apartment')} error={errors.apartment}>
                     <input className="input" inputMode="numeric" {...field('apartment')} />
                   </Field>
                 </div>
               </div>
 
-              <Field label={t('checkout.instructions')}>
+              <Field label={t('checkout.instructions')} error={errors.instructions}>
                 <textarea className="textarea" rows={2} {...field('instructions')} />
               </Field>
             </>
@@ -406,7 +426,7 @@ export default function Checkout() {
             ))}
           </div>
 
-          <Field label={isHy ? 'Նշում պատվերի համար' : 'Order note'}>
+          <Field label={isHy ? 'Նշում պատվերի համար' : 'Order note'} error={errors.customerNote}>
             <textarea className="textarea" rows={2} {...field('customerNote')} />
           </Field>
         </fieldset>
@@ -475,7 +495,7 @@ export default function Checkout() {
         {Object.keys(errors).length > 0 && Object.keys(touched).length > 0 && (
           <p className="field__error">
             <IconAlert size={14} />
-            {isHy ? 'Լրացրու պարտադիր դաշտերը։' : 'Complete the required fields above.'}
+            {isHy ? 'Ստուգիր նշված դաշտերը։' : 'Check the marked fields above.'}
           </p>
         )}
 

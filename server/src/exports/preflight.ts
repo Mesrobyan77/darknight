@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto'
 import type { DesignSnapshot, IOrderItem, ItemProduction } from '../models/OrderItem.js'
-import { DEFAULT_PROFILE, type Finding, type PrintStatus, type ProductionProfile } from '../types/production.js'
+import { DEFAULT_PROFILE, isMeasured, type Finding, type PrintStatus, type ProductionProfile } from '../types/production.js'
 import type { DesignObject } from '../types/design.js'
 import { flatten, planRegions, unit, type RegionPlan } from './regions.js'
 import { pixels, possiblePpi } from './regionFiles.js'
@@ -233,16 +233,15 @@ function checkRegion(plan: RegionPlan, original: DesignSnapshot, production: Ite
     if (piece.cutShare > 0.01) {
       add({
         code: 'CUT_AT_EDGE', severity: piece.continues ? 'INFO' : 'WARNING',
-        hy: piece.continues ? 'Նկարը կտրվում է հագուստի եզրին և շարունակվում մյուս կողմում։ ' + what : 'Նկարի մի մասը հագուստից դուրս է և կտրված է, ինչպես հաճախորդը տեսել է։ ' + what,
-        en: piece.continues ? 'Artwork is cut at the edge of the garment and carries on on the other side. ' + what : 'Part of the artwork is off the garment and is cut, as the customer saw it. ' + what,
-        actual: percent(piece.cutShare), expected: '0%',
+        hy: piece.continues ? 'Նկարը կտրվում է հագուստի եզրին և շարունակվում մյուս կողմում։ ' + what : 'Նկարի մի մասը (' + percent(piece.cutShare) + ') հագուստից դուրս է և կտրված է, ինչպես հաճախորդը տեսել է։ ' + what,
+        en: piece.continues ? 'Artwork is cut at the edge of the garment and carries on on the other side. ' + what : 'Part of the artwork (' + percent(piece.cutShare) + ') is off the garment and is cut, as the customer saw it. ' + what,
         ...(piece.continues ? {} : { fixHy: 'Ամբողջ նկարը «Սկզբնական ֆայլեր» պանակում է։', fixEn: 'The whole picture is in the folder of originals.' }),
       })
     }
     if (piece.overShare > 0.05) {
       add({
-        code: 'OVER_SLEEVE', severity: 'WARNING', actual: percent(piece.overShare), expected: '0%',
-        hy: 'Թևի նկարը թևի երևացող մասից մեծ է։ Ֆայլում այն ամբողջական է։', en: 'The sleeve art is larger than the part of the sleeve that is seen. It is whole in the file.',
+        code: 'OVER_SLEEVE', severity: 'WARNING',
+        hy: 'Թևի նկարի ' + percent(piece.overShare) + '-ը թևի երևացող մասից դուրս է։ Ֆայլում այն ամբողջական է։', en: percent(piece.overShare) + ' of the sleeve art goes past the part of the sleeve that is seen. It is whole in the file.',
         fixHy: 'Չափիր իրական թևը մինչև տպելը։', fixEn: 'Measure the real sleeve before printing.',
       })
     }
@@ -367,12 +366,14 @@ export async function preflight(item: Pick<IOrderItem, 'designSnapshot' | 'produ
     findings.push({ code: 'FOLD', severity: 'WARNING', hy: 'Նկարը շարունակվում է կողքի կարից այն կողմ։ Պատրաստի շապիկի վրա կարի մոտ փոքր բացվածք կարող է մնալ։', en: 'The art carries on past a side seam. On a finished garment a small gap may stay at the seam.' })
   }
 
-  const calibrated = profile.calibrated && !profile.demonstration
+  // Confirming a garment says nothing of a size whose numbers were never filled in.
+  const measured = isMeasured(profile.sizes[item.snapshot.size])
+  const calibrated = profile.calibrated && !profile.demonstration && measured
   if (!calibrated) {
     findings.push({
       code: 'NOT_CALIBRATED', severity: 'WARNING',
-      hy: profile.demonstration ? 'Հագուստի չափերը փորձնական են, ոչ իրական։' : 'Հագուստի իրական չափերը դեռ հաստատված չեն։ Նկարի չափը ճիշտ է, բայց տեղը հագուստի վրա մոտավոր է։',
-      en: profile.demonstration ? 'The garment measurements are for demonstration, not real.' : 'The real measurements of this garment are not confirmed. The size of the art is right; its place on the garment is approximate.',
+      hy: profile.demonstration ? 'Հագուստի չափերը փորձնական են, ոչ իրական։' : profile.calibrated ? item.snapshot.size + ' չափսի իրական չափերը լրացված չեն։ Նկարի չափը ճիշտ է, բայց տեղը հագուստի վրա մոտավոր է։' : 'Հագուստի իրական չափերը դեռ հաստատված չեն։ Նկարի չափը ճիշտ է, բայց տեղը հագուստի վրա մոտավոր է։',
+      en: profile.demonstration ? 'The garment measurements are for demonstration, not real.' : profile.calibrated ? 'The real measurements of size ' + item.snapshot.size + ' are not filled in. The size of the art is right; its place on the garment is approximate.' : 'The real measurements of this garment are not confirmed. The size of the art is right; its place on the garment is approximate.',
       fixHy: 'Լրացրու այս ապրանքի էջում՝ «Տպագրության չափեր» բաժնում։', fixEn: 'Fill them in on this product’s page, under Print measurements.',
     })
   }

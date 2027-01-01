@@ -73,6 +73,7 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 ```
 
 - `e2e/functions.spec.ts` walks one customer and the admin from registration to a delivered order. `e2e/clicks.spec.ts` presses the buttons and follows the links on every page, as a visitor, a signed-in customer and an admin (of identical buttons on cards and rows only some are pressed); it refuses all changes, takes about 8 minutes and is best run alone: `npx playwright test clicks --project=desktop --workers=4`. `CLICKS_LOG=1` prints each press.
+- `e2e/testers.spec.ts` guards what the AI testers of January 2027 stumbled over.
 - On a busy computer tests fail on time limits. Run a failed one again alone before believing it.
 - There are no unit tests; `npm test` finds nothing.
 - Sign-in is limited to 20 tries per 15 minutes per server process: restart the API if tests get 429.
@@ -146,6 +147,9 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 - `inTurn` does not nest: a function that waits for its turn must not call another that does, or both wait for ever.
 - A new photograph of a garment needs `tools/regions.mts` run again; without it the whole side is one file and the check says so.
 - A print file must never carry a picture as text or let the PDF library read a PNG: one large cut-out took the server past 512 MB and every download answered 502. `pdf.adapter.ts` hands it raw pixels, `png.adapter.ts` lays pictures beside the drawing as files, and `ExportEngine` makes one file at a time.
+- In a PDF the cloth and the seams are cut with plain paths (`drawSide` in `pdf.adapter.ts`), never by the library's own `clip-path`: that one lays a mask inside a mask, and the Mac's Preview showed a scrap of the picture. `e2e/print-center.spec.ts` compares the PDF with the PNG (on a Mac only).
+- A garment counts as measured only for the sizes whose width and length are filled in (`isMeasured` in `types/production.ts`); the server refuses to confirm empty measurements.
+- The production board shows everything still to be made and the last 20 sent (`admin.production.routes.ts`). One list by date let old sent orders push new ones off it. A change of stage says which stage the person was looking at (`from`), and is refused when it has moved meanwhile.
 - Memory is bounded in three places; keep all of them: a new upload above `STORED_PIXELS` is printed from a smaller copy (`lib/image.ts`; the sent file is kept), the pictures of one printed side share `SIDE_PIXELS` (`exports/reconstruct.ts`), and `server/package.json` starts Node with `MALLOC_*` settings without which Linux keeps freed memory (peak 620 MB against 360 MB). Test such changes in a Linux container limited to 512 MB: a Mac does not show it.
 - Ready ZIPs wait in a temporary folder named after the server's port, and a server empties its own at the start: with one shared folder a second server on the same computer deleted the package the first was making.
 - `place.onPhoto` in a ZIP's `quality-report.json` says where each print lies on the garment's photograph. The shirt can be put together again from the print files alone and compared with what the customer saw; keep it when the format changes.
@@ -157,6 +161,14 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 - Taking a background away only works on a background of one plain colour; anything else is refused in words. It makes a second picture and keeps the first (`uncut` in the design), so it can be put back. Do not promise more: telling a person from a street needs a paid service.
 - The studio draws a piece again when its picture's address changes (`dnSrc` in `DesignCanvas.tsx`). Without that the print had no background while the screen still showed it.
 - A new product starts hidden and without a price, and the page `returns` starts switched off and empty. A published page without words is not shown. Do not write return terms for the owner.
+- Armenian in capitals: «և» becomes «ԵՎ» (`capitals()` in `lib/i18n.ts`), never what `toUpperCase` gives. The studio and `reconstruct.ts` must do it alike, or the print differs from the screen.
+- Drawings made of lines only have no fill: `pathInk` in `fabricAdapter.ts` keeps it that way. Without it they came out as black squares.
+- A side with nothing on it cannot be switched on for printing; a new piece takes a free spot (`freeSpot` in `store/editor.ts`). One design shared by several lines of the bag asks whether a change is for all of them.
+- In 3D art that goes round a sleeve is seen from the other face too (`roundSleeves` in `wrap.ts`). That is for looking only: the print files are not made from it.
+- A sent order may be cancelled when the parcel comes back: what was printed leaves the stock, what was plain returns to it (`orderStatus.service.ts`). An order for pickup goes from ready to delivered and is never "sent" (`trackingSteps`).
+- The bag shows the photograph of the chosen colour (`frontOf` in `cart.service.ts`), not the product's first one.
+- Admin → Content keeps what was typed until it is saved or taken back (`unsaved` in `Content.tsx`). Rows are removed after a question; two pages cannot share an address.
+- The header measures its links: when the owner adds more than fit, they wait behind the menu button (`data-crowded`).
 - Motion must stop for `prefers-reduced-motion`, and `LivingTee` must fall back to the plain picture.
 
 ## State of the work
@@ -166,6 +178,8 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 28 December 2026 (security): access to pictures by id, picture size, staff rights, request limits, test accounts, double orders and repeated status changes were fixed, and `jsdom` updated. A review, not a full audit.
 
 30 December 2026: seven AI testers (Haiku; four customers, an order manager, a printer, the owner; on a local copy, not real people) walked the shop. Fixed on the branch: pictures lost after undo, steps on the 3D edge, sheet sizes that differed from the files, regional orders left with «Երևան», English messages and codes shown to customers.
+
+1 January 2027: nine more AI testers (Sonnet; five customers, one of them buying for a company, the owner, a content editor, an order manager, a printer; on a local copy, not real people) pressed nearly everything. Fixed on the branch: print PDFs and film sheets that lost most of a cut picture in some programs, empty measurements that could be confirmed, two kinds of package asked for at once, prints too large for the film (now said on the screen), a stage undone by a page left open, typed content lost between sections of Admin → Content, returned parcels, pickup orders, the chosen colour's photograph in the bag, drawings filled with black, and many words and messages. Not done: search in the shop, a page for one customer, cancelling an order as a guest.
 
 1 January 2027: what those testers asked for was built on the same branch: cash marked as received (with a list of delivered orders whose cash is not marked, and in the accountant's table), a paper for the courier, a question before «Ուղարկված» and «Առաքված», a plain background taken off a picture, new products hidden and without a price, unfinished studio work kept when a ready design is opened, an empty page for the return terms.
 
@@ -196,6 +210,8 @@ Asked for by the synthetic panels of 25 December 2026 (20 customers, 5 staff; `o
 - Saving Admin → Content section by section, with a preview; search in Designs; paying by transfer with an invoice for companies.
 
 Known limits:
+- There is no “forgotten password”: the shop sends no email. A customer who forgot it can still order as a guest; the owner has `ADMIN_PASSWORD` in Render.
+- The pomegranate branch is 1400 pixels wide: at the size it is offered on the chest and sleeves it prints at about 48 PPI, and both the studio and the print centre say it is too small. It needs a larger picture from the owner.
 - Cash is marked by hand: a delivered order without the mark may still have been paid. Orders delivered before January 2027 have no mark.
 - The memory taken by removing a background was measured on a Mac only, not in a Linux container of 512 MB.
 - "Today" and "this month" on the dashboard follow the server's clock (UTC on Render), the accountant's table follows Yerevan.

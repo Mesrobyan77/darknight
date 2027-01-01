@@ -46,6 +46,7 @@ export function SearchInput({
           ref={input}
           className="input pl-9"
           value={value}
+          maxLength={100}
           onChange={(event) => onChange(event.target.value)}
           placeholder={placeholder ?? (isHy ? 'Որոնել...' : 'Search...')}
           type="search"

@@ -75,13 +75,15 @@ export interface Template {
   en: string
   /** Switched off under Admin → Content. */
   show?: boolean
+  /** Made for the back: opened from a card, it lies there. */
+  side?: 'FRONT' | 'BACK'
   parts: Part[]
 }
 
 /** Ready layouts. Every word stays editable: tap it on the garment and type your own. */
 export const TEMPLATES: Template[] = [
   { id: 'nran-front', hy: 'Նռան ճյուղ (դիմաց)', en: 'Pomegranate branch (front)', parts: [{ image: '/photos/designs/nran-front.png', width: 2.92, y: 0.52 }] },
-  { id: 'nran-back', hy: 'Նռան ճյուղ (հետև)', en: 'Pomegranate branch (back)', parts: [{ image: '/photos/designs/nran-back.png', width: 2.92, y: 0.52 }] },
+  { id: 'nran-back', hy: 'Նռան ճյուղ (հետև)', en: 'Pomegranate branch (back)', side: 'BACK', parts: [{ image: '/photos/designs/nran-back.png', width: 2.92, y: 0.52 }] },
   { id: 'ararat', hy: 'Արարատ', en: 'Ararat', parts: [{ art: 'ararat', width: 0.85, y: -0.12 }, { text: 'ԱՐԱՐԱՏ', fit: 0.85, y: 0.36 }] },
   { id: 'cat', hy: 'Կատու', en: 'Cat', parts: [{ art: 'cat', width: 0.7, y: -0.12 }, { text: 'ՉԵՄ ՈՒԶՈՒՄ', fit: 0.85, y: 0.42 }] },
   { id: 'nur', hy: 'Նուռ', en: 'Pomegranate', parts: [{ art: 'nur', width: 0.75, y: 0 }] },

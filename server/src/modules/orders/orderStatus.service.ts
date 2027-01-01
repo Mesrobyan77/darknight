@@ -16,6 +16,8 @@ const STAGE_FOR_STATUS: Partial<Record<OrderStatus, ProductionStage>> = {
   QUALITY_CHECK: 'QUALITY_CHECK',
   READY: 'READY',
   SHIPPED: 'SHIPPED',
+  // Fetched from the shop: it leaves the board like one that was sent.
+  DELIVERED: 'SHIPPED',
 }
 
 export interface TransitionActor {
@@ -43,7 +45,9 @@ export async function transitionOrder(
   const previousStatus = order.status
   if (previousStatus === newStatus) return
 
-  const allowed = ORDER_STATUS_FLOW[previousStatus] ?? []
+  const allowed = [...(ORDER_STATUS_FLOW[previousStatus] ?? [])]
+  // Fetched from the shop: nothing is sent.
+  if (previousStatus === 'READY' && order.delivery.method === 'PICKUP') allowed.push('DELIVERED')
   if (!allowed.includes(newStatus)) {
     throw badRequest(
       'An order cannot move from ' + previousStatus + ' to ' + newStatus + '.',
@@ -51,11 +55,12 @@ export async function transitionOrder(
     )
   }
 
-  const items = await OrderItem.find({ orderId: order._id }).select('variantId quantity snapshot').lean()
+  const items = await OrderItem.find({ orderId: order._id }).select('variantId quantity snapshot designSnapshot.sourceDesignId').lean()
   const reservations = items.map((i) => ({
     variantId: i.variantId,
     quantity: i.quantity,
     label: i.snapshot.productName,
+    printed: Boolean(i.designSnapshot),
   }))
 
   // Only the request that actually moves the order goes on: several at once must not return or
@@ -72,7 +77,12 @@ export async function transitionOrder(
     order.deliveredAt = new Date()
   }
   if (newStatus === 'CANCELLED') {
-    await releaseStock(reservations, order._id)
+    // A garment that was printed and sent comes back with somebody's picture on it: it cannot be sold again.
+    const spoiled = previousStatus === 'SHIPPED' ? reservations.filter((r) => r.printed) : []
+    const whole = reservations.filter((r) => !spoiled.includes(r))
+    if (spoiled.length) await deductStock(spoiled, order._id)
+    if (whole.length) await releaseStock(whole, order._id)
+    if (previousStatus === 'SHIPPED') await Shipment.updateOne({ orderId: order._id }, { $set: { status: 'RETURNED' } })
     order.cancelledAt = new Date()
     order.cancellationReason = note
   }
@@ -110,6 +120,15 @@ export async function transitionOrder(
     note,
   })
 }
+
+/** What the customer follows; an order fetched from the shop is never on its way. */
+export const trackingSteps = (method: string) =>
+  method === 'PICKUP'
+    ? TRACKING_STEPS.filter((step) => step.status !== 'SHIPPED').map((step) =>
+        step.status === 'READY'
+          ? { ...step, label: 'Ready to pick up', labelHy: 'Պատրաստ է, կարող ես վերցնել' }
+          : step.status === 'DELIVERED' ? { ...step, label: 'Picked up', labelHy: 'Վերցված է' } : step)
+    : TRACKING_STEPS
 
 /** The public-facing progression shown on the tracking page. */
 export const TRACKING_STEPS: Array<{ status: OrderStatus; label: string; labelHy: string }> = [

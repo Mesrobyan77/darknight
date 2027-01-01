@@ -148,12 +148,14 @@ export default function Studio() {
     const loaded = productQuery.data?.product
     if (!loaded) return
 
-    const colorParam = searchParams.get('color') ?? designQuery.data?.variant?.color
+    // Another garment picked here keeps the colour and size chosen on the first one, where it has them.
+    const was = visited.current.size > 0 ? useEditorStore.getState() : null
+    const colorParam = searchParams.get('color') ?? designQuery.data?.variant?.color ?? was?.activeColor()?.color
     const colorIndex = colorParam
       ? Math.max(0, loaded.colors.findIndex((c) => c.color.toLowerCase() === colorParam.toLowerCase()))
       : 0
 
-    const sizeParam = searchParams.get('size') ?? designQuery.data?.variant?.size
+    const sizeParam = searchParams.get('size') ?? designQuery.data?.variant?.size ?? (was?.sizeConfirmed ? was.activeSize()?.size : undefined)
     const sizeIndex = loaded.colors[colorIndex]?.sizes.findIndex((s) => s.size === sizeParam && s.inStock) ?? -1
 
     // A new design begun here earlier comes back; a saved, ready or handed-over one is never touched.
@@ -167,7 +169,7 @@ export default function Studio() {
       sizeIndex: sizeIndex >= 0 ? sizeIndex : undefined,
     })
     if (draft) {
-      useEditorStore.setState({ objects: draft.objects, printConfiguration: draft.printConfiguration, dirty: true })
+      useEditorStore.setState({ objects: draft.objects, printConfiguration: draft.printConfiguration, quantity: draft.quantity ?? 1, premiumPrint: draft.premiumPrint ?? false, dirty: true })
       toast.info(isHy ? 'Վերադարձրինք քո չավարտած ձևավորումը' : 'Your unfinished design is back')
     }
     // Intentionally keyed on identity only: reloading would discard in-progress work.
@@ -219,6 +221,9 @@ export default function Studio() {
       printConfiguration: data.design.printConfiguration,
     })
     setValidation(data.validation)
+    // Opened from the bag: as many pieces, printed the same way, as the line there says.
+    const pieces = Number(searchParams.get('quantity'))
+    if (pieces >= 1) useEditorStore.setState({ quantity: Math.min(99, Math.round(pieces)), premiumPrint: searchParams.get('premium') === '1' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [designQuery.data?.design?.id, productQuery.data?.product?.id])
 
@@ -234,7 +239,8 @@ export default function Studio() {
         ? tryOnTemplate(searchParams.get('art') ?? '', (searchParams.get('text') ?? '').slice(0, 40))
         : null)
     const state = useEditorStore.getState()
-    const side = searchParams.get('side') === 'BACK' && state.printArea('BACK') ? 'BACK' : 'FRONT'
+    const wanted = searchParams.get('side') ?? template?.side
+    const side = wanted === 'BACK' && state.printArea('BACK') ? 'BACK' : 'FRONT'
     const area = state.printArea(side)
     if (!template || !area || designId || handedOver.current || state.product?.slug !== productSlug) return
     handedOver.current = true
@@ -263,14 +269,23 @@ export default function Studio() {
     previousCount.current = objectCount
   }, [objectCount])
 
+  // What the server refused was about the design as it was then. Any change gets a new chance.
+  useEffect(
+    () =>
+      useEditorStore.subscribe((state, before) => {
+        if (state.objects !== before.objects || state.printConfiguration !== before.printConfiguration) setValidation(null)
+      }),
+    [],
+  )
+
   const draftSaved = useRef(true)
   // Every change to a new design is kept until it reaches the cart.
   useEffect(
     () =>
       useEditorStore.subscribe((state, before) => {
         if (designId || !state.product || state.product.slug !== productSlug || !before.product) return
-        if (state.objects === before.objects && state.printConfiguration === before.printConfiguration && state.colorIndex === before.colorIndex) return
-        draftSaved.current = writeDraft(state.product.slug, { objects: state.objects, printConfiguration: state.printConfiguration, colorIndex: state.colorIndex, ready: state.past.length <= readyAt.current })
+        if (state.objects === before.objects && state.printConfiguration === before.printConfiguration && state.colorIndex === before.colorIndex && state.quantity === before.quantity && state.premiumPrint === before.premiumPrint) return
+        draftSaved.current = writeDraft(state.product.slug, { objects: state.objects, printConfiguration: state.printConfiguration, colorIndex: state.colorIndex, quantity: state.quantity, premiumPrint: state.premiumPrint, ready: state.past.length <= readyAt.current })
       }),
     [designId, productSlug],
   )
@@ -314,6 +329,10 @@ export default function Studio() {
     return { front: frontPreview, back: backPreview }
   }, [])
 
+  /** The design about which it is already settled that it may change everywhere. */
+  const sharedAnswer = useRef<string | null>(null)
+  const adding = useRef(false)
+
   const save = useMutation({
     mutationFn: async () => {
       const payload = useEditorStore.getState().toPayload()
@@ -321,7 +340,22 @@ export default function Studio() {
 
       const preview = await buildPreviews()
       const body = { ...payload, preview }
-      const currentId = useEditorStore.getState().designId
+      let currentId = useEditorStore.getState().designId
+      // Several lines of the bag may wear one design: changing it for one of them must not change the rest unasked.
+      if (currentId && sharedAnswer.current !== currentId) {
+        const bag = await api.get<{ items: Array<{ itemId: string; designId?: string }> }>('/cart').catch(() => null)
+        const others = bag?.items.filter((line) => line.designId === currentId && line.itemId !== searchParams.get('item')) ?? []
+        if (others.length > 0) {
+          const all = await confirmDialog({
+            title: isHy ? 'Փոխե՞լ նաև զամբյուղի մյուս հագուստների վրա' : 'Change it on the other garments in your bag too?',
+            message: isHy ? 'Այս նույն դիզայնը զամբյուղում կա նաև ուրիշ հագուստի կամ չափսի վրա։' : 'The same design is also on another garment or size in your bag.',
+            confirmLabel: isHy ? 'Բոլորի վրա' : 'On all of them',
+            cancelLabel: isHy ? 'Միայն այս մեկի' : 'Only on this one',
+          })
+          if (!all) currentId = null
+        }
+        sharedAnswer.current = currentId
+      }
 
       return currentId
         ? api.put<{ design: DesignSummary; validation: DesignValidation }>('/designs/' + currentId, body)
@@ -330,6 +364,7 @@ export default function Studio() {
     onSuccess: (result) => {
       useEditorStore.getState().setDesignId(result.design.id)
       useEditorStore.getState().markClean()
+      sharedAnswer.current = result.design.id
       setValidation(result.validation)
       void queryClient.invalidateQueries({ queryKey: ['account'] })
     },
@@ -383,8 +418,18 @@ export default function Studio() {
       toast.error(message)
       if (error instanceof ApiError && error.details) {
         const details = error.details as { issues?: DesignValidation['issues'] }
-        if (details.issues) setValidation({ valid: false, issues: details.issues })
+        if (details.issues) {
+          setValidation({ valid: false, issues: details.issues })
+          // What is wrong is on the garment, so the garment is what has to be seen.
+          setReviewing(false)
+          setSheetOpen(false)
+          const at = details.issues.find((issue) => issue.severity === 'ERROR')?.side
+          if (at) useEditorStore.getState().setSide(at)
+        }
       }
+    },
+    onSettled: () => {
+      adding.current = false
     },
   })
 
@@ -465,7 +510,7 @@ export default function Studio() {
 
   return (
     <div className="studio">
-      <Seo title={t('studio.title') + ' — ' + product.name} noindex path="/studio" />
+      <Seo title={t('studio.title') + ' — ' + pick(product, 'name')} noindex path="/studio" />
 
       {/* ------------------------------- Top bar ------------------------------ */}
       <header className="studio__top">
@@ -490,7 +535,7 @@ export default function Studio() {
         </Link>
 
         <div className="studio__title">
-          <strong>{designName && !designName.endsWith(' — custom') ? designName : pick(product, 'name')}</strong>
+          <strong>{designName && !/ — custom( \(\d+\))?$/.test(designName) ? designName : pick(product, 'name')}</strong>
           <span>
             {store.activeColor() && pick(store.activeColor()!, 'color')}
             {store.sizeConfirmed && <span className="slash">·</span>}
@@ -543,6 +588,8 @@ export default function Studio() {
           onClick={() => save.mutate(undefined, { onSuccess: () => toast.success(t('studio.saved')) })}
           data-busy={save.isPending}
           disabled={save.isPending}
+          aria-label={!dirty && !save.isPending ? t('studio.saved') : undefined}
+          title={!dirty && !save.isPending ? t('studio.saved') : undefined}
         >
           {save.isPending ? t('studio.saving') : dirty ? t('studio.save') : <IconCheck size={15} />}
         </button>
@@ -569,7 +616,7 @@ export default function Studio() {
       </aside>
 
       {/* ------------------------------- Canvas ------------------------------- */}
-      <div className="studio__canvas" data-mode={mode}>
+      <div className="studio__canvas" data-mode={mode} data-issue={errors.length > 0 || undefined}>
         <DesignCanvas garmentUrl={store.mockupUrl()} />
         {mode !== '2d' && (
           <Suspense fallback={null}>
@@ -602,7 +649,10 @@ export default function Studio() {
         {errors.length > 0 && (
           <div className="studio__issues" role="alert">
             <IconAlert size={15} />
-            <span>{isHy ? errors[0].messageHy : errors[0].message}</span>
+            <span>
+              {errors[0].side && (errors[0].side === 'BACK' ? t('studio.back') : t('studio.front')) + '. '}
+              {isHy ? errors[0].messageHy : errors[0].message}
+            </span>
           </div>
         )}
       </div>
@@ -680,7 +730,12 @@ export default function Studio() {
           total={quote.data?.quote.lineTotal}
           breakdown={quote.data?.quote.breakdown}
           busy={addToCart.isPending || save.isPending}
-          onConfirm={(sizes) => addToCart.mutate(sizes)}
+          onConfirm={(sizes) => {
+            // Two quick presses are one order.
+            if (adding.current) return
+            adding.current = true
+            addToCart.mutate(sizes)
+          }}
           onClose={() => setReviewing(false)}
         />
       )}

@@ -71,7 +71,7 @@ export default function OrderDetail() {
     order.delivery.apartment ? (isHy ? 'բն. ' : 'apt ') + order.delivery.apartment : null,
     order.delivery.district,
     order.delivery.city,
-    order.delivery.region,
+    order.delivery.region === order.delivery.city ? null : order.delivery.region,
   ]
     .filter(Boolean)
     .join(', ')
@@ -182,7 +182,7 @@ export default function OrderDetail() {
               <p className="meta mt-4">
                 {t('checkout.payment')}
                 <span className="slash">·</span>
-                {paymentLabel({ paymentProvider: payment.provider, paymentStatus: payment.status }, isHy)}
+                {paymentLabel({ paymentProvider: payment.provider, paymentStatus: payment.status, status: order.status }, isHy)}
               </p>
             )}
           </div>

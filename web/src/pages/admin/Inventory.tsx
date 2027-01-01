@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { ApiError, api } from '../../lib/api'
+import { adminError } from '../../lib/adminError'
+import { api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { toast } from '../../store/toast'
 import { ErrorState, LoadingState } from '../../components/ui/Feedback'
@@ -66,7 +67,7 @@ export default function Inventory() {
       void queryClient.invalidateQueries({ queryKey: ['admin'] })
       toast.success(isHy ? 'Պահեստը թարմացվեց' : 'Stock updated')
     },
-    onError: (error) => toast.error(error instanceof ApiError ? error.message : 'Could not update stock.'),
+    onError: (error) => toast.error(adminError(error, isHy)),
   })
 
   if (query.isLoading) return <LoadingState />
@@ -75,9 +76,15 @@ export default function Inventory() {
   const data = query.data!
 
   /** Commits a stock edit only when the value actually changed. */
-  const commitStock = (row: InventoryRow, raw: string) => {
-    const next = Number(raw)
-    if (!Number.isFinite(next) || next < 0 || next === row.stock) return
+  const commitStock = (row: InventoryRow, field: HTMLInputElement) => {
+    const next = Number(field.value)
+    // An emptied box is not "none left".
+    if (!field.value.trim() || !Number.isInteger(next) || next < 0) {
+      field.value = String(row.stock)
+      toast.error(isHy ? 'Գրիր ամբողջ թիվ՝ 0 կամ ավելի։ Պահեստը չի փոխվել։' : 'Type a whole number, 0 or more. The stock is as it was.')
+      return
+    }
+    if (next === row.stock) return
     adjust.mutate({ variantId: row.variantId, stock: next })
   }
 
@@ -131,7 +138,7 @@ export default function Inventory() {
                 min={0}
                 className="input numeric w-24 py-1"
                 defaultValue={row.stock}
-                onBlur={(event) => commitStock(row, event.target.value)}
+                onBlur={(event) => commitStock(row, event.target)}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') event.currentTarget.blur()
                 }}
@@ -172,7 +179,7 @@ export default function Inventory() {
                 min={0}
                 className="input numeric"
                 defaultValue={row.stock}
-                onBlur={(event) => commitStock(row, event.target.value)}
+                onBlur={(event) => commitStock(row, event.target)}
               />
             </label>
           </div>

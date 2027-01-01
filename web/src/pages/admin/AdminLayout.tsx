@@ -1,12 +1,12 @@
 import { BRAND } from '../../lib/brand'
 import { createContext, useContext, useEffect, useState } from 'react'
-import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { useAuthStore } from '../../store/auth'
-import { Seo } from '../../components/ui/Feedback'
+import { EmptyState, Seo } from '../../components/ui/Feedback'
 import {
   IconBox,
   IconChart,
@@ -76,10 +76,13 @@ export default function AdminLayout() {
   const can = useAuthStore((s) => s.can)
   const logout = useAuthStore((s) => s.logout)
 
-  const [railOpen, setRailOpen] = useState(false)
+  // Remembers the page it was opened on: a slow page arriving late must not shut a menu opened after the press.
+  const [openedAt, setOpenedAt] = useState<string | null>(null)
+  const railOpen = openedAt !== null
+  const setRailOpen = (open: boolean) => setOpenedAt(open ? window.location.pathname : null)
   const [meta, setMeta] = useState<PageMeta>({ title: 'Overview', titleHy: 'Ընդհանուր' })
 
-  useEffect(() => setRailOpen(false), [location.pathname])
+  useEffect(() => setOpenedAt((at) => (at === location.pathname ? at : null)), [location.pathname])
 
   useEffect(() => {
     document.body.style.overflow = railOpen ? 'hidden' : ''
@@ -90,6 +93,9 @@ export default function AdminLayout() {
 
   // Only the sections this account may actually use are listed.
   const links = NAV.filter((item) => can(item.permission))
+  /** The section the address belongs to: the longest match, since every address starts with /admin. */
+  const here = NAV.filter((item) => location.pathname === item.to || (!item.end && location.pathname.startsWith(item.to + '/'))).at(-1)
+  const allowed = !here || can(here.permission)
   const pending = useQuery({
     queryKey: ['admin', 'overview'],
     queryFn: () => api.get<{ orders: { pending: number } }>('/admin/analytics/overview'),
@@ -195,7 +201,16 @@ export default function AdminLayout() {
         </header>
 
         <main className="admin__main">
-          <Outlet />
+          {allowed ? (
+            <Outlet />
+          ) : links[0] && here?.to === '/admin' ? (
+            <Navigate to={links[0].to} replace />
+          ) : (
+            <EmptyState
+              title={isHy ? 'Այս բաժինը քեզ համար փակ է' : 'This section is closed to you'}
+              body={isHy ? 'Իրավունքները տալիս է խանութի տերը՝ «Օգտատերեր» բաժնում։' : 'The shop owner gives access under Users.'}
+            />
+          )}
         </main>
       </div>
     </PageMetaContext.Provider>

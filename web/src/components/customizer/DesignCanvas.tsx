@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import * as fabric from 'fabric'
 
-import { useI18n } from '../../lib/i18n'
+import { capitals, useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
 import { formatPrice } from '../../lib/format'
 import { constrainToPrintArea, type DesignObject } from '../../lib/design'
 import { maskUrl, outline } from '../../lib/garments'
 import { calm } from '../../lib/motion'
 import { onRegion } from '../../lib/place'
-import { buildFabricObject, faceReady, normalizeTextScale, readGeometry, stretches, type FabricObject } from './fabricAdapter'
+import { buildFabricObject, faceReady, normalizeTextScale, pathInk, readGeometry, stretches, type FabricObject } from './fabricAdapter'
 
 /**
  * The design surface.
@@ -263,7 +263,7 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
         await faceReady(object)
         if (fabricRef.current !== canvas) return
         const textbox = existing as fabric.Textbox
-        const content = object.uppercase ? object.text.toLocaleUpperCase('hy-AM') : object.text
+        const content = object.uppercase ? capitals(object.text) : object.text
         textbox.set({
           text: content,
           fontFamily: object.fontFamily,
@@ -290,6 +290,7 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
           await (existing as unknown as fabric.FabricImage).setSrc(object.src, { crossOrigin: 'anonymous' })
           if (fabricRef.current !== canvas) return
         }
+        if (object.type === 'path') existing.set(pathInk(object))
         existing.set({
           scaleX: (productionWidth * scale) / (existing.width || 1),
           scaleY: (productionHeight * scale) / (existing.height || 1),
@@ -356,7 +357,7 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement
       // Never hijack typing.
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
+      if ((target.tagName === 'INPUT' && !['file', 'checkbox', 'button'].includes((target as HTMLInputElement).type)) || target.tagName === 'SELECT' || target.tagName === 'TEXTAREA' || target.isContentEditable) return
 
       const store = useEditorStore.getState()
       const id = store.selectedId
@@ -365,6 +366,11 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
       if (meta && event.key.toLowerCase() === 'z') {
         event.preventDefault()
         event.shiftKey ? store.redo() : store.undo()
+        return
+      }
+      if (meta && event.key.toLowerCase() === 'y') {
+        event.preventDefault()
+        store.redo()
         return
       }
       if (meta && event.key.toLowerCase() === 'd' && id) {
@@ -399,6 +405,8 @@ export default function DesignCanvas({ garmentUrl }: { garmentUrl?: string }) {
       if (!delta) return
 
       event.preventDefault()
+      // One step back undoes the whole press, however long the key was held.
+      if (!event.repeat) store.commit()
       store.updateObject(id, { x: object.x + delta[0], y: object.y + delta[1] })
     }
 

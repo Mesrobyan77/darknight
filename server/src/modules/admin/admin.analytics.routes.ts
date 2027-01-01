@@ -37,7 +37,7 @@ adminAnalyticsRouter.get(
         { $group: { _id: null, total: { $sum: '$totals.total' }, count: { $sum: 1 } } },
       ]),
       Order.countDocuments({ status: 'PENDING' }),
-      ProductionJob.countDocuments({ stage: { $in: ['NEW', 'CONFIRMED', 'PRINTING', 'QUALITY_CHECK'] } }),
+      ProductionJob.countDocuments({ stage: { $in: ['CONFIRMED', 'PRINTING', 'QUALITY_CHECK'] }, orderId: { $nin: await Order.distinct('_id', { status: 'CANCELLED' }) } }),
       Inventory.countDocuments({ $expr: { $lte: [{ $subtract: ['$stock', '$reserved'] }, '$lowStockThreshold'] } }),
       User.countDocuments({ role: 'CUSTOMER' }),
     ])

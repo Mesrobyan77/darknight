@@ -559,11 +559,16 @@
     gap: 2px;
   }
 
+  .header__bar {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
   .header__nav a {
+    flex: none;
     display: inline-flex;
     align-items: center;
     min-height: 42px;
-    padding-inline: clamp(0.4rem, 3.2vw - 1.7rem, 1rem);
+    padding-inline: clamp(0.4rem, 3.2vw - 2rem, 1rem);
     border-radius: var(--radius-1);
     font-weight: 600;
     white-space: nowrap;
@@ -590,6 +595,15 @@
 
   .header__menu-btn {
     display: none;
+  }
+
+  .header[data-crowded] .header__nav {
+    visibility: hidden;
+    overflow: hidden;
+  }
+
+  .header[data-crowded] .header__menu-btn {
+    display: inline-flex;
   }
 
   .footer__main {

@@ -18,6 +18,9 @@ export const MEASURES = [
 export type Measure = (typeof MEASURES)[number]
 export type SizeMeasures = Partial<Record<Measure, number>>
 
+/** The two numbers without which a size has not been measured at all. */
+export const isMeasured = (size?: SizeMeasures): boolean => Boolean(size?.garmentWidth && size.garmentHeight)
+
 export interface ProductionProfile {
   /** Grows with every change, so an order says which one it was made with. */
   version: number

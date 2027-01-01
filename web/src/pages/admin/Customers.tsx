@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 import { api } from '../../lib/api'
@@ -63,6 +63,10 @@ export default function Customers() {
           {data.total} {isHy ? 'հաճախորդ' : 'customers'}
         </span>
       </Toolbar>
+      <p className="meta">
+        {isHy ? 'Այստեղ միայն հաշիվ բացածներն են։ Առանց հաշվի պատվիրողին փնտրիր պատվերներում՝ անունով կամ հեռախոսով։ ' : 'Only people with an account are here. Look for the others among the orders, by name or phone. '}
+        <Link className="link" to={'/admin/orders' + (params.get('search') ? '?search=' + encodeURIComponent(params.get('search')!) : '')}>{isHy ? 'Փնտրել պատվերներում' : 'Search the orders'}</Link>
+      </p>
 
       <DataView
         empty={data.items.length === 0}
@@ -86,7 +90,9 @@ export default function Customers() {
               {customer.phone && <span className="meta">{formatPhone(customer.phone)}</span>}
             </td>
             <td className="meta">{formatDate(customer.createdAt, locale)}</td>
-            <td className="numeric">{customer.orders}</td>
+            <td className="numeric">
+              {customer.orders > 0 ? <Link className="link" to={'/admin/orders?search=' + encodeURIComponent(customer.email)}>{customer.orders}</Link> : 0}
+            </td>
             <td className="numeric font-bold">{formatPrice(customer.spent, locale)}</td>
           </tr>
         ))}

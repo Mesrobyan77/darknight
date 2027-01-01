@@ -15,6 +15,12 @@ export function containsRegex(value: string): RegExp {
   return new RegExp(escapeRegex(value), 'i')
 }
 
+/** A phone typed the way it is shown, with spaces or a leading zero: it is stored as +374XXXXXXXX. */
+export function phoneRegex(value: string): RegExp | null {
+  const digits = value.replace(/\D/g, '').replace(/^0/, '')
+  return /^[+\d\s()-]+$/.test(value) && digits.length >= 2 ? containsRegex(digits) : null
+}
+
 /** Case-insensitive exact matcher, used for filter values such as colour names. */
 export function exactRegex(value: string): RegExp {
   return new RegExp('^' + escapeRegex(value) + '$', 'i')

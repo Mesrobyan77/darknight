@@ -44,7 +44,7 @@ const item = (product: string, color: string, template: string, side: Collection
 export const DEFAULT_CONTENT: SiteContent = {
   announcement: {
     enabled: true,
-    text: l('Անվճար առաքում Երևանում՝ 30 000 ֏-ից բարձր պատվերների համար', 'Free delivery in Yerevan on orders over 30,000 AMD'),
+    text: l('Անվճար առաքում Երևանում՝ 30 000 դրամից սկսած պատվերների համար', 'Free delivery in Yerevan on orders from 30,000 AMD'),
     link: '/p/how-to-order',
   },
   heroIntro: {
@@ -115,11 +115,11 @@ export const DEFAULT_CONTENT: SiteContent = {
   ],
   story: {
     title: l('Գիշերը մերն է', 'The night is ours'),
-    text: l('Բեռնիր պատկեր, գրիր հայերեն, տեղափոխիր, պտտիր, տպիր։ Քո ձևով։', 'Upload artwork, set Armenian type, move it, rotate it, print it. Your way.'),
+    text: l('Վերբեռնիր նկար, գրիր հայերեն, տեղափոխիր, պտտիր, տպիր։ Քո ձևով։', 'Upload artwork, set Armenian type, move it, rotate it, print it. Your way.'),
     chapters: [
       {
         title: l('Երևան, գիշերը', 'Yerevan, at night'),
-        text: l('Hagnem-ը սկսվեց մի պարզ բանից՝ քաղաքում վաճառվող հագուստը մերը չէր։ Ուրիշի գաղափարը, ուրիշի տառատեսակը, ուրիշի լեզուն։', 'Hagnem started from something simple: the clothing sold in this city was not ours. Someone else idea, someone else typeface, someone else language.'),
+        text: l('Hagnem-ը սկսվեց մի պարզ բանից՝ քաղաքում վաճառվող հագուստը մերը չէր։ Ուրիշի գաղափարը, ուրիշի տառատեսակը, ուրիշի լեզուն։', 'Hagnem started from something simple: the clothing sold in this city was not ours. Someone else’s idea, someone else’s typeface, someone else’s language.'),
         image: '/photos/night-wide.webp',
       },
       {

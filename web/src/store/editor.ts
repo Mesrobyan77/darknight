@@ -71,7 +71,8 @@ interface EditorState {
   setZoom: (zoom: number) => void
   select: (id: string | null) => void
 
-  addObject: (object: Omit<DesignObject, 'zIndex'> & { zIndex?: number }) => string
+  /** `free`: where another piece already lies on the spot, this one goes beside it. */
+  addObject: (object: Omit<DesignObject, 'zIndex'> & { zIndex?: number }, options?: { free?: boolean }) => string
   /** Live update during a drag. Does not record history. */
   updateObject: (id: string, patch: Partial<DesignObject>) => void
   /** Records the current state as an undo step. Called when an interaction ends. */
@@ -232,9 +233,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
   select: (selectedId) => set(selectedId === get().selectedId ? { selectedId } : { selectedId, freed: null }),
   setFreed: (freed) => set({ freed }),
 
-  addObject: (input) => {
+  addObject: (input, options) => {
     const { side, objects } = get()
     const list = objects[side]
+    if (options?.free) input = freeSpot(input, list, get().printArea(side))
     const object = {
       ...input,
       id: input.id || createId(),
@@ -261,7 +263,10 @@ export const useEditorStore = create<EditorState>((set, get) => ({
     const other = side === 'FRONT' ? 'BACK' : 'FRONT'
     const before = objects[side].find((o) => o.id === id)
     if (!before) return
-    const after = { ...before, ...patch } as DesignObject
+    const area = get().printArea(side)
+    const wanted = { ...before, ...patch } as DesignObject
+    // Typed numbers, arrows and copies too: nothing leaves the garment unseen.
+    const after = area ? constrainToPrintArea(wanted, area.widthPx, area.heightPx) : wanted
     set({
       objects: {
         [side]: objects[side].map((o) => (o.id === id ? after : before.pair && o.pair === before.pair ? (after.pair ? twin(before, after, o) : { ...o, pair: undefined }) : o)),
@@ -274,6 +279,9 @@ export const useEditorStore = create<EditorState>((set, get) => ({
 
   commit: () => {
     const { objects, printConfiguration, past } = get()
+    // Nothing has changed since the last step, so there is nothing to go back to.
+    if (past.length > 0 && lastCommit[0] === objects && lastCommit[1] === printConfiguration) return
+    lastCommit = [objects, printConfiguration]
     const snapshot: Snapshot = {
       FRONT: objects.FRONT.map(kept),
       BACK: objects.BACK.map(kept),
@@ -346,7 +354,7 @@ export const useEditorStore = create<EditorState>((set, get) => ({
       x: source.x + 60,
       y: source.y + 60,
       zIndex: Math.max(...objects[side].map((o) => o.zIndex)) + 1,
-      name: (source.name ?? defaultName(source)) + ' copy',
+      name: nextName(source.name ?? defaultName(source), objects[side].map((o) => o.name ?? '')),
     } as DesignObject
 
     set({ objects: { ...objects, [side]: [...objects[side], copy] }, selectedId: copy.id, dirty: true })
@@ -577,24 +585,39 @@ function twin(before: DesignObject, after: DesignObject, other: DesignObject): D
   } as DesignObject
 }
 
-/** A side left empty is not printed, so it is not charged either. With nothing at all, the choice stays. */
+/** A side left empty is not printed, so it is not charged either. With nothing at all, the price of a front print is shown. */
 function printedSides(objects: Record<SideKey, DesignObject[]>, now: { front: boolean; back: boolean }) {
-  if (objects.FRONT.length + objects.BACK.length === 0) return now
+  if (objects.FRONT.length + objects.BACK.length === 0) return { front: true, back: false }
   return { front: now.front && objects.FRONT.length > 0, back: now.back && objects.BACK.length > 0 }
 }
 
-const areaCache = new WeakMap<object, { placement: object; area: PrintAreaSpec }>()
+/** What the newest step in the history was taken of. */
+let lastCommit: unknown[] = []
 
-/** Clamps an object to the print area, then writes it back to the store. */
-export function constrainAndUpdate(id: string, patch: Partial<DesignObject>): void {
-  const store = useEditorStore.getState()
-  const area = store.printArea()
-  const object = store.currentObjects().find((o) => o.id === id)
-  if (!object || !area) return
-
-  const merged = { ...object, ...patch } as DesignObject
-  const constrained = constrainToPrintArea(merged, area.widthPx, area.heightPx)
-  store.updateObject(id, constrained)
+/** "Cat", "Cat 2", "Cat 3": no word that would need translating. */
+function nextName(name: string, taken: string[]): string {
+  const base = name.replace(/ \d+$/, '')
+  let n = 2
+  while (taken.includes(base + ' ' + n)) n++
+  return base + ' ' + n
 }
+
+/** A new piece goes below what already lies on its spot, or a little aside where there is no room left. */
+function freeSpot<T extends Partial<DesignObject>>(input: T, list: DesignObject[], area: PrintAreaSpec | null): T {
+  if (!area) return input
+  const size = { w: (input.width ?? 0) * (input.scaleX ?? 1), h: (input.height ?? 0) * (input.scaleY ?? 1) }
+  let [x, y] = [input.x ?? 0, input.y ?? 0]
+  const near = 0.02 * area.widthPx
+  for (let tries = 0; tries < 20; tries++) {
+    const there = list.find((o) => !o.hidden && Math.abs(o.x + (o.width * o.scaleX) / 2 - x - size.w / 2) < near && Math.abs(o.y + (o.height * o.scaleY) / 2 - y - size.h / 2) < near)
+    if (!there) break
+    const below = there.y + there.height * there.scaleY + near / 2
+    if (below + size.h < area.heightPx * 0.8) y = below
+    else [x, y] = [x + near * 1.5, y + near * 1.5]
+  }
+  return { ...input, x, y }
+}
+
+const areaCache = new WeakMap<object, { placement: object; area: PrintAreaSpec }>()
 
 export { EMPTY }

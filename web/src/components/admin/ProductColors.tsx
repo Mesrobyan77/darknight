@@ -161,7 +161,11 @@ function Color({ productId, current, initial, basePrice, onDone }: { productId: 
             type="button"
             className="btn btn--primary btn--sm"
             disabled={save.isPending || d.sizes.length === 0 || !(d.color.trim() || d.colorHy.trim())}
-            onClick={() => save.mutate()}
+            onClick={() => {
+              const empty = d.sizes.find((s) => !(s.price > 0))
+              if (empty) toast.error(isHy ? 'Գրիր ' + empty.size + ' չափսի գինը։' : 'Enter a price for size ' + empty.size + '.')
+              else save.mutate()
+            }}
             data-testid="color-save"
           >
             {isHy ? 'Պահպանել գույնը' : 'Save colour'}
@@ -224,8 +228,9 @@ function Color({ productId, current, initial, basePrice, onDone }: { productId: 
                   className="input numeric"
                   aria-label={(isHy ? 'Գին ' : 'Price ') + size}
                   disabled={!row}
-                  value={row?.price ?? ''}
-                  onChange={(e) => setD({ ...d, sizes: d.sizes.map((s) => (s.size === size ? { ...s, price: Number(e.target.value) } : s)) })}
+                  value={row && !Number.isNaN(row.price) ? row.price : ''}
+                  aria-invalid={Boolean(row && !(row.price > 0))}
+                  onChange={(e) => setD({ ...d, sizes: d.sizes.map((s) => (s.size === size ? { ...s, price: e.target.value === '' ? NaN : Number(e.target.value) } : s)) })}
                 />
               </div>
             )

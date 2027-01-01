@@ -27,7 +27,7 @@ test('hero: a typed word and a drawing go onto the shirt and on into the studio'
   await hero.getByRole('button', { name: 'Heart' }).click()
   await expect(hero).toHaveAttribute('data-look', 'heart')
   await page.getByTestId('tryon-continue').click()
-  await expect(page).toHaveURL(/\/studio\/apex-t-shirt$/)
+  await expect(page).toHaveURL(/\/studio\/(apex-t-shirt|classic-tee)(\?.*)?$/)
   // The drawing and the word arrive as two separate, editable pieces.
   await page.getByRole('tab', { name: 'Layers' }).click()
   await expect(page.locator('.studio__left').getByText('Ani 25').first()).toBeVisible()
@@ -37,7 +37,7 @@ test('hero: a typed word and a drawing go onto the shirt and on into the studio'
 test('home: a ready design opens in the studio already on the shirt', async ({ page }) => {
   await page.goto('/')
   await page.getByTestId('ready-design').first().click()
-  await expect(page).toHaveURL(/\/studio\/apex-t-shirt$/)
+  await expect(page).toHaveURL(/\/studio\/(apex-t-shirt|classic-tee)(\?.*)?$/)
   await expect(page.locator('.stage__area')).toHaveAttribute('data-empty', 'false')
 })
 

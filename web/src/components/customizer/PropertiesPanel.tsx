@@ -5,7 +5,7 @@ import { api } from '../../lib/api'
 import { useI18n } from '../../lib/i18n'
 import { useEditorStore } from '../../store/editor'
 import { regionsHere } from '../../lib/place'
-import { assessPrintQuality, type DesignObject, type PlacedRegion, type TextDesignObject } from '../../lib/design'
+import { assessPrintQuality, type DesignObject, type PlacedRegion, type TextDesignObject, hardToSee } from '../../lib/design'
 import type { FontEntry } from '../../lib/types'
 import { ARMENIAN } from './TextPanel'
 import CutBackground from './CutBackground'
@@ -72,6 +72,7 @@ export default function PropertiesPanel() {
   const duplicate = useEditorStore((s) => s.duplicateObject)
   const center = useEditorStore((s) => s.centerObject)
   const garmentUrl = useEditorStore((s) => s.mockupUrl())
+  const garmentHex = useEditorStore((s) => s.activeColor()?.colorHex)
   const sidePanels = useEditorStore((s) => Boolean(s.product?.customization?.sidePanels))
   const freed = useEditorStore((s) => s.freed !== null && s.freed === s.selectedId)
   const { setFreed, placeOn, onBothSleeves, unpair } = useEditorStore.getState()
@@ -95,6 +96,7 @@ export default function PropertiesPanel() {
   const set = (patch: Partial<DesignObject>) => update(selected.id, patch)
   const width = selected.width * selected.scaleX
   const height = selected.height * selected.scaleY
+  const perCm = (10 * printArea.widthPx) / printArea.widthMm
 
   /* Real print quality for the placed size — a measurement, not a label. */
   const quality =
@@ -154,7 +156,7 @@ export default function PropertiesPanel() {
       </div>
 
       {quality && (
-        <div className={'quality quality--' + quality.quality.toLowerCase()}>
+        <div className={'quality quality--' + (quality.quality === 'LOW' ? 'low' : 'excellent')}>
           <div className="quality__head">
             <strong>
               {quality.quality === 'LOW'
@@ -217,7 +219,7 @@ export default function PropertiesPanel() {
             ))}
           </div>
           {selected.region && (
-            <span className="field__hint">{isHy ? 'Ձախն ու աջը հագնողինն են։ Ինչ թևի հետև է անցնում, նույնպես կտպվի։' : "Left and right are the wearer's. What goes round out of sight is printed too."}</span>
+            <span className="field__hint">{isHy ? 'Ձախն ու աջը հագնողինն են։ Նկարի այն մասը, որ անցնում է թևի հետև, նույնպես կտպվի. նայիր 3D-ով։' : "Left and right are the wearer's. What goes round the sleeve is printed too: look in 3D."}</span>
           )}
           {selected.region?.endsWith('SLEEVE') &&
             (selected.pair ? (
@@ -247,8 +249,8 @@ export default function PropertiesPanel() {
               rows={2}
               value={text.text}
               lang={ARMENIAN.test(text.text) ? 'hy' : undefined}
+              onFocus={commit}
               onChange={(e) => set({ text: e.target.value } as Partial<DesignObject>)}
-              onBlur={commit}
             />
           </div>
 
@@ -356,6 +358,13 @@ export default function PropertiesPanel() {
         />
       )}
 
+      {hardToSee(selected, garmentHex) && (
+        <div className="notice notice--warn" data-testid="hard-to-see">
+          <IconAlert size={15} />
+          <p>{isHy ? 'Այս գույնը հագուստի վրա գրեթե չի երևա։ Ընտրիր ուրիշը։' : 'This colour will hardly show on the garment. Pick another.'}</p>
+        </div>
+      )}
+
       {/* ----------------------------- Transform ------------------------------ */}
       <Slider
         label={t('studio.rotation')}
@@ -397,12 +406,13 @@ export default function PropertiesPanel() {
           <div className="prop-size">
             {(['width', 'height'] as const).map((edge) => {
               const now = edge === 'width' ? width : height
-              const perCm = (10 * printArea.widthPx) / printArea.widthMm
               return (
                 <CmField
                   key={edge}
                   label={edge === 'width' ? (isHy ? 'Լայնք' : 'Width') : isHy ? 'Բարձրություն' : 'Height'}
                   value={now / perCm}
+                  // As far as the slider goes: half as wide again as the garment.
+                  max={(1.5 * (edge === 'width' || !freed ? printArea.widthMm * (edge === 'width' ? 1 : height / width) : printArea.heightMm)) / 10}
                   onCommit={commit}
                   onChange={(cm) => {
                     const ratio = (cm * perCm) / now
@@ -471,16 +481,18 @@ export default function PropertiesPanel() {
       />
 
       <div className="prop-position">
-        <NumberField
-          label={isHy ? 'Ձախից' : 'From left'}
-          value={Math.round(selected.x)}
-          onChange={(v) => set({ x: v })}
+        <CmField
+          label={isHy ? 'Ձախից (սմ)' : 'From left (cm)'}
+          value={selected.x / perCm}
+          min={-200}
+          onChange={(cm) => set({ x: cm * perCm })}
           onCommit={commit}
         />
-        <NumberField
-          label={isHy ? 'Վերևից' : 'From top'}
-          value={Math.round(selected.y)}
-          onChange={(v) => set({ y: v })}
+        <CmField
+          label={isHy ? 'Վերևից (սմ)' : 'From top (cm)'}
+          value={selected.y / perCm}
+          min={-200}
+          onChange={(cm) => set({ y: cm * perCm })}
           onCommit={commit}
         />
       </div>
@@ -541,11 +553,12 @@ function Slider({
 }
 
 /** Takes effect when the number is finished, so typing "30" does not pass through 3 cm. */
-function CmField({ label, value, onChange, onCommit }: { label: string; value: number; onChange: (cm: number) => void; onCommit: () => void }) {
+function CmField({ label, value, min = 0.5, max = 200, onChange, onCommit }: { label: string; value: number; min?: number; max?: number; onChange: (cm: number) => void; onCommit: () => void }) {
   const [typed, setTyped] = useState<string | null>(null)
   const done = () => {
-    const cm = Number((typed ?? '').replace(',', '.'))
-    if (typed !== null && cm >= 0.5 && cm <= 200 && Math.abs(cm - value) > 0.004) {
+    const number = parseFloat((typed ?? '').replace(',', '.'))
+    const cm = Math.min(max, Math.max(min, number))
+    if (!Number.isNaN(number) && Math.abs(cm - value) > 0.004) {
       onCommit()
       onChange(cm)
     }
@@ -563,31 +576,6 @@ function CmField({ label, value, onChange, onCommit }: { label: string; value: n
         onKeyDown={(e) => e.key === 'Enter' && done()}
       />
     </label>
-  )
-}
-
-function NumberField({
-  label,
-  value,
-  onChange,
-  onCommit,
-}: {
-  label: string
-  value: number
-  onChange: (value: number) => void
-  onCommit: () => void
-}) {
-  return (
-    <div className="field">
-      <label className="field__label">{label}</label>
-      <input
-        type="number"
-        className="input numeric"
-        value={value}
-        onFocus={onCommit}
-        onChange={(e) => onChange(Number(e.target.value))}
-      />
-    </div>
   )
 }
 
@@ -626,8 +614,9 @@ function ColorField({
           type="color"
           className="color-input"
           value={value.startsWith('#') ? value : '#ffffff'}
+          onFocus={onCommit}
+          onPointerDown={onCommit}
           onChange={(e) => onChange(e.target.value)}
-          onBlur={onCommit}
           aria-label={label}
         />
       </div>

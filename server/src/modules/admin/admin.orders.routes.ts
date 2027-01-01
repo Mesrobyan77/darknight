@@ -12,7 +12,7 @@ import { OrderStatusHistory } from '../../models/OrderStatusHistory.js'
 import { Payment } from '../../models/Payment.js'
 import { ORDER_STATUSES } from '../../types/enums.js'
 import { transitionOrder } from '../orders/orderStatus.service.js'
-import { containsRegex } from '../../lib/regex.js'
+import { containsRegex, phoneRegex } from '../../lib/regex.js'
 
 export const adminOrdersRouter = Router()
 
@@ -51,11 +51,8 @@ adminOrdersRouter.get(
           $and: words.map((word) => ({ $or: [{ 'customer.firstName': containsRegex(word) }, { 'customer.lastName': containsRegex(word) }] })),
         })
       }
-      // A phone typed the way it is shown, with spaces or a leading zero: stored as +374XXXXXXXX.
-      const digits = q.search.replace(/\D/g, '')
-      if (/^[+\d\s()-]+$/.test(q.search) && digits.length >= 5) {
-        filter.$or.push({ 'customer.phone': containsRegex(digits.replace(/^0/, '')) })
-      }
+      const phone = phoneRegex(q.search)
+      if (phone) filter.$or.push({ 'customer.phone': phone })
     }
 
     const skip = (q.page - 1) * q.limit
@@ -63,8 +60,11 @@ adminOrdersRouter.get(
       Order.find(filter).sort({ createdAt: -1 }).skip(skip).limit(q.limit).lean(),
       Order.countDocuments(filter),
     ])
+    // What the courier or the shelf still owes.
+    const [due] = q.status === 'CASH_DUE' ? await Order.aggregate<{ sum: number }>([{ $match: filter }, { $group: { _id: null, sum: { $sum: '$totals.total' } } }]) : []
 
     res.json({
+      sum: due?.sum,
       items: rows.map((o) => ({
         id: String(o._id),
         orderNumber: o.orderNumber,

@@ -8,6 +8,7 @@ export default function NotFound() {
 
   return (
     <section className="notfound">
+      <Seo title={isHy ? 'Էջը չկա' : 'Page not found'} noindex />
       <div className="shell">
         <p className="notfound__code numeric" aria-hidden="true">
           404

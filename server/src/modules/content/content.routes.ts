@@ -34,13 +34,19 @@ export const contentSchema = z.object({
   pages: z
     .array(
       z.object({
-        slug: z.string().trim().min(1).max(60).regex(/^[a-z0-9-]+$/, 'Slug may contain lowercase letters, numbers and hyphens'),
+        slug: z.string().trim().min(1).max(60).regex(/^[a-z0-9-]*[a-z0-9][a-z0-9-]*$/, 'Slug may contain lowercase letters, numbers and hyphens'),
         title: L(120),
         body: L(12000),
         published: z.boolean(),
       }),
     )
-    .max(20),
+    .max(20)
+    // The second page with an address could never be opened.
+    .superRefine((pages, ctx) =>
+      pages.forEach((page, i) => {
+        if (pages.findIndex((other) => other.slug === page.slug) < i) ctx.addIssue({ code: 'custom', path: [i, 'slug'], message: 'Another page already has this address' })
+      }),
+    ),
   sections: z.array(z.object({ id: z.enum(SECTION_IDS), show: z.boolean(), title: L(120), text: L(300) })).max(SECTION_IDS.length).optional(),
   menu: z.array(z.object({ label: L(40), link, show: z.boolean() })).max(10).optional(),
   story: z.object({ title: L(120), text: L(400), chapters: z.array(z.object({ title: L(120), text: L(2000), image })).max(12) }).optional(),
@@ -64,6 +70,7 @@ export const contentSchema = z.object({
         hy: text(60),
         en: text(60),
         show: z.boolean(),
+        side: z.enum(['FRONT', 'BACK']).optional(),
         parts: z
           .array(
             z.union([
@@ -74,7 +81,7 @@ export const contentSchema = z.object({
           )
           .min(1)
           .max(6),
-      }),
+      }).refine((t) => t.hy || t.en, { path: ['name'], message: 'Give it a name' }),
     )
     .max(40)
     .optional(),

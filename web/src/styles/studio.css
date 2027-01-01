@@ -921,9 +921,10 @@
 .studio__issues {
   position: absolute;
   left: 50%;
-  bottom: var(--space-3);
+  bottom: 64px;
   transform: translateX(-50%);
-  z-index: 4;
+  z-index: 7;
+  width: max-content;
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -1077,7 +1078,8 @@
 .wrap-notice {
   position: absolute;
   left: 50%;
-  bottom: var(--space-3);
+  /* Above the 2D / 3D buttons, which are always in reach. */
+  bottom: 64px;
   transform: translateX(-50%);
   z-index: 5;
   display: grid;
@@ -1174,7 +1176,7 @@
   .studio__mode-btn[data-mode='split'] { display: block; }
   .studio__canvas[data-mode='split'] { padding-right: calc(50% + var(--space-4)); }
   .studio__canvas[data-mode='split'] .three { left: 50%; }
-  .studio__canvas[data-mode='split'] .wrap-notice { left: 25%; bottom: 64px; }
+  .studio__canvas[data-mode='split'] .wrap-notice { left: 25%; }
 }
 
 .prop-size {

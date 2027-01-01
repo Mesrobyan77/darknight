@@ -40,6 +40,8 @@ export interface Frame {
 
 export interface ReconstructResult {
   svg: string
+  /** The same drawing bottom to top, without the cuts: each run of pieces with the cut lines it goes through. */
+  slices: () => Array<{ cuts: string[]; svg: string }>
   widthPx: number
   heightPx: number
   /** Non-fatal observations recorded on the export job. */
@@ -50,6 +52,9 @@ export interface ReconstructResult {
 
 const escapeXml = (v: string) =>
   v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
+
+/** The words as they are printed. The studio's `capitals()` must do the same. */
+export const wordsOf = (o: { text: string; uppercase?: boolean }): string => (o.uppercase ? o.text.replace(/և/g, 'եվ').toLocaleUpperCase('hy-AM') : o.text)
 
 const num = (v: number) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : 0)
 
@@ -115,6 +120,7 @@ export async function reconstructSide(
   // Consecutive objects of the same kind share a layer group. Grouping follows z-order so
   // the printed stacking is preserved exactly while the file still reads as layers.
   const chunks: Array<{ layer: string; body: string[] }> = []
+  const runs: Array<{ cuts: string[]; body: string[] }> = []
   const images: RenderContext['images'] = new Map()
   for (const obj of ordered) {
     const layer = layerOf(obj)
@@ -123,7 +129,11 @@ export async function reconstructSide(
     if (rendered.outlined) outlinedAny = true
 
     const last = chunks[chunks.length - 1]
-    const markup = (options.frame?.cuts?.get(obj.id) ?? []).reduce((inner, cut) => '<g clip-path="url(#' + cut + ')">' + inner + '</g>', rendered.markup)
+    const cuts = options.frame?.cuts?.get(obj.id) ?? []
+    const run = runs.at(-1)
+    if (run && run.cuts.join() === cuts.join()) run.body.push(rendered.markup)
+    else runs.push({ cuts, body: [rendered.markup] })
+    const markup = cuts.reduce((inner, cut) => '<g clip-path="url(#' + cut + ')">' + inner + '</g>', rendered.markup)
     if (last && last.layer === layer) last.body.push(markup)
     else chunks.push({ layer, body: [markup] })
   }
@@ -145,7 +155,7 @@ export async function reconstructSide(
   const title = frame?.title ?? side
   const moves = frame?.mirrored ? 'translate(' + num(2 * frame.x + frame.width) + ' 0) scale(-1 1)' : ''
 
-  const svg =
+  const page = (defs: string, body: string) =>
     '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" ' +
     'xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape" ' +
@@ -154,13 +164,14 @@ export async function reconstructSide(
     'viewBox="' + view.join(' ') + '">\n' +
     '  <title>' + escapeXml(snapshot.name) + ' - ' + title + '</title>\n' +
     '  <desc>' + BRAND + ' production artwork, ' + num(widthMm) + 'x' + num(heightMm) + ' mm.</desc>\n' +
-    (frame?.defs ? '  <defs>' + frame.defs + '</defs>\n' : '') +
+    (defs ? '  <defs>' + defs + '</defs>\n' : '') +
     '  <g id="' + title.replace(/[^\w-]/g, '-') + '" inkscape:groupmode="layer" inkscape:label="' + title + '"' + (moves ? ' transform="' + moves + '"' : '') + '>\n' +
-    layers +
+    body +
     '\n  </g>\n</svg>\n'
 
   return {
-    svg,
+    svg: page(frame?.defs ?? '', layers),
+    slices: () => runs.map((run) => ({ cuts: run.cuts, svg: page('', run.body.join('\n')) })),
     widthPx: canvas.width,
     heightPx: canvas.height,
     notes,
@@ -346,7 +357,7 @@ function renderText(
 ): { markup: string; outlined: boolean } {
   ctx.usedFonts.add(obj.fontFamily)
 
-  const content = obj.uppercase ? obj.text.toLocaleUpperCase('hy-AM') : obj.text
+  const content = wordsOf(obj)
   const registry = ctx.fontMap.get(obj.fontFamily)
   // The same measurements the studio's text box uses (Fabric): size comes from fontSize alone,
   // spacing is in thousandths of it, and the block of lines is centred on the object.

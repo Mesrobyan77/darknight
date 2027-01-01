@@ -2,11 +2,10 @@ import { createWriteStream } from 'node:fs'
 import { finished } from 'node:stream/promises'
 import { rm } from 'node:fs/promises'
 import PDFDocument from 'pdfkit'
-import SVGtoPDF from 'svg-to-pdfkit'
 import sharp from 'sharp'
 import { BRAND } from '../config/brand.js'
 import { AppError } from '../lib/errors.js'
-import { forPdf } from './adapters/pdf.adapter.js'
+import { drawSide, forPdf } from './adapters/pdf.adapter.js'
 import { reconstructSide } from './reconstruct.js'
 import type { RegionPlan } from './regions.js'
 import { pixels } from './regionFiles.js'
@@ -101,18 +100,14 @@ export async function gangPdf(sheet: GangSheet, plans: Map<string, { plan: Regio
     for (const ref of new Set(sheet.placed.map((p) => p.ref))) {
       const { plan, mirrored } = plans.get(ref)!
       const pictures = new Map<string, { mime: string; buffer: Buffer }>()
-      const { svg } = await reconstructSide(plan.snapshot, plan.side, { textMode: 'VECTOR_OUTLINES', embedAssets: true, pictures, frame: { ...plan.frame, title: plan.name, mirrored } })
+      const frame = { ...plan.frame, title: plan.name, mirrored }
+      const drawn = await reconstructSide(plan.snapshot, plan.side, { textMode: 'VECTOR_OUTLINES', embedAssets: true, pictures, frame })
       for (const [href, picture] of pictures) known[href] = await forPdf(doc, 'HG' + ++count, picture)
       for (const p of sheet.placed.filter((q) => q.ref === ref)) {
         doc.save()
         if (p.turned) doc.translate((p.x + p.widthMm) * PT, p.y * PT).rotate(90)
         else doc.translate(p.x * PT, p.y * PT)
-        SVGtoPDF(doc, svg, 0, 0, {
-          width: plan.widthMm * PT, height: plan.heightMm * PT, preserveAspectRatio: 'none', assumePt: false,
-          warningCallback: (warning: string) => {
-            if (warning.includes('failed to open image')) throw new Error('a picture in the design could not be placed')
-          },
-        })
+        drawSide(doc, drawn, frame, plan.widthMm * PT, plan.heightMm * PT)
         doc.restore()
       }
       for (const href of pictures.keys()) delete known[href]

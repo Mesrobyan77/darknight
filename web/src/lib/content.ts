@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { api } from './api'
-import { TEMPLATES } from './art'
+import { TEMPLATES, type Template } from './art'
 import { calm, useI18n } from './i18n'
 import type { SiteContent, L } from '../pages/admin/Content'
 
@@ -9,7 +9,9 @@ export type { SiteContent, L }
 /** Ready designs to offer: the shop's own list once edited, otherwise the ones shipped here. */
 export function useTemplates() {
   const { content, isLoading } = useContent()
-  return { templates: (content?.templates ?? TEMPLATES).filter((t) => t.show !== false), isLoading }
+  // Lists saved before designs knew their side take it from the ones shipped here.
+  const own = (t: Template) => t.side ?? TEMPLATES.find((each) => each.id === t.id)?.side
+  return { templates: (content?.templates ?? TEMPLATES).filter((t) => t.show !== false).map((t) => ({ ...t, side: own(t) })), isLoading }
 }
 
 /** The menu as the shop arranged it, without links to pages that are switched off. */

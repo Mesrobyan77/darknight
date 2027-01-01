@@ -70,7 +70,7 @@ export default function TextPanel() {
       scaleY: 1,
       rotation: 0,
       opacity: 1,
-    } as DesignObject)
+    } as DesignObject, { free: true })
 
     setDraft('')
   }
