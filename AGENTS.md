@@ -230,7 +230,6 @@ Known limits:
 - There is no “forgotten password”: the shop sends no email. A customer who forgot it can still order as a guest; the owner has `ADMIN_PASSWORD` in Render.
 - The pomegranate branch is 1400 pixels wide: at the size it is offered on the chest and sleeves it prints at about 48 PPI, and both the studio and the print centre say it is too small. It needs a larger picture from the owner.
 - Cash is marked by hand: a delivered order without the mark may still have been paid. Orders delivered before January 2027 have no mark.
-- The memory taken by removing a background was measured on a Mac only, not in a Linux container of 512 MB.
 - "Today" and "this month" on the dashboard follow the server's clock (UTC on Render), the accountant's table follows Yerevan.
 - Typing a word on the home page replaces a picture chosen there; both together are possible in the studio.
 - Products that already have orders can be hidden, not deleted.
