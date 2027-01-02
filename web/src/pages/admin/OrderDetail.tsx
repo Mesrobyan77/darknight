@@ -363,7 +363,7 @@ export default function OrderDetail() {
                       <div key={side}>
                         <dt>{isHy ? (side === 'BACK' ? 'Հետևի չափը' : 'Դիմացի չափը') : side === 'BACK' ? 'Back size' : 'Front size'}</dt>
                         <dd>
-                          {Math.round(area.widthMm)} × {Math.round(area.heightMm)} {isHy ? 'մմ' : 'mm'}
+                          {Math.round(area.widthMm) / 10} × {Math.round(area.heightMm) / 10} {isHy ? 'սմ' : 'cm'}
                         </dd>
                       </div>
                     ))}

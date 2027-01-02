@@ -234,7 +234,7 @@ export default function PrintCenter({ orderId }: { orderId: string }) {
 
         {packages.length > 0 && (
           <div className="grid gap-2">
-            <h3 className="kpi__label">{isHy ? 'Պատրաստած փաթեթները' : 'Packages made'}</h3>
+            <h3 className="kpi__label">{isHy ? 'Պատրաստված փաթեթներ' : 'Packages made'}</h3>
             {packages.map((row) => {
               const p = row.id === current?.id ? current : row
               return (

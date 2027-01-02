@@ -1,7 +1,7 @@
 # Start here: HAGNEM
 
 For any person or AI agent taking over this project. Read this file first; it says what is true now.
-Last checked: 1 January 2027. When something here stops being true, change it in the same commit.
+Last checked: 2 January 2027. When something here stops being true, change it in the same commit.
 
 ## What it is
 
@@ -163,12 +163,15 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 - A new product starts hidden and without a price, and the page `returns` starts switched off and empty. A published page without words is not shown. Do not write return terms for the owner.
 - Armenian in capitals: «և» becomes «ԵՎ» (`capitals()` in `lib/i18n.ts`), never what `toUpperCase` gives. The studio and `reconstruct.ts` must do it alike, or the print differs from the screen.
 - Drawings made of lines only have no fill: `pathInk` in `fabricAdapter.ts` keeps it that way. Without it they came out as black squares.
-- A side with nothing on it cannot be switched on for printing; a new piece takes a free spot (`freeSpot` in `store/editor.ts`). One design shared by several lines of the bag asks whether a change is for all of them.
+- A side with nothing on it cannot be switched on for printing; a new piece takes a place that nothing covers, even in part (`freeSpot` in `store/editor.ts`); only where there is no room does it lie on top. One design shared by several lines of the bag asks whether a change is for all of them.
 - In 3D art that goes round a sleeve is seen from the other face too (`roundSleeves` in `wrap.ts`). That is for looking only: the print files are not made from it.
 - A sent order may be cancelled when the parcel comes back: what was printed leaves the stock, what was plain returns to it (`orderStatus.service.ts`). An order for pickup goes from ready to delivered and is never "sent" (`trackingSteps`).
 - The bag shows the photograph of the chosen colour (`frontOf` in `cart.service.ts`), not the product's first one.
 - Admin → Content keeps what was typed until it is saved or taken back (`unsaved` in `Content.tsx`). Rows are removed after a question; two pages cannot share an address.
 - The header measures its links: when the owner adds more than fit, they wait behind the menu button (`data-crowded`).
+- What a form refuses is said by `lib/invalid.ts` in the language of the page and with the name of the field. Without it the browser says it in English. `<html lang>` follows the chosen language from the first load (`lib/i18n.ts`): the server's messages are chosen by it.
+- The question about art that runs off the edge (`WrapNotice.tsx`) never offers «Չշարունակել» for a piece that is not in hand: it was pressed for the new picture and took away the back of another.
+- The product page shows two prices: with a print, and by the buy buttons the plain garment, which is what those buttons sell.
 - Motion must stop for `prefers-reduced-motion`, and `LivingTee` must fall back to the plain picture.
 
 ## State of the work
@@ -180,6 +183,8 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 30 December 2026: seven AI testers (Haiku; four customers, an order manager, a printer, the owner; on a local copy, not real people) walked the shop. Fixed on the branch: pictures lost after undo, steps on the 3D edge, sheet sizes that differed from the files, regional orders left with «Երևան», English messages and codes shown to customers.
 
 1 January 2027: nine more AI testers (Sonnet; five customers, one of them buying for a company, the owner, a content editor, an order manager, a printer; on a local copy, not real people) pressed nearly everything. Fixed on the branch: print PDFs and film sheets that lost most of a cut picture in some programs, empty measurements that could be confirmed, two kinds of package asked for at once, prints too large for the film (now said on the screen), a stage undone by a page left open, typed content lost between sections of Admin → Content, returned parcels, pickup orders, the chosen colour's photograph in the bag, drawings filled with black, and many words and messages. Not done: search in the shop, a page for one customer, cancelling an order as a guest.
+
+2 January 2027: seven Haiku testers (three customers, an order manager, a printer, the owner, a content editor; on a local copy, not real people) checked the same branch again against lists of what should work. Fixed: new pieces landing over old ones, the back of a picture lost by «Չշարունակել», English messages of the browser in admin forms, a negative stock taken as 0 in the colour form, server messages in Armenian after an English visitor reloads, lists and line breaks in the site's pages, the plain garment's price on the product page, the admin sign-in in Armenian, a warning before closing the window from any admin section while site texts are unsaved.
 
 1 January 2027: what those testers asked for was built on the same branch: cash marked as received (with a list of delivered orders whose cash is not marked, and in the accountant's table), a paper for the courier, a question before «Ուղարկված» and «Առաքված», a plain background taken off a picture, new products hidden and without a price, unfinished studio work kept when a ready design is opened, an empty page for the return terms.
 

@@ -116,7 +116,7 @@ export function GoneState({ to }: { to: '/shop' | '/studio' }) {
   return (
     <EmptyState
       title={isHy ? 'Այս հագուստն այլևս չկա' : 'This garment is no longer on sale'}
-      body={isHy ? 'Ընտրիր ուրիշը՝ մեր հիմիկվա հագուստից։' : 'Pick another from what we have now.'}
+      body={isHy ? 'Ընտրիր ուրիշը խանութում եղածներից։' : 'Pick another from what we have now.'}
       action={<Link to={to} className="btn btn--primary">{isHy ? 'Ընտրել հագուստ' : 'Pick a garment'}</Link>}
     />
   )

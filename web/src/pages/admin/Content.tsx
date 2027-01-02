@@ -41,6 +41,10 @@ export interface Collection { id: string; title: L; text: L; show: boolean; item
 
 /** Typed but not saved. Kept while the owner looks at another section, so a press in the menu does not cost it. */
 let unsaved: SiteContent | null = null
+// Asked from any section of the admin: the window may be closed after the owner has gone on to the orders.
+window.addEventListener('beforeunload', (event) => {
+  if (unsaved) event.preventDefault()
+})
 
 export default function Content() {
   const { isHy } = useI18n()
@@ -62,10 +66,6 @@ export default function Content() {
   const changed = Boolean(c && saved && c !== saved && JSON.stringify(c) !== JSON.stringify(saved))
   useEffect(() => {
     if (c) unsaved = changed ? c : null
-    if (!changed) return
-    const ask = (event: BeforeUnloadEvent) => event.preventDefault()
-    window.addEventListener('beforeunload', ask)
-    return () => window.removeEventListener('beforeunload', ask)
   }, [c, changed])
 
   const save = useMutation({

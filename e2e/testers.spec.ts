@@ -42,6 +42,16 @@ test('an open drawing stays open and takes the colour it is given', async ({ pag
   await expect.poll(orange).toBe(true)
 })
 
+test('a new piece looks for a place that nothing covers, even in part', async ({ page }) => {
+  await page.goto(STUDIO + '?art=heart&text=LOVE')
+  await expect.poll(async () => (await draft(page))?.objects.FRONT.length).toBe(2)
+  await write(page, 'ALWAYS')
+  await expect.poll(async () => (await draft(page))!.objects.FRONT.length).toBe(3)
+  const front = (await draft(page))!.objects.FRONT.map((o) => ({ top: Number(o.y), bottom: Number(o.y) + Number(o.height) * Number(o.scaleY) }))
+  const fresh = front.at(-1)!
+  for (const old of front.slice(0, -1)) expect(fresh.top >= old.bottom || fresh.bottom <= old.top).toBe(true)
+})
+
 test('an empty side cannot be paid for, and a second piece does not hide the first', async ({ page }) => {
   await page.goto(STUDIO)
   await write(page, 'ONE')
@@ -342,4 +352,58 @@ test('signing up with a weak password says what is missing', async ({ page }) =>
   await page.locator('input[type=password]').fill('abcdefgh')
   await page.locator('form.auth button[type=submit]').click()
   await expect(page.getByRole('alert')).toContainText('with a letter and a number')
+})
+
+test('a form says in the language of the page what it refuses', async ({ page }) => {
+  await adminLogin(page)
+  await page.goto('/admin/products/new')
+  await expect(page.locator('html')).toHaveAttribute('lang', 'en')
+  await page.getByRole('button', { name: 'Save' }).first().click()
+  await expect(page.locator('.toast').filter({ hasText: '«Name (EN)». This field is needed.' })).toBeVisible()
+})
+
+test('the product page says what the plain garment costs, and the bag agrees', async ({ page }) => {
+  await page.goto('/product/monument-oversized-tee')
+  await page.locator('.pdp__size:enabled').first().click()
+  await page.getByRole('button', { name: 'Increase' }).click()
+  const plain = page.getByTestId('plain-price')
+  await expect(plain).toContainText('× 2')
+  const said = Number((await plain.locator('strong').innerText()).replace(/\D/g, ''))
+  await page.getByRole('button', { name: 'Add to cart' }).first().click()
+  await expect.poll(async () => (await (await page.request.get('/api/cart')).json()).items.length).toBe(1)
+  const { items } = await (await page.request.get('/api/cart')).json()
+  expect(items[0].lineTotal).toBe(said)
+})
+
+test('words of a page appear the way they were typed: a list right after a sentence, a line under a line', async ({ page }) => {
+  await page.route('**/api/settings/content', async (route) => {
+    const body = await (await route.fetch()).json()
+    body.content.pages.push({ slug: 'typed', title: { hy: 'Փորձ', en: 'Typed' }, body: { hy: '', en: 'We bring:\n- shirts\n- hoodies\nStreet 1\nYerevan' }, published: true })
+    await route.fulfill({ json: body })
+  })
+  await page.goto('/p/typed')
+  await expect(page.getByTestId('content-page').locator('li')).toHaveText(['shirts', 'hoodies'])
+  await expect(page.getByTestId('content-page').locator('p').last().locator('br')).toHaveCount(1)
+})
+
+test('what was typed at the checkout stays when the way of delivery changes', async ({ page }) => {
+  await page.goto('/product/monument-oversized-tee')
+  await page.locator('.pdp__size:enabled').first().click()
+  await page.getByRole('button', { name: 'Add to cart' }).first().click()
+  await expect.poll(async () => (await (await page.request.get('/api/cart')).json()).items.length).toBe(1)
+  await page.goto('/checkout')
+  const phone = page.locator('input[type=tel]').first()
+  const ways = page.locator('.option-card')
+  await phone.fill('077 00 00 01')
+  await ways.nth(1).click()
+  const region = page.locator('select.select').first()
+  await region.selectOption({ index: 3 })
+  const chosen = await region.inputValue()
+  await page.getByRole('button', { name: /place order/i }).first().click()
+  await expect(region).toHaveValue(chosen)
+  await ways.nth(2).click()
+  await expect(phone).toHaveValue('077 00 00 01')
+  await ways.nth(1).click()
+  await expect(region).toHaveValue(chosen)
+  await expect(phone).toHaveValue('077 00 00 01')
 })

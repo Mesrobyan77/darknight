@@ -44,9 +44,7 @@ export default function AdminLogin() {
         </div>
 
         <h1 className="admin-login__title">
-          ADMIN LOGIN
-          <span className="slash">·</span>
-          <span lang="hy">Ադմին մուտք</span>
+          {isHy ? 'Ադմինի մուտք' : 'ADMIN LOGIN'}
         </h1>
 
         {error && (
@@ -57,43 +55,43 @@ export default function AdminLogin() {
         )}
 
         <label className="field">
-          <span className="sr-only">Email</span>
+          <span className="sr-only">{isHy ? 'Էլ. փոստ' : 'Email'}</span>
           <input
             className="input"
             type="email"
             inputMode="email"
             autoComplete="username"
             required
-            placeholder={isHy ? 'Էլ. փոստ / EMAIL' : 'Email'}
+            placeholder={isHy ? 'Էլ. փոստ' : 'Email'}
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
         </label>
 
         <label className="field">
-          <span className="sr-only">Password</span>
+          <span className="sr-only">{isHy ? 'Գաղտնաբառ' : 'Password'}</span>
           <input
             className="input"
             type="password"
             autoComplete="current-password"
             required
-            placeholder={isHy ? 'Գաղտնաբառ / PASSWORD' : 'Password'}
+            placeholder={isHy ? 'Գաղտնաբառ' : 'Password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
         </label>
 
         <button type="submit" className="btn btn--primary btn--lg btn--block" data-busy={busy} disabled={busy}>
-          SIGN IN <span className="slash">·</span> <span lang="hy">Մուտք</span>
+          {isHy ? 'Մուտք' : 'SIGN IN'}
         </button>
 
         <Link to="/" className="link meta justify-self-center inline-flex items-center gap-2">
           <IconArrowLeft size={13} />
-          BACK TO WEBSITE
+          {isHy ? 'Վերադառնալ կայք' : 'BACK TO WEBSITE'}
         </Link>
 
         <p className="admin-login__foot">
-          © {BRAND} <span className="slash">·</span> <span lang="hy">Աշխատակազմի մուտք</span>
+          © {BRAND} <span className="slash">·</span> {isHy ? 'Աշխատակազմի մուտք' : 'Staff only'}
         </p>
       </form>
     </div>

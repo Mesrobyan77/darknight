@@ -476,6 +476,10 @@
   font-weight: 700;
 }
 
+.pdp__printed-total strong {
+  white-space: nowrap;
+}
+
 .pdp__info {
   display: flex;
   flex-direction: column;

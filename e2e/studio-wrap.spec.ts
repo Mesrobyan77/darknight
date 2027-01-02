@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 import sharp from 'sharp'
-import { ADMIN_EMAIL, ADMIN_PASSWORD, useEnglish, watchErrors } from './helpers'
+import { ADMIN_EMAIL, ADMIN_PASSWORD, drawn, useEnglish, watchErrors } from './helpers'
 
 /* Artwork cut by the edge of the garment: the customer sees it and decides whether it carries on. */
 
@@ -13,6 +13,7 @@ const start = async (page: Page) => {
   await expect(page.locator('.stage__area')).toHaveAttribute('data-empty', 'false')
 }
 const drag = async (page: Page, from: [number, number], to: [number, number]) => {
+  await drawn(page)
   const g = (await page.locator('.stage__garment').boundingBox())!
   const at = ([x, y]: [number, number]) => [g.x + g.width * x, g.y + g.height * y] as const
   await page.mouse.move(...at(from))

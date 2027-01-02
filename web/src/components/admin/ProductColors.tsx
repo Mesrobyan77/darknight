@@ -110,7 +110,7 @@ function Color({ productId, current, initial, basePrice, onDone }: { productId: 
   }
   const save = useMutation({
     mutationFn: () => {
-      const body = { ...d, colorHy: d.colorHy.trim() || d.color, color: d.color.trim() || d.colorHy, images: d.images.filter(Boolean) }
+      const body = { ...d, stock: isNewSize ? d.stock : 0, colorHy: d.colorHy.trim() || d.color, color: d.color.trim() || d.colorHy, images: d.images.filter(Boolean) }
       return current ? api.put(path + '/' + encodeURIComponent(current), body) : api.post(path, body)
     },
     onSuccess: () => done(isHy ? 'Պահպանված է' : 'Saved'),
@@ -164,6 +164,7 @@ function Color({ productId, current, initial, basePrice, onDone }: { productId: 
             onClick={() => {
               const empty = d.sizes.find((s) => !(s.price > 0))
               if (empty) toast.error(isHy ? 'Գրիր ' + empty.size + ' չափսի գինը։' : 'Enter a price for size ' + empty.size + '.')
+              else if (isNewSize && !(Number.isInteger(d.stock) && d.stock >= 0)) toast.error(isHy ? 'Քանակը գրիր ամբողջ թվով՝ 0 կամ ավելի։' : 'The stock must be a whole number, 0 or more.')
               else save.mutate()
             }}
             data-testid="color-save"
@@ -242,7 +243,7 @@ function Color({ productId, current, initial, basePrice, onDone }: { productId: 
         {isNewSize && (
           <label className="field">
             <span className="field__label">{isHy ? 'Քանակ ամեն նոր չափսից' : 'Stock for each new size'}</span>
-            <input type="number" min={0} className="input numeric" value={d.stock} onChange={(e) => setD({ ...d, stock: Math.max(0, Number(e.target.value)) })} />
+            <input type="number" min={0} className="input numeric" value={Number.isNaN(d.stock) ? '' : d.stock} aria-invalid={!(Number.isInteger(d.stock) && d.stock >= 0)} onChange={(e) => setD({ ...d, stock: e.target.value === '' ? NaN : Number(e.target.value) })} />
           </label>
         )}
         <label className="check">

@@ -11,8 +11,10 @@ import App from './App'
 import { initTheme } from './store/theme'
 import { useAuthStore } from './store/auth'
 import { ApiError } from './lib/api'
+import { speakForForms } from './lib/invalid'
 
 initTheme()
+speakForForms()
 
 const queryClient = new QueryClient({
   defaultOptions: {

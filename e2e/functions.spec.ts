@@ -347,9 +347,9 @@ test('the shop is sorted, searched by audience and shown in the other language',
   const cheap = values.find((v) => /asc/i.test(v) && /price/i.test(v))!
   await sort.selectOption(cheap)
   await expect(shop).toHaveURL(/sort=/)
+  await expect.poll(async () => (await prices()).length).toBeGreaterThan(1)
   await shop.waitForTimeout(800)
   const list = await prices()
-  expect(list.length).toBeGreaterThan(1)
   expect(list).toEqual([...list].sort((a, b) => a - b))
 })
 

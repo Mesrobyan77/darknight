@@ -33,7 +33,7 @@
 @media (min-width: 900px) { .hero { background: #0b0b0a url('/photos/night-wide.webp') 100% 30% / cover no-repeat; } }
 .hero__grid { display: grid; gap: var(--space-5); padding-block: var(--space-6) var(--space-7); align-items: center; }
 .hero__copy { display: grid; gap: var(--space-5); justify-items: start; min-width: 0; }
-.hero__title { font-size: clamp(2.45rem, 1.5rem + 3.35vw, 4.5rem); rotate: -2.5deg; transform-origin: 0 100%; margin-bottom: var(--space-2); }
+.hero__title { overflow-wrap: anywhere; font-size: clamp(2.45rem, 1.5rem + 3.35vw, 4.5rem); rotate: -2.5deg; transform-origin: 0 100%; margin-bottom: var(--space-2); }
 .hero__mark { display: inline-block; background: var(--brand-lime); color: var(--brand-ink); padding: 0.02em 0.2em 0.04em; rotate: -3deg; clip-path: var(--torn-label); }
 .hero__sub { font-size: var(--step-1); color: var(--text-secondary); max-width: 38ch; line-height: 1.45; }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
@@ -223,7 +223,7 @@
 .options .garments, .sheet .garments { grid-template-columns: 1fr 1fr; margin-top: var(--space-3); }
 
 /* Content pages */
-.sf-page { max-width: 46rem; margin-inline: auto; padding-block: var(--space-8); display: grid; gap: var(--space-4); }
+.sf-page { overflow-wrap: anywhere; max-width: 46rem; margin-inline: auto; padding-block: var(--space-8); display: grid; gap: var(--space-4); }
 .sf-page h1 { font-size: var(--step-5); }
 .sf-page h2 { font-size: var(--step-2); margin-top: var(--space-4); }
 .sf-page ul, .sf-page ol { padding-left: 1.3rem; display: grid; gap: 0.35rem; }

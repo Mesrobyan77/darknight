@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { ADMIN_EMAIL, ADMIN_PASSWORD, useEnglish, watchErrors } from './helpers'
+import { ADMIN_EMAIL, ADMIN_PASSWORD, useEnglish, watchErrors, drawn } from './helpers'
 
 
 /**
@@ -26,6 +26,7 @@ test('a picture across the sleeve and hem, another on the back, both reach the p
     await expect(page.locator('.side-switch [aria-pressed=true]')).toHaveAttribute('data-has-art', 'true', { timeout: 20_000 })
   }
   await upload('#1c7c54')
+  await drawn(page)
 
   const garment = (await page.locator('.stage__garment').boundingBox())!
   const at = (x: number, y: number) => [garment.x + garment.width * x, garment.y + garment.height * y] as const

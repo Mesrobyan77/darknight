@@ -471,6 +471,11 @@
   padding-top: 4px;
 }
 
+.chapter__h,
+.chapter__p {
+  overflow-wrap: anywhere;
+}
+
 .chapter__h {
   font-family: var(--font-display);
   font-size: var(--step-3);

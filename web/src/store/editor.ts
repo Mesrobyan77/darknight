@@ -606,14 +606,22 @@ function nextName(name: string, taken: string[]): string {
 function freeSpot<T extends Partial<DesignObject>>(input: T, list: DesignObject[], area: PrintAreaSpec | null): T {
   if (!area) return input
   const size = { w: (input.width ?? 0) * (input.scaleX ?? 1), h: (input.height ?? 0) * (input.scaleY ?? 1) }
-  let [x, y] = [input.x ?? 0, input.y ?? 0]
   const near = 0.02 * area.widthPx
+  let [x, y] = [input.x ?? 0, input.y ?? 0]
+  const taken = list.filter((o) => !o.hidden).map((o) => {
+    const [w, h, turn] = [o.width * o.scaleX, o.height * o.scaleY, ((o.rotation ?? 0) * Math.PI) / 180]
+    const [wide, high] = [Math.abs(w * Math.cos(turn)) + Math.abs(h * Math.sin(turn)), Math.abs(w * Math.sin(turn)) + Math.abs(h * Math.cos(turn))]
+    return { left: o.x + w / 2 - wide / 2, right: o.x + w / 2 + wide / 2, top: o.y + h / 2 - high / 2, bottom: o.y + h / 2 + high / 2 }
+  })
+  const covers = (top: number) => taken.some((o) => o.left < x + size.w && o.right > x && o.top < top + size.h && o.bottom > top)
+  if (!covers(y)) return input
+  // The first free place under what is there, as long as it is still on the chest or the belly.
+  const below = taken.map((o) => o.bottom + near / 2).filter((top) => top > y && top + size.h < area.heightPx * 0.8 && !covers(top)).sort((a, b) => a - b)[0]
+  if (below !== undefined) return { ...input, y: below }
+  // No room, as over a picture that fills the shirt: on top of it, but never exactly over another piece.
   for (let tries = 0; tries < 20; tries++) {
-    const there = list.find((o) => !o.hidden && Math.abs(o.x + (o.width * o.scaleX) / 2 - x - size.w / 2) < near && Math.abs(o.y + (o.height * o.scaleY) / 2 - y - size.h / 2) < near)
-    if (!there) break
-    const below = there.y + there.height * there.scaleY + near / 2
-    if (below + size.h < area.heightPx * 0.8) y = below
-    else [x, y] = [x + near * 1.5, y + near * 1.5]
+    if (!taken.some((o) => Math.abs((o.left + o.right) / 2 - x - size.w / 2) < near && Math.abs((o.top + o.bottom) / 2 - y - size.h / 2) < near)) break
+    ;[x, y] = [x + near * 1.5, y + near * 1.5]
   }
   return { ...input, x, y }
 }

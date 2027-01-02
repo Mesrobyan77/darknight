@@ -40,3 +40,15 @@ export async function addDesignToCart(page: Page) {
   await expect(page).toHaveURL(/\/cart$/)
   await expect(page.getByText('Custom design').first()).toBeVisible()
 }
+
+/** On a busy computer a piece is in the design before it is on the canvas, and a drag begun then takes hold of nothing. */
+export const drawn = (page: Page) =>
+  expect
+    .poll(() =>
+      page.locator('canvas.lower-canvas').evaluate((c: HTMLCanvasElement) => {
+        const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height)
+        for (let i = 3; i < data.length; i += 4) if (data[i] > 127) return true
+        return false
+      }),
+    )
+    .toBe(true)

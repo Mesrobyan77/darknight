@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 import sharp from 'sharp'
-import { ADMIN_EMAIL, ADMIN_PASSWORD, useEnglish } from './helpers'
+import { ADMIN_EMAIL, ADMIN_PASSWORD, drawn, useEnglish } from './helpers'
 
 /* The print file must hold the same letters, in the same lines and place, as the customer saw. */
 
@@ -25,6 +25,8 @@ for (const c of CASES) {
     const area = page.locator('.stage__area')
     await expect(area).toBeVisible()
     await page.getByRole('tab', { name: c.art ? 'Graphics' : 'TEXT' }).click()
+    // The picture without art must already show the garment, or the whole photograph counts as art.
+    await expect.poll(() => page.locator('.stage__mockup').first().evaluate((i: HTMLImageElement) => i.complete && i.naturalWidth > 0)).toBe(true)
     await page.waitForTimeout(500)
     const box = (await area.boundingBox())!
     const bare = await page.screenshot({ clip: box })
@@ -54,6 +56,7 @@ for (const c of CASES) {
     // Let go of the text, so its handles are not in the picture.
     const garment = (await page.locator('.stage__garment').boundingBox())!
     await page.mouse.click(garment.x + 20, garment.y + 20)
+    await drawn(page)
     await page.waitForTimeout(700)
     const seen = await page.screenshot({ clip: box })
 

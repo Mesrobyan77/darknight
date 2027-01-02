@@ -33,6 +33,8 @@ export default function WrapNotice() {
       // The piece in hand first, then the rest from the top down.
       const order = [...list].filter((o) => !isWrap(o.id)).sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || b.zIndex - a.zIndex)
       for (const object of possible && area ? order : []) {
+        // With another piece in hand, "it carries on, stop?" would be read as said of that one, and take this one's back away.
+        if (selectedId && object.id !== selectedId && state.objects[other].some((o) => isWrapOf(o.id, object.id))) continue
         const cutHere = await findFolds(object, area!, state.mockupUrl(side), state.mockupUrl(other))
         if (!live) return
         if (cutHere && !left.includes(keyOf(object))) {
@@ -88,6 +90,8 @@ export default function WrapNotice() {
   if (!cut || !object) return null
 
   const carriedOn = objects[other].some((o) => isWrapOf(o.id, object.id))
+  /** Which piece is meant, when it is not the one in hand. */
+  const named = list.length > 1 && object.id !== selectedId && object.name ? '«' + object.name + '». ' : ''
   const store = useEditorStore.getState()
   const where = other === 'BACK' ? (isHy ? 'հետևում' : 'on the back') : isHy ? 'դիմացից' : 'on the front'
   const rules = product?.customization.pricingRules
@@ -105,6 +109,7 @@ export default function WrapNotice() {
   return (
     <div className="wrap-notice" role="status" data-testid="wrap-notice">
       <p>
+        {named}
         {carriedOn
           ? isHy ? 'Շարունակվում է ' + where + '։' : 'It carries on ' + where + '.'
           : isHy ? 'Մի մասը դուրս է գալիս հագուստի եզրից։ Շարունակե՞լ ' + where + '։' : 'Part of it runs off the edge. Carry on ' + where + '?'}

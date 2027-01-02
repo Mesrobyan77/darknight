@@ -137,7 +137,7 @@ export default function Footer() {
         </div>
 
         <div className="footer__bottom">
-          <span>© {year} {BRAND} — {tx(contact?.address)}</span>
+          <span>© {[year + ' ' + BRAND, tx(contact?.address)].filter(Boolean).join(' — ')}</span>
         </div>
       </div>
     </footer>

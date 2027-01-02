@@ -331,7 +331,7 @@ export default function PropertiesPanel() {
           </div>
 
           <ColorField
-            label={t('studio.color')}
+            label={t('studio.textColor')}
             value={text.fill}
             onChange={(v) => set({ fill: v } as Partial<DesignObject>)}
             onCommit={commit}

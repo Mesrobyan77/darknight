@@ -76,6 +76,7 @@ export default function ProductDetail() {
   const printed = printQuote.data?.quote
   // The shop's discount for many pieces, as the bag will take it.
   const off = quantityDiscount(delivery.data?.quantityTiers, quantity, printed?.lineTotal ?? 0)
+  const plainTotal = (printed?.unitGarmentPrice ?? 0) * quantity
   const backPrint = product?.customization.pricingRules?.backPrint ?? 0
 
   const addToCart = useMutation({
@@ -342,6 +343,13 @@ export default function ProductDetail() {
             </p>
           )}
 
+          {/* The buttons below sell the garment as it is: without this line the price with a print was taken for theirs. */}
+          {printed && (
+            <p className="pdp__printed-total" data-testid="plain-price">
+              <span>{(isHy ? 'Մաքուր, առանց տպագրության' : 'Plain, without a print') + (quantity > 1 ? ' × ' + quantity : '')}</span>
+              <strong>{formatPrice(plainTotal - quantityDiscount(delivery.data?.quantityTiers, quantity, plainTotal).discount, locale)}</strong>
+            </p>
+          )}
           <div className="pdp__sticky">
             <button
               type="button"

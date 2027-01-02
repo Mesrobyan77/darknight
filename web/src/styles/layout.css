@@ -295,6 +295,8 @@
 /* --- Footer --------------------------------------------------------------- */
 
 .footer {
+  /* A long e-mail address is broken rather than cut off. */
+  overflow-wrap: anywhere;
   margin-top: auto;
   border-top: 1px solid var(--line-faint);
   padding-block: var(--space-7) calc(var(--space-6) + var(--safe-bottom) + var(--bottom-nav));

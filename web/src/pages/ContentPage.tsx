@@ -10,23 +10,35 @@ import { useContent } from '../lib/content'
 import { LoadingState, Seo } from '../components/ui/Feedback'
 import NotFound from './NotFound'
 
-/** Safe mini-renderer: "## heading", "- item", "1. item", paragraphs. Never injects HTML. */
+const KINDS = { heading: /^##\s+/, bullet: /^-\s+/, step: /^\d+\.\s+/ }
+const kindOf = (line: string) => (Object.keys(KINDS) as Array<keyof typeof KINDS>).find((kind) => KINDS[kind].test(line)) ?? 'words'
+
+/**
+ * Safe mini-renderer: "## heading", "- item", "1. item", paragraphs. Never injects HTML.
+ * Lines of one kind go together, so a list may follow a sentence without an empty line between them,
+ * and a line break typed in the admin is a line break on the page.
+ */
 function renderBody(source: string) {
-  const blocks = source.replace(/\r/g, '').split(/\n{2,}/)
-  return blocks.map((block, i) => {
-    const lines = block.split('\n').filter((l) => l.trim() !== '')
-    if (lines.length === 0) return null
-    if (/^##\s/.test(lines[0])) {
-      return (
-        <Fragment key={i}>
-          <h2>{lines[0].replace(/^##\s+/, '')}</h2>
-          {lines.length > 1 && renderBody(lines.slice(1).join('\n'))}
-        </Fragment>
-      )
+  const groups: Array<{ kind: ReturnType<typeof kindOf>; lines: string[] }> = []
+  let apart = true
+  for (const raw of source.replace(/\r/g, '').split('\n')) {
+    const line = raw.trim()
+    if (!line) {
+      apart = true
+      continue
     }
-    if (lines.every((l) => /^-\s/.test(l))) return <ul key={i}>{lines.map((l, j) => <li key={j}>{l.replace(/^-\s+/, '')}</li>)}</ul>
-    if (lines.every((l) => /^\d+\.\s/.test(l))) return <ol key={i}>{lines.map((l, j) => <li key={j}>{l.replace(/^\d+\.\s+/, '')}</li>)}</ol>
-    return <p key={i}>{lines.join(' ')}</p>
+    const kind = kindOf(line)
+    const text = kind === 'words' ? line : line.replace(KINDS[kind], '')
+    const last = groups.at(-1)
+    if (last && !apart && last.kind === kind && kind !== 'heading') last.lines.push(text)
+    else groups.push({ kind, lines: [text] })
+    apart = false
+  }
+  return groups.map(({ kind, lines }, i) => {
+    if (kind === 'heading') return <h2 key={i}>{lines[0]}</h2>
+    if (kind === 'bullet') return <ul key={i}>{lines.map((l, j) => <li key={j}>{l}</li>)}</ul>
+    if (kind === 'step') return <ol key={i}>{lines.map((l, j) => <li key={j}>{l}</li>)}</ol>
+    return <p key={i}>{lines.map((l, j) => <Fragment key={j}>{j > 0 && <br />}{l}</Fragment>)}</p>
   })
 }
 

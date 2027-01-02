@@ -51,6 +51,9 @@ export const useLocaleStore = create<LocaleState>((set, get) => ({
   toggle: () => get().setLocale(get().locale === 'hy' ? 'en' : 'hy'),
 }))
 
+// The page is served as Armenian: an English choice kept from last time must be said again at every load.
+if (typeof document !== 'undefined') document.documentElement.lang = useLocaleStore.getState().locale
+
 /**
  * Translation hook.
  *
