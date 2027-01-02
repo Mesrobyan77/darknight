@@ -107,6 +107,8 @@ class Clicker {
     // The element itself, not its number: a press may add buttons before it ("unsaved changes", a list that refreshed).
     const target = (await page.locator(CONTROLS).nth(control.n).elementHandle({ timeout: 4000 }).catch(() => null))!
     if (!target) return true // gone by itself meanwhile
+    // The shirt on the home page changes its drawing by itself: what was not chosen when the page was read may be by now.
+    const already = await target.getAttribute('aria-pressed').then((v) => v === 'true').catch(() => false)
     await page.evaluate(() => {
       const w = window as unknown as { changes: number; watcher?: MutationObserver }
       w.watcher?.disconnect()
@@ -136,6 +138,7 @@ class Clicker {
       await settle(page)
       return true
     }
+    if (already) return true
     return page.evaluate((was) => (window as unknown as { changes: number }).changes > 0 || scrollY !== was || document.activeElement?.tagName === 'INPUT', scroll).catch(() => true)
   }
 
