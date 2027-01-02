@@ -3,16 +3,17 @@ import { ah } from '../../lib/asyncHandler.js'
 import { Category } from '../../models/Category.js'
 import { Product } from '../../models/Product.js'
 import { notFound } from '../../lib/errors.js'
+import { remembered } from '../../lib/catalogMemory.js'
 
 export const categoriesRouter = Router()
 
 categoriesRouter.get(
   '/',
   ah(async (_req, res) => {
-    const categories = await Category.find({ active: true }).sort({ sortOrder: 1, name: 1 }).lean()
-    const counts = await Product.aggregate([
-      { $group: { _id: '$categoryId', count: { $sum: { $cond: ['$active', 1, 0] } } } },
-    ])
+    const [categories, counts] = await remembered('categories', () => Promise.all([
+      Category.find({ active: true }).sort({ sortOrder: 1, name: 1 }).lean(),
+      Product.aggregate([{ $group: { _id: '$categoryId', count: { $sum: { $cond: ['$active', 1, 0] } } } }]),
+    ]))
     const countMap = new Map(counts.map((c) => [String(c._id), c.count as number]))
 
     res.json({

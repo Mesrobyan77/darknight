@@ -77,7 +77,8 @@ const DEFAULTS: Record<string, unknown> = {
 }
 
 const cache = new Map<string, { value: unknown; at: number }>()
-const TTL_MS = 30_000
+/** Every change goes through `setSetting`, which forgets the old value; this is for changes made by hand. */
+const TTL_MS = 5 * 60_000
 
 export async function getSetting<T>(key: string): Promise<T> {
   const hit = cache.get(key)

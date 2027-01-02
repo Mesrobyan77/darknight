@@ -5,6 +5,7 @@ import { env } from './config/env.js'
 import { BRAND } from './config/brand.js'
 import { createLogger } from './lib/logger.js'
 import { closePublicAccounts, ensureAdminAccess, addGarments, addGarmentColours, addNewPages, addReturnsPage, renameShop, replacePictures, syncStudioBases } from './startup.js'
+import { forgetCatalog } from './lib/catalogMemory.js'
 import { startExportWorker, stopExportWorker } from './jobs/exportWorker.js'
 import { releaseStuckPackages } from './exports/package.js'
 
@@ -44,6 +45,7 @@ async function main() {
     .then(addGarments)
     .then(addGarmentColours)
     .catch((err) => log.error('new garments not added', err))
+    .finally(forgetCatalog)
 
   const shutdown = async (signal: string) => {
     log.info('received ' + signal + ', shutting down')

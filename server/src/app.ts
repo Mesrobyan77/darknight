@@ -25,6 +25,7 @@ import { adminRouter } from './modules/admin/index.js'
 import { publicSettingsRouter } from './modules/settings/settings.routes.js'
 import { publicContentRouter } from './modules/content/content.routes.js'
 import { seoRouter } from './modules/seo/seo.routes.js'
+import { forgetsCatalog } from './lib/catalogMemory.js'
 import { isPublicStorageKey } from './lib/storage/publicKeys.js'
 import { storage } from './lib/storage/index.js'
 
@@ -114,14 +115,19 @@ export function createApp() {
   )
 
   app.use('/api', apiLimiter)
-  app.use('/api', guestSession, attachAuth)
+  app.use('/api', guestSession)
 
-  app.use('/api/auth', authRouter)
+  // The same for everyone: who is asking is not looked up in the database for these.
   app.use('/api/products', productsRouter)
   app.use('/api/categories', categoriesRouter)
   app.use('/api/fonts', fontsRouter)
   app.use('/api/settings/content', publicContentRouter)
   app.use('/api/settings', publicSettingsRouter)
+
+  app.use('/api', attachAuth)
+  // Only these change garments, prices or stock.
+  app.use(['/api/admin', '/api/orders', '/api/track', '/api/payments'], forgetsCatalog)
+  app.use('/api/auth', authRouter)
   app.use('/api/uploads', uploadsRouter)
   app.use('/api/designs', designsRouter)
   app.use('/api/cart', cartRouter)

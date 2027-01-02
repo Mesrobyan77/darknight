@@ -1,10 +1,12 @@
 import { Router } from 'express'
-import sharp from 'sharp'
 import multer from 'multer'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { ah } from '../../lib/asyncHandler.js'
+import { env } from '../../config/env.js'
 import { badRequest } from '../../lib/errors.js'
+import { analyzeRaster, openPicture, soundPicture } from '../../lib/image.js'
+import { inTurn } from '../../lib/inTurn.js'
 import { isPhotoUrl } from '../../lib/photoUrl.js'
 import { storage } from '../../lib/storage/index.js'
 import { requirePermission } from '../../middleware/auth.js'
@@ -133,7 +135,7 @@ adminContentRouter.put(
 
 const mediaUpload = multer({
   storage: multer.memoryStorage(),
-  limits: { fileSize: 8 * 1024 * 1024, files: 1, fields: 4 },
+  limits: { fileSize: env.MAX_UPLOAD_BYTES, files: 1, fields: 4 },
 })
 
 /**
@@ -147,15 +149,12 @@ adminContentRouter.post(
   mediaUpload.single('file'),
   ah(async (req, res) => {
     if (!req.file) throw badRequest('No file was received. Choose a PNG, JPG or WEBP image.')
-    let image: ReturnType<typeof sharp>
-    try {
-      image = sharp(req.file.buffer, { limitInputPixels: 80_000_000 })
-      const meta = await image.metadata()
-      if (!meta.format || !['jpeg', 'png', 'webp'].includes(meta.format)) throw new Error('format')
-    } catch {
-      throw badRequest('The file is not a valid PNG, JPG or WEBP image.')
-    }
-    const buffer = await image.rotate().resize({ width: 2000, withoutEnlargement: true }).jpeg({ quality: 84, mozjpeg: true }).toBuffer()
+    const sent = req.file.buffer
+    const buffer = await inTurn(async () => {
+      await analyzeRaster(sent)
+      // A picture without a background gets a white one: JPG has none, and it would turn black.
+      return openPicture(await soundPicture(sent)).rotate().resize({ width: 2000, withoutEnlargement: true }).flatten({ background: '#fff' }).jpeg({ quality: 84, mozjpeg: true }).toBuffer()
+    })
     const key = 'photos/site-' + randomUUID() + '.jpg'
     await storage().put(key, buffer, { contentType: 'image/jpeg', visibility: 'public', cacheControl: 'public, max-age=604800' })
     res.status(201).json({ url: storage().url(key, 'public') })

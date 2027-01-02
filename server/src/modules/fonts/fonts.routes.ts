@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import { ah } from '../../lib/asyncHandler.js'
+import { remembered } from '../../lib/catalogMemory.js'
 import { Font } from '../../models/Font.js'
 
 export const fontsRouter = Router()
@@ -8,7 +9,7 @@ export const fontsRouter = Router()
 fontsRouter.get(
   '/',
   ah(async (_req, res) => {
-    const fonts = await Font.find({ isActive: true }).sort({ sortOrder: 1, displayName: 1 }).lean()
+    const fonts = await remembered('fonts', () => Font.find({ isActive: true }).sort({ sortOrder: 1, displayName: 1 }).lean())
     res.json({
       items: fonts.map((f) => ({
         id: String(f._id),

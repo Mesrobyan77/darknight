@@ -6,7 +6,8 @@ import { loud, useI18n } from '../../lib/i18n'
 import type { SiteContent } from '../../lib/content'
 import { useContent } from '../../lib/content'
 import { formatPrice } from '../../lib/format'
-import { givePicture } from '../../lib/handoff'
+import { changePicture, givePicture } from '../../lib/handoff'
+import { PICTURES, prepared } from '../../lib/picture'
 import { calm } from '../../lib/motion'
 import { IconArrowRight, IconUpload } from '../ui/Icons'
 import LivingTee from './LivingTee'
@@ -69,7 +70,11 @@ export default function TryOn({ intro, studio, price }: { intro?: SiteContent['h
     take()
     givePicture(file)
     setWord(null)
-    setPicture(URL.createObjectURL(file))
+    // Most browsers cannot show an iPhone's own format: it is opened first, and goes to the studio so.
+    void prepared(file).catch(() => file).then((ready) => {
+      if (ready !== file && !changePicture(file, ready)) return
+      setPicture(URL.createObjectURL(ready))
+    })
   }
   const dropPicture = () => {
     givePicture(null)
@@ -152,7 +157,7 @@ export default function TryOn({ intro, studio, price }: { intro?: SiteContent['h
               <label className="btn btn--ghost btn--lg hero__upload">
                 <input
                   type="file"
-                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  accept={PICTURES}
                   className="sr-only"
                   data-testid="hero-picture"
                   onChange={(e) => {

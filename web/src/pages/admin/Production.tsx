@@ -47,7 +47,7 @@ export default function Production() {
       ),
     placeholderData: keepPreviousData,
     // Files finish generating in the background while the board is open.
-    refetchInterval: 8000,
+    refetchInterval: 15_000,
   })
 
   if (query.isLoading) return <LoadingState />

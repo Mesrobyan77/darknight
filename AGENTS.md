@@ -109,6 +109,9 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 | Art put on a sleeve in the studio, and on both alike | `web/src/lib/place.ts`, `placeOn` / `onBothSleeves` in `web/src/store/editor.ts` |
 | Accountant's Excel table of orders by dates (Yerevan days, built in the browser) | `web/src/components/admin/OrdersReport.tsx`, `web/src/lib/xlsx.ts`, `GET /api/admin/orders/report` |
 | Admin API, staff accounts | `server/src/modules/admin/` |
+| What the database is asked once for everybody (lists, filters, a product, categories, fonts) | `server/src/lib/catalogMemory.ts`; the texts and settings keep theirs in `settings.service.ts` |
+| A picture on its way to the server: iPhone HEIC opened, too large made smaller | `web/src/lib/picture.ts`; there mended or refused by `soundPicture` (`server/src/lib/image.ts`), `e2e/pictures.spec.ts` |
+| Files above the 10 MB of the free Cloudinary plan, kept in pieces | `server/src/lib/storage/inParts.ts`, `cloudinaryDriver.ts` |
 | Start-up tasks on the live server | `server/src/startup.ts` (owner access, studio photos, new garments, one-time swap of the old site pictures) |
 | Garment photographs, print areas | `server/src/seed/bases.ts`, `web/public/cutouts`, `web/public/masks`, made by `tools/*.mts` |
 | Pictures of the site itself (hero, kinds, occasions, story, admin sign-in) | `web/public/photos`; the owner can replace those of the cards, occasions and story in Admin → Content |
@@ -117,6 +120,13 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 ## Easy to break
 
 - A picture's id proves nothing: whatever takes an asset id from the browser goes through `assertCanUseAssets` (`modules/uploads/assetAccess.ts`). Guest uploads carry `guestToken`; ones made before that was added open only for those who already have them in a design.
+- Answers of the shop are kept in memory and forgotten by any change under `/api/admin`, `/api/orders`, `/api/track` and `/api/payments` (`forgetsCatalog` in `app.ts`). A new road that changes garments, prices or stock must pass through it, and so must a second server process: it would not hear of the change for five minutes.
+- Whatever is given to `remembered` must be safe to keep: a shared answer, never one made for a person.
+- Looking at the bag writes nothing (`findCart`); a cart is made with the first thing put into it.
+- Every stored picture is opened with `openPicture` (`lib/image.ts`), never bare `sharp()`: by default sharp stops at small faults that phone cameras really write.
+- An upload is judged by its bytes after it has arrived. Refusing it half way by its name broke the connection, and the customer read about the internet instead of the picture.
+- `accept` of a picture field must not name HEIC on an iPhone (`PICTURES` in `lib/picture.ts`): without it Safari hands over a JPG by itself.
+- A public file is linked directly and is not split, so it must stay below 10 MB.
 - Pictures are decoded one at a time (`lib/inTurn.ts`) and refused above `MAX_PIXELS` (`lib/image.ts`): the free server has 512 MB. Turning a sideways JPEG with `optimiseCoding` on took three times the memory; keep it off.
 - Do not make the site keep itself awake. The free plan gives 750 hours a month to **all** the owner's services together; a ping every ten minutes used them up and Render suspended the shop on 30 December 2026. The owner chose: it sleeps when nobody is there and wakes for the next visitor, who may wait up to a minute.
 - Request limits count the visitor from `CF-Connecting-IP` on Render (`middleware/rateLimit.ts`). Checked live on 29 December 2026: a made-up value of that header did not start a new count.
@@ -176,13 +186,15 @@ npm run e2e             # the whole order pipeline against the API, 67 checks
 
 ## State of the work
 
-29 December 2026: print centre, a file for each part of the garment, checks, ZIP, measurements, sleeves in the studio. On the branch `production-export`, **not merged and not deployed**: the owner asked for no push. Not built: enlarging by AI, native `.ai`, pictures of the 3D view inside the ZIP, CMYK. `HAGNEM-PRODUCTION-REPORT/` (only on the owner's computer, not in the repository) holds a whole test order, its ZIP and the checks made on it; its measurements are demonstration ones.
+29 December 2026: print centre, a file for each part of the garment, checks, ZIP, measurements, sleeves in the studio. On `main` since 2 January 2027. Not built: enlarging by AI, native `.ai`, pictures of the 3D view inside the ZIP, CMYK. `HAGNEM-PRODUCTION-REPORT/` (only on the owner's computer, not in the repository) holds a whole test order, its ZIP and the checks made on it; its measurements are demonstration ones.
 
 28 December 2026 (security): access to pictures by id, picture size, staff rights, request limits, test accounts, double orders and repeated status changes were fixed, and `jsdom` updated. A review, not a full audit.
 
 30 December 2026: seven AI testers (Haiku; four customers, an order manager, a printer, the owner; on a local copy, not real people) walked the shop. Fixed on the branch: pictures lost after undo, steps on the 3D edge, sheet sizes that differed from the files, regional orders left with «Երևան», English messages and codes shown to customers.
 
 1 January 2027: nine more AI testers (Sonnet; five customers, one of them buying for a company, the owner, a content editor, an order manager, a printer; on a local copy, not real people) pressed nearly everything. Fixed on the branch: print PDFs and film sheets that lost most of a cut picture in some programs, empty measurements that could be confirmed, two kinds of package asked for at once, prints too large for the film (now said on the screen), a stage undone by a page left open, typed content lost between sections of Admin → Content, returned parcels, pickup orders, the chosen colour's photograph in the bag, drawings filled with black, and many words and messages. Not done: search in the shop, a page for one customer, cancelling an order as a guest.
+
+2 January 2027: the database is asked far less (opening the home page again: 1 question instead of 17) and nothing is written by looking; pictures with small faults, HEIC, GIF, AVIF, TIFF and files above 10 MB are taken. The storage in pieces was tested against a pretend Cloudinary, not the real one.
 
 2 January 2027: seven Haiku testers (three customers, an order manager, a printer, the owner, a content editor; on a local copy, not real people) checked the same branch again against lists of what should work. Fixed: new pieces landing over old ones, the back of a picture lost by «Չշարունակել», English messages of the browser in admin forms, a negative stock taken as 0 in the colour form, server messages in Armenian after an English visitor reloads, lists and line breaks in the site's pages, the plain garment's price on the product page, the admin sign-in in Armenian, a warning before closing the window from any admin section while site texts are unsaved.
 

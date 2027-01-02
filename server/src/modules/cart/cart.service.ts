@@ -42,8 +42,13 @@ export interface CartLine {
 }
 
 export async function getOrCreateCart(req: Requester): Promise<ICart & { _id: Types.ObjectId }> {
+  return (await findCart(req)) ?? ((await Cart.create(req.auth ? { userId: req.auth.id, items: [] } : { guestToken: req.guestToken, items: [] })).toObject() as ICart & { _id: Types.ObjectId })
+}
+
+/** The cart, if there is one: looking at the shop writes nothing into the database. */
+export async function findCart(req: Requester): Promise<(ICart & { _id: Types.ObjectId }) | null> {
   const filter = req.auth ? { userId: new Types.ObjectId(req.auth.id) } : { guestToken: req.guestToken }
-  let cart = await Cart.findOne(filter)
+  const cart = await Cart.findOne(filter)
 
   // Signing in merges any cart the visitor built as a guest.
   if (req.auth && req.guestToken) {
@@ -61,10 +66,7 @@ export async function getOrCreateCart(req: Requester): Promise<ICart & { _id: Ty
     }
   }
 
-  if (!cart) {
-    cart = await Cart.create(req.auth ? { userId: req.auth.id, items: [] } : { guestToken: req.guestToken, items: [] })
-  }
-  return cart.toObject() as ICart & { _id: Types.ObjectId }
+  return cart && (cart.toObject() as ICart & { _id: Types.ObjectId })
 }
 
 /**
@@ -89,7 +91,7 @@ export async function buildCart(
   const variantIds = [...new Set(cart.items.map((i) => String(i.variantId)))]
   const designIds = cart.items.map((i) => i.designId).filter(Boolean) as Types.ObjectId[]
 
-  const [products, variants, inventories, designs] = await Promise.all([
+  const [products, variants, inventories, designs] = !cart.items.length ? [[], [], [], []] : await Promise.all([
     Product.find({ _id: { $in: productIds } }).lean<Array<IProduct & { _id: Types.ObjectId }>>(),
     ProductVariant.find({ _id: { $in: variantIds } }).lean<Array<IProductVariant & { _id: Types.ObjectId }>>(),
     Inventory.find({ variantId: { $in: variantIds } }).lean(),

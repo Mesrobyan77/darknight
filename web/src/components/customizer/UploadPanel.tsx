@@ -3,7 +3,8 @@ import { useCallback, useEffect, useRef, useState, useId } from 'react'
 import { useParams } from 'react-router-dom'
 import { useQuery } from '@tanstack/react-query'
 
-import { ApiError, api, uploadFile } from '../../lib/api'
+import { ApiError, api } from '../../lib/api'
+import { PICTURES, sendPicture } from '../../lib/picture'
 import { useI18n } from '../../lib/i18n'
 import { formatBytes } from '../../lib/format'
 import { useEditorStore, type SideKey } from '../../store/editor'
@@ -26,10 +27,8 @@ interface UploadedAsset {
   previewUrl?: string
 }
 
-const ACCEPT = 'image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg'
 /** Effective resolution an uploaded picture is placed at when it cannot fill the default size. */
 const SHARP_DPI = 170
-const MAX_BYTES = 25 * 1024 * 1024
 
 /**
  * Artwork upload.
@@ -136,15 +135,6 @@ export default function UploadPanel() {
       setError(null)
       setLastFile(file)
 
-      if (file.size > MAX_BYTES) {
-        setError(
-          isHy
-            ? 'Ֆայլը չափազանց մեծ է (առավելագույնը ' + formatBytes(MAX_BYTES) + ')։'
-            : 'That file is too large (maximum ' + formatBytes(MAX_BYTES) + ').',
-        )
-        return
-      }
-
       abortRef.current?.abort()
       const controller = new AbortController()
       abortRef.current = controller
@@ -152,7 +142,7 @@ export default function UploadPanel() {
       const side = useEditorStore.getState().side
 
       try {
-        const result = await uploadFile<{ asset: UploadedAsset }>(
+        const result = await sendPicture<{ asset: UploadedAsset }>(
           '/uploads/design-assets',
           file,
           setProgress,
@@ -206,7 +196,7 @@ export default function UploadPanel() {
         <input
           ref={inputRef}
           type="file"
-          accept={ACCEPT}
+          accept={PICTURES}
           className="sr-only"
           id={inputId}
           data-testid="artwork-input"

@@ -86,7 +86,8 @@ export const env = {
   ARCA_SECRET: process.env.ARCA_SECRET || '',
 
   EXPORT_WORKER_ENABLED: bool('EXPORT_WORKER_ENABLED', true),
-  EXPORT_WORKER_INTERVAL_MS: num('EXPORT_WORKER_INTERVAL_MS', 10_000),
+  // Files are made when they are asked for; this only picks up one left over, so it may be rare.
+  EXPORT_WORKER_INTERVAL_MS: Math.max(60_000, num('EXPORT_WORKER_INTERVAL_MS', 15 * 60_000)),
 
   // Optional: a Telegram message to the shop for every new order.
   TELEGRAM_BOT_TOKEN: process.env.TELEGRAM_BOT_TOKEN || '',

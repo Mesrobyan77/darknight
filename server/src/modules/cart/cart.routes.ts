@@ -9,7 +9,7 @@ import { Inventory } from '../../models/Inventory.js'
 import { resolveProductAndVariant } from '../products/products.service.js'
 import { loadDesignForRequester, runValidation } from '../designs/designs.service.js'
 import { DELIVERY_METHODS } from '../../types/enums.js'
-import { buildCart, getOrCreateCart } from './cart.service.js'
+import { buildCart, findCart, getOrCreateCart } from './cart.service.js'
 import { priceLine } from '../../services/pricing.service.js'
 import { getPrintPricing } from '../settings/settings.service.js'
 
@@ -37,7 +37,7 @@ const deliveryQuery = z.enum(DELIVERY_METHODS).optional()
 cartRouter.get(
   '/',
   ah(async (req, res) => {
-    const cart = await getOrCreateCart(req)
+    const cart = (await findCart(req)) ?? ({ items: [] } as never)
     const method = deliveryQuery.parse(req.query.delivery || undefined)
     res.json(await buildCart(cart, req, method))
   }),

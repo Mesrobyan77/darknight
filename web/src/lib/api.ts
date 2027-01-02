@@ -15,6 +15,8 @@ export interface ApiErrorBody {
 /** Refusals a customer can meet and can act on, said in Armenian wherever they surface. */
 const IN_ARMENIAN: Record<string, string> = {
   IMAGE_TOO_LARGE: 'Նկարը չափազանց մեծ է։ Ընտրիր ավելի փոքր նկար։',
+  IMAGE_DAMAGED: 'Նկարն ամբողջությամբ չի հասել կամ վնասված է։ Ուղարկիր նորից կամ ընտրիր ուրիշը։',
+  HEIC_PICTURE: 'Սա iPhone-ի HEIC նկար է, այստեղ չի բացվում։ Պահիր JPG տեսքով և նորից ընտրիր։',
   RATE_LIMITED: 'Շատ փորձեր եղան։ Մի փոքր սպասիր և նորից փորձիր։',
   BACKGROUND_NOT_PLAIN: 'Այս նկարի ֆոնը միագույն չէ, ուստի մաքուր հեռացնել չի ստացվի։ Ընտրիր նկար, որի ֆոնը մեկ գույնի է, օրինակ՝ սպիտակ։',
   NO_BACKGROUND: 'Այս նկարն արդեն առանց ֆոնի է։',

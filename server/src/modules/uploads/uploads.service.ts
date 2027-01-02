@@ -1,6 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto'
 import path from 'node:path'
-import { analyzeRaster, toPrintable, makeEditorPreview, makeThumbnail } from '../../lib/image.js'
+import { analyzeRaster, soundPicture, toPrintable, makeEditorPreview, makeThumbnail } from '../../lib/image.js'
 import { extractSvgColors, readSvgDimensions, sanitizeSvg } from '../../lib/svg.js'
 import { storage } from '../../lib/storage/index.js'
 import { badRequest } from '../../lib/errors.js'
@@ -104,23 +104,24 @@ async function ingestRaster(
   ownerId: string | undefined,
 ): Promise<UploadResult['asset']> {
   // Only the decoding waits its turn: sending the files away must not hold up other customers.
-  const { checksum, buffer, analysis, thumb, preview } = await inTurn(async () => {
+  const { checksum, buffer, analysis, thumb, preview, sent } = await inTurn(async () => {
     // The original is checked first, and its checksum is kept so the same file is recognised again.
-    const { checksum } = await analyzeRaster(original)
-    const { buffer } = await toPrintable(original, true)
+    const sent = await analyzeRaster(original)
+    const { buffer } = await toPrintable(await soundPicture(original), true)
     const analysis = await analyzeRaster(buffer)
-    return { checksum, buffer, analysis, thumb: await makeThumbnail(buffer), preview: await makeEditorPreview(buffer) }
+    return { checksum: sent.checksum, sent, buffer, analysis, thumb: await makeThumbnail(buffer), preview: await makeEditorPreview(buffer) }
   })
-  const ext = analysis.format === 'jpeg' ? '.jpg' : `.${analysis.format}`
+  const ending = (format: string) => (format === 'jpeg' ? '.jpg' : format === 'heif' ? '.avif' : `.${format}`)
+  const ext = ending(analysis.format)
 
   const key = keyFor(ownerId, ext)
   const thumbKey = keyFor(ownerId, '.webp', '-thumb')
   const previewKey = keyFor(ownerId, '.webp', '-preview')
-  // When the picture had to be turned upright, the untouched file is kept beside it.
-  const originalKey = buffer === original ? undefined : keyFor(ownerId, ext, '-original')
+  // When the picture had to be turned or written anew, the untouched file is kept beside it.
+  const originalKey = buffer === original ? undefined : keyFor(ownerId, ending(sent.format), '-original')
 
   await Promise.all([
-    originalKey ? storage().put(originalKey, original, { contentType: analysis.mime, visibility: 'private' }) : null,
+    originalKey ? storage().put(originalKey, original, { contentType: sent.mime, visibility: 'private' }) : null,
     storage().put(key, buffer, { contentType: analysis.mime, visibility: 'private' }),
     storage().put(thumbKey, thumb, { contentType: 'image/webp', visibility: 'private' }),
     storage().put(previewKey, preview, { contentType: 'image/webp', visibility: 'private' }),

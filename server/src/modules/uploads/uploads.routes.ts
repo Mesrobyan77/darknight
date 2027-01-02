@@ -99,8 +99,10 @@ uploadsRouter.get(
     assertCanRead(req, asset)
 
     const buffer = await storage().get(key)
-    res.setHeader('Content-Type', asset.mime)
-    res.setHeader('Cache-Control', 'private, max-age=86400')
+    // The small copies are WEBP whatever the picture itself is.
+    res.setHeader('Content-Type', key.endsWith('.webp') ? 'image/webp' : asset.mime)
+    // A key never gets another picture, so the browser need not ask again.
+    res.setHeader('Cache-Control', 'private, max-age=2592000, immutable')
     res.setHeader('X-Content-Type-Options', 'nosniff')
     // Never let an SVG execute in the origin context when fetched directly.
     if (asset.mime === 'image/svg+xml') res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'")

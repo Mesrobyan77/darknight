@@ -109,7 +109,9 @@ async function releaseStuck(): Promise<void> {
 
 export function startExportWorker(): void {
   if (!env.EXPORT_WORKER_ENABLED || timer) return
-  void releaseStuck().catch((err) => log.error('could not release half made files', err))
+  void releaseStuck()
+    .catch((err) => log.error('could not release half made files', err))
+    .then(tick)
   timer = setInterval(() => void tick(), env.EXPORT_WORKER_INTERVAL_MS)
   timer.unref()
   log.info('export worker started (' + env.EXPORT_WORKER_INTERVAL_MS + 'ms interval)')

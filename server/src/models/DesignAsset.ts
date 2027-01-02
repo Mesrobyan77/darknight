@@ -41,8 +41,9 @@ const assetSchema = new Schema<IDesignAsset>(
     filename: { type: String, required: true, maxlength: 260 },
     storageKey: { type: String, required: true, unique: true },
     originalKey: String,
-    thumbnailKey: String,
-    previewKey: String,
+    // A picture is asked for by any of its keys, each time it is shown.
+    thumbnailKey: { type: String, index: { sparse: true } },
+    previewKey: { type: String, index: { sparse: true } },
     mime: { type: String, required: true },
     kind: { type: String, enum: ASSET_KINDS, required: true },
     size: { type: Number, required: true, min: 0 },

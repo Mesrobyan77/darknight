@@ -35,7 +35,7 @@ export async function connectDatabase(): Promise<string> {
     dbName: env.MONGODB_DB,
     serverSelectionTimeoutMS: 10_000,
     socketTimeoutMS: 45_000,
-    maxPoolSize: 20,
+    maxPoolSize: 10,
   })
 
   mongoose.connection.on('error', (err) => log.error('connection error', err))

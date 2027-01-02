@@ -1,24 +1,15 @@
 import multer from 'multer'
 import { env } from '../config/env.js'
-import { badRequest } from '../lib/errors.js'
 import { PATH_SEPARATOR } from '../lib/regex.js'
 
-const ACCEPTED_EXTENSIONS = /\.(png|jpe?g|webp|svg)$/i
-
 /**
- * Files are buffered in memory and then inspected by the real decoder. The filter here is
- * only a cheap first pass; it is never the security boundary.
+ * Files are buffered in memory and judged by the real decoder, never by their name: phones send
+ * pictures called "image" or ".jfif". Nothing is refused half way either, since that breaks the
+ * connection and the customer reads about the internet instead of the picture.
  */
 export const artworkUpload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: env.MAX_UPLOAD_BYTES, files: 1, fields: 12 },
-  fileFilter: (_req, file, cb) => {
-    if (!ACCEPTED_EXTENSIONS.test(file.originalname)) {
-      cb(badRequest('Artwork must be a PNG, JPG, WEBP or SVG file.'))
-      return
-    }
-    cb(null, true)
-  },
 })
 
 /** Strips directory components and control characters from an untrusted filename. */

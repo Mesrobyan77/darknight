@@ -1,6 +1,7 @@
 import { setImmediate as others } from 'node:timers/promises'
 import sharp from 'sharp'
 import { AppError } from './errors.js'
+import { openPicture } from './image.js'
 
 /** An ordinary phone photo keeps its pixels; anything larger would not fit in memory unpacked. */
 const CUT_PIXELS = 12_200_000
@@ -17,9 +18,9 @@ const notPlain = () => new AppError(422, 'BACKGROUND_NOT_PLAIN', 'The background
  * person from a wall, so a picture without a plain rim is refused instead of being spoiled.
  */
 export async function cutBackground(buffer: Buffer, inside: boolean): Promise<Buffer> {
-  const meta = await sharp(buffer).metadata()
+  const meta = await openPicture(buffer).metadata()
   const shrink = Math.min(1, Math.sqrt(CUT_PIXELS / ((meta.width ?? 1) * (meta.height ?? 1))))
-  const image = sharp(buffer).toColourspace('srgb').ensureAlpha()
+  const image = openPicture(buffer).toColourspace('srgb').ensureAlpha()
   if (shrink < 1) image.resize(Math.floor(meta.width! * shrink))
   const { data, info } = await image.raw().toBuffer({ resolveWithObject: true })
   const { width: w, height: h } = info

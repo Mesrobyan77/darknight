@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { ApiError, uploadFile } from '../../lib/api'
+import { ApiError } from '../../lib/api'
+import { PHOTOS, sendPicture } from '../../lib/picture'
 import { useI18n } from '../../lib/i18n'
 import { toast } from '../../store/toast'
 
@@ -23,10 +24,10 @@ export default function ImageField({
     if (!file) return
     setBusy(true)
     try {
-      const result = await uploadFile<{ url: string }>('/admin/media', file)
+      const result = await sendPicture<{ url: string }>('/admin/media', file)
       onChange(result.url)
     } catch (error) {
-      toast.error(error instanceof ApiError ? error.message : 'Upload failed.')
+      toast.error(error instanceof ApiError ? error.message : isHy ? 'Նկարը չբեռնվեց։ Փորձիր նորից։' : 'The picture was not uploaded. Try again.')
     } finally {
       setBusy(false)
       if (input.current) input.current.value = ''
@@ -62,7 +63,7 @@ export default function ImageField({
             <input
               ref={input}
               type="file"
-              accept="image/png,image/jpeg,image/webp"
+              accept={PHOTOS}
               hidden
               data-testid="image-file"
               onChange={(e) => void pick(e.target.files?.[0])}

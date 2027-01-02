@@ -30,6 +30,38 @@ export interface RasterAnalysis {
   size: number
 }
 
+const LIMIT = { limitInputPixels: 400_000_000 }
+
+/**
+ * Opens a stored picture. Small faults that every phone and browser overlooks (some cameras write
+ * them) must not stop a print file; a picture that is not whole still does.
+ */
+export const openPicture = (buffer: Buffer) => sharp(buffer, { ...LIMIT, failOn: 'truncated' })
+
+/** Reads the whole picture, small, and says whether it came through without a single complaint. */
+const reads = (buffer: Buffer, failOn: 'warning' | 'truncated') =>
+  sharp(buffer, { ...LIMIT, failOn }).resize(64, 64, { fit: 'inside' }).raw().toBuffer().then(() => true, () => false)
+
+/**
+ * A picture every later step can open. Good ones are returned untouched. One with small faults is
+ * written anew; one whose end was lost on the way is refused, or half of the print would be grey.
+ */
+export async function soundPicture(buffer: Buffer): Promise<Buffer> {
+  if (await reads(buffer, 'warning')) return buffer
+  // Only the closing mark is missing: everything is there.
+  const jpeg = buffer[0] === 0xff && buffer[1] === 0xd8
+  if (jpeg) {
+    const closed = Buffer.concat([buffer, Buffer.from([0xff, 0xd9])])
+    if (await reads(closed, 'warning')) return closed
+  }
+  if (!(await reads(buffer, 'truncated'))) {
+    throw new AppError(422, 'IMAGE_DAMAGED', 'This picture did not arrive whole or is damaged. Send it again or choose another one.')
+  }
+  // Upright and in plain colours at once, so that nothing has to be carried over from the faulty file.
+  const image = openPicture(buffer).rotate().toColourspace('srgb')
+  return jpeg ? image.jpeg({ quality: 95, chromaSubsampling: '4:4:4', optimiseCoding: false }).toBuffer() : image.png().toBuffer()
+}
+
 /**
  * Inspects the actual bytes of an upload.
  *
@@ -52,15 +84,22 @@ export async function analyzeRaster(buffer: Buffer): Promise<RasterAnalysis> {
     throw badRequest('This image has no readable dimensions.')
   }
 
+  // An iPhone's own format, which this server cannot unpack; the site turns it into a JPG before sending.
+  if (meta.format === 'heif' && meta.compression !== 'av1') {
+    throw new AppError(422, 'HEIC_PICTURE', 'This is an iPhone HEIC picture. Save it as JPG and choose it again.')
+  }
   const formatToMime: Record<string, string> = {
     png: 'image/png',
     jpeg: 'image/jpeg',
     jpg: 'image/jpeg',
     webp: 'image/webp',
+    gif: 'image/gif',
+    tiff: 'image/tiff',
+    heif: 'image/avif',
   }
   const mime = formatToMime[meta.format ?? '']
   if (!mime) {
-    throw badRequest('Only PNG, JPG, WEBP and SVG artwork can be uploaded.')
+    throw badRequest('Artwork must be a PNG, JPG, WEBP or SVG file.')
   }
 
   return {
@@ -84,15 +123,15 @@ export async function analyzeRaster(buffer: Buffer): Promise<RasterAnalysis> {
  * when printing, where the pixels must match what the customer already placed.
  */
 export async function toPrintable(buffer: Buffer, upright: boolean): Promise<{ buffer: Buffer; mime: string }> {
-  const meta = await sharp(buffer, { limitInputPixels: 400_000_000 }).metadata()
+  const meta = await openPicture(buffer).metadata()
   const turned = (meta.orientation ?? 1) > 1
   const plain = !turned && meta.space !== 'cmyk'
   // An upload keeps its WebP: it is lossless to store, and is only unpacked for the print file.
   const pixels = (meta.width ?? 0) * (meta.height ?? 0)
   const shrink = upright && pixels > STORED_PIXELS ? Math.sqrt(STORED_PIXELS / pixels) : 1
-  if (shrink === 1 && plain && (meta.format === 'png' || meta.format === 'jpeg' || upright)) return { buffer, mime: 'image/' + meta.format }
+  if (shrink === 1 && plain && (meta.format === 'png' || meta.format === 'jpeg' || (upright && meta.format === 'webp'))) return { buffer, mime: 'image/' + meta.format }
 
-  const image = sharp(buffer, { limitInputPixels: 400_000_000 })
+  const image = openPicture(buffer)
   if (upright) image.rotate()
   // Sizes are those of the file as it lies; fitting inside a square holds whichever way it turns.
   if (shrink < 1) {
@@ -116,7 +155,7 @@ export async function forPrint(
   buffer: Buffer,
   limits: { needWidth: number; needHeight: number; maxPixels: number },
 ): Promise<{ buffer: Buffer; mime: string; width: number; height: number; reduced: boolean }> {
-  const meta = await sharp(buffer, { limitInputPixels: 400_000_000 }).metadata()
+  const meta = await openPicture(buffer).metadata()
   const width = meta.width ?? 1
   const height = meta.height ?? 1
   const factor = Math.min(
@@ -127,7 +166,7 @@ export async function forPrint(
   if (!(factor < 0.97)) return { ...(await toPrintable(buffer, false)), width, height, reduced: false }
 
   const size = { width: Math.max(1, Math.round(width * factor)), height: Math.max(1, Math.round(height * factor)) }
-  const image = sharp(buffer, { limitInputPixels: 400_000_000 }).resize(size.width, size.height, { fit: 'fill' }).toColourspace('srgb')
+  const image = openPicture(buffer).resize(size.width, size.height, { fit: 'fill' }).toColourspace('srgb')
   return meta.hasAlpha
     ? { buffer: await image.png().toBuffer(), mime: 'image/png', ...size, reduced: true }
     : { buffer: await image.jpeg({ quality: 95, chromaSubsampling: '4:4:4', optimiseCoding: false }).toBuffer(), mime: 'image/jpeg', ...size, reduced: true }
@@ -135,7 +174,7 @@ export async function forPrint(
 
 /** Small square image used in asset lists and layer rows. */
 export async function makeThumbnail(buffer: Buffer): Promise<Buffer> {
-  return sharp(buffer)
+  return openPicture(buffer)
     .resize(240, 240, { fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 82 })
     .toBuffer()
@@ -143,7 +182,7 @@ export async function makeThumbnail(buffer: Buffer): Promise<Buffer> {
 
 /** Screen-resolution copy used by the editor so the canvas never loads a 6000px original. */
 export async function makeEditorPreview(buffer: Buffer): Promise<Buffer> {
-  return sharp(buffer)
+  return openPicture(buffer)
     .resize(1400, 1400, { fit: 'inside', withoutEnlargement: true })
     .webp({ quality: 90 })
     .toBuffer()
